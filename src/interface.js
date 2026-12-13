@@ -11,6 +11,7 @@ const symbols = {
   turn: 'M39 17A16 16 0 1 0 39 31M27 17h12V5',
   remove: 'M9 13h30M19 6h10M14 15l2 25h16l2-25M24 20v12',
   cancel: 'M11 11l26 26m0-26L11 37',
+  done: 'M6 24l12 12L42 11',
   next: 'M7 24h34L27 10m14 14L27 38',
   hint: 'M19 33c0-7-8-7-8-16a13 13 0 1 1 26 0c0 9-8 9-8 16ZM21 41h6',
   back: 'M41 24H7l14-14M7 24l14 14',
@@ -107,11 +108,21 @@ function ui() {
   let hud = '',
     tray = ''
   $('box').dataset.mode = state
+  $('box').classList.toggle('roomy', !!roomy())
   if (state === 'title') {
     hud =
       brand() +
       `<div class="launch row">${btn('continue', intro ? 'Skip' : data.work[data.last] ? 'Resume' : 'Play', 'play', 'play accent') + btn('dial', 'Mornings', 'clock', 'gold')}</div>`
     tray = '<div class="tag">Build a machine to wake a sleepy mouse.</div>' + lineUI(common())
+    if (TRIAL) {
+      const trials = trialMornings.map((n) => btn('level-' + n, n + ' · ' + boards[n - 1].title)).join('')
+      tray =
+        '<span class="tag">' +
+        (writesBlocked ? 'Temporary trial' : 'Stage trial') +
+        '</span>' +
+        lineUI(trials) +
+        lineUI(common())
+    }
   } else if (state === 'dial') {
     hud = dial()
     tray =
@@ -122,6 +133,11 @@ function ui() {
     tray = row(btn('dial', 'Mornings', 'clock', 'accent') + btn('ending', 'Again', 'turn') + muteBtn())
   } else {
     hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
+    if (roomy()) {
+      const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
+      const full = clock < titleUntil && !held && !hint && editable()
+      hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
+    }
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -151,10 +167,7 @@ function ui() {
       const run = editable()
         ? btn('run', 'Run', 'play', 'accent play')
         : btn('stop', 'Stop', 'stop', 'gold play')
-      tray =
-        `<div class="line" id="inventory">${slots}${pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : ''}</div>` +
-        lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
-        lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
+      let inventory = slots + (pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : '')
       const p = held || layout.find((v) => v.id === selected)
       if (p && editable()) {
         const turn = angles(p).length > 1 ? btn('turn', 'Turn', 'turn', 'gold') : ''
@@ -162,8 +175,15 @@ function ui() {
           !p.fixed && layout.some((v) => v.id === p.id)
             ? btn('remove', p.kind === 'cord' ? 'Unhook' : 'Return', 'remove')
             : ''
-        hud += '<div class="movebar">' + turn + take + btn('cancel', 'Cancel', 'cancel') + '</div>'
+        const exit =
+          roomy() && !held ? btn('done', 'Done', 'done', 'accent') : btn('cancel', 'Cancel', 'cancel')
+        if (roomy()) inventory = turn + take + exit
+        else hud += '<div class="movebar">' + turn + take + exit + '</div>'
       }
+      tray =
+        `<div class="line" id="inventory">${inventory}</div>` +
+        lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
+        lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
       const routes = {
         8: [
           'Tip the jug. Catch the drops below the spout.',
@@ -243,15 +263,18 @@ function showPanel() {
   } else if (dialog === 'restore') {
     panel(
       'Load this backup?',
-      row(btn('confirm', 'Replace local progress', '', 'gold') + btn('close', 'Cancel')),
+      row(
+        btn('confirm', TRIAL ? 'Replace trial progress' : 'Replace local progress', '', 'gold') +
+          btn('close', 'Cancel'),
+      ),
     )
   } else {
     panel(
-      'Take a break',
+      TRIAL ? (writesBlocked ? 'Temporary trial' : 'Stage trial') : 'Take a break',
       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
-    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${row(btn('backup', TRIAL ? 'Save trial backup' : 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,

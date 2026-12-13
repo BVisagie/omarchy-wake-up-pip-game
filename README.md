@@ -4,6 +4,12 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 
 **Playtest build for Omarchy 4.6+.** Tested on 4.6.1. Open `index.html` in Chromium with the adjacent `vendor` folder. The game runs offline. No build, account or local server is required.
 
+## Roomier stage prototype
+
+Open `prototype.html` from the extracted trial ZIP or run `node tools/build.js --trial` in a checkout to create it. The **Stage trial** buttons on the title screen take you directly to Mornings 1, 6 and 8. The rest of the clock still uses the original layout. On a solved morning, choose **Fresh** to try a new machine.
+
+The trial has a separate save. It copies regular progress once if the browser can see it. Some browsers isolate local files. To bring in progress manually, use **Pause → Save backup** in the regular game and **Pause → Load backup** in the trial. A trial backup only loads into the trial. To try the variant at the same browser location as a regular save, open this revision’s `index.html#trial=room` and reload. Remove the fragment and reload to return to regular play.
+
 ## Try it
 
 1. Choose **Play**. Run the first machine once with the rail still in the tray.
@@ -63,6 +69,9 @@ node test/persistence.js
 node test/review.js
 node test/editor.js
 node test/audio.js
+node tools/build.js --trial
+node test/trial.js
+node test/keyboard.js --trial
 ```
 
 The browser test writes scene captures to `.artifacts`. Run `node tools/audio-render.js` for 48 kHz stereo WAV listening copies of the scores and wake sequences in a temporary directory. The instruments, music, character sounds and mechanical effects run from the same original Web Audio score in the game. There are no sampled recordings.

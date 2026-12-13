@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 const read = (name) => readFileSync('src/' + name, 'utf8')
+const trialBuild = process.argv.includes('--trial')
+const output = trialBuild ? 'prototype.html' : 'index.html'
 const frame = read('template.html')
 const part = (start, end) => frame.slice(frame.indexOf(start), frame.indexOf(end, frame.indexOf(start)))
 const head = part('<!doctype', '<style>')
@@ -8,9 +10,9 @@ const head = part('<!doctype', '<style>')
     'Dodge the falling blocks for as long as you can',
     'Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.',
   )
-  .replace('Dodge', 'Wake Up, Pip!')
+  .replace('Dodge', trialBuild ? 'Wake Up, Pip! · Roomier stage trial' : 'Wake Up, Pip!')
 const settings =
-  part('const NAME', 'const BEST_IS').replace("'dodge'", "'wake-up-pip'") +
+  part('const NAME', 'const BEST_IS').replace("'dodge'", "TRIAL ? 'wake-up-pip-trial' : 'wake-up-pip'") +
   part('function launchParam', '// Without WebGL').replace(
     'JSON.stringify(value)); } catch {}',
     'JSON.stringify(value)); return true } catch { return false }',
@@ -28,6 +30,7 @@ const loop = part('const STEP =', "  if (wasPressed('mute')").replace(
   'window.THREE ? new THREE.Clock() : fallbackClock()',
 )
 const js = `async function startPip(){
+const TRIAL = ${trialBuild} || launchParam('trial') === 'room'
 ${settings}
 ${bundle}
 ${loop}
@@ -58,5 +61,5 @@ const page = `${head}<style>\n${read('style.css')}\n</style>\n</head>\n<body>\n$
 const size = Buffer.byteLength(page)
 if (size > 14 * 1024 ** 2 || !page.slice(0, 1024).includes('clockwork puzzles.'))
   throw Error('Studio packaging budget')
-writeFileSync('index.html', page)
-console.log('Offline page built · ' + size + ' bytes')
+writeFileSync(output, page)
+console.log(output + ' built · ' + size + ' bytes')

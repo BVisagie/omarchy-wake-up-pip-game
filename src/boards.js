@@ -207,7 +207,16 @@ function specialMount(b, kind, x, y) {
     (kind === 'seesaw' && b.n === 11 && y === 320 && x >= 704 && x <= 1024)
   )
 }
-export function placement(b, layout, k, x, y, restoreTinker = false) {
+export function toasterObstacle(x, y) {
+  if (x < 144) return 'Keep the paddle on the board'
+  const overlaps = (left, top, right, bottom) =>
+    (x + 80 > left && x - 80 < right && y + 56 > top && y - 80 < bottom) ||
+    (x - 70 > left && x - 128 < right && y > top && y - 24 < bottom)
+  if (overlaps(437, 432, 483, 645)) return 'Keep the vent clear'
+  if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
+  if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'
+}
+export function placement(b, layout, k, x, y, restoreTinker = false, restoring = false) {
   if (k === 'feather') {
     let basket,
       best = 115
@@ -237,7 +246,12 @@ export function placement(b, layout, k, x, y, restoreTinker = false) {
         y = gy
       }
   }
-  if (k === 'toaster') y = 512
+  if (k === 'toaster') {
+    if (!b.roomy) y = 512
+    // Keep old shelf placements playable even at the edges. New drops
+    // account for the extended paddle, vent, pulley and the latch itself.
+    else if (!(restoring && y === 512) && toasterObstacle(x, y)) return null
+  }
   if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
     if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
     x = 918

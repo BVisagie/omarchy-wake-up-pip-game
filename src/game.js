@@ -1,4 +1,7 @@
 const audio = createPipAudio()
+const trialMornings = [1, 6, 8]
+if (TRIAL) for (const n of trialMornings) boards[n - 1].roomy = true
+const roomy = () => isBoard() && b.roomy
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
 const hints = [
   [['rail', 320, 416]],
@@ -67,6 +70,8 @@ let stamped = 0,
   messageTimer,
   originalSave,
   writesBlocked = false,
+  trayOrigin = '',
+  titleUntil = 0,
   lastContact
 const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
 const editable = () => state === 'edit' || state === 'miss'
@@ -84,7 +89,11 @@ function notify(text) {
 }
 function persist() {
   if (!FIXED_SEED && (writesBlocked || !saved.set('state', data)))
-    notify('Storage is full or unavailable. Use Save backup in Pause.')
+    notify(
+      TRIAL
+        ? 'Temporary trial. Save a trial backup in Pause.'
+        : 'Storage is full or unavailable. Use Save backup in Pause.',
+    )
 }
 function mix() {
   audio.mix(data.music, data.effects, data.muted)
@@ -150,6 +159,8 @@ function enter(n, how = 'work', answer) {
   page = 0
   pointer = [320, 416]
   focusIndex.tray = focusIndex.toolbar = focusIndex.hooks = 0
+  trayOrigin = ''
+  titleUntil = clock + (data.reduce ? 0 : 1.8)
   if (!replaying) data.last = n
   if (!replaying) saveWork()
   mode('edit')
@@ -167,13 +178,16 @@ function commit(next, cue = 'place', focus = '') {
   restoreEdit(next, cue, focus)
 }
 function restoreEdit(next, cue, focus) {
+  const keyboard = !!zone
   cancel()
   selected = focus
   layout = next
+  if (b.roomy && selected && angles(current()).length === 1) selected = ''
   trace = []
   sim = machine(b, layout)
   replaying = false
   mode('edit')
+  if (b.roomy && keyboard) focusTray()
   audio.cue(cue)
   saveWork()
 }
@@ -185,6 +199,8 @@ function historyMove(from, to) {
 function pick(k) {
   if (!stock(b, layout, tinker, data.wins).some((p) => p.kind === k && p.count)) return
   cancel()
+  titleUntil = 0
+  trayOrigin = k
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -256,6 +272,11 @@ function hit(x, y) {
     if (p.kind === 'cord') d = Math.min(d, Math.hypot(x - u, y - clamp(y, 96, v)))
     if (p.kind === 'drum' || p.kind === 'basket')
       d = Math.hypot(Math.max(0, Math.abs(u - x) - 70), v + 27 - y)
+    if (b.roomy && p.kind === 'toaster')
+      d = Math.min(
+        Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
+        Math.hypot(x - u + 112, y - v + 12),
+      )
     if (p.move || p.rotate) d = Math.min(d, Math.hypot(u + 49 - x, v - 51 - y))
     if (d < dist && d < (['fan', 'mirror', 'wheel'].includes(p.kind) ? 78 : 53)) {
       dist = d
@@ -301,7 +322,7 @@ function boardAction(x, y, focused) {
   if (held) {
     const pos = dropAt(x, y)
     if (!pos) {
-      notify('Try another peg.')
+      if (!(b.roomy && held.kind === 'toaster')) notify('Try another peg.')
       return
     }
     const p = { ...held, x: pos[0], y: pos[1] }
@@ -314,8 +335,11 @@ function boardAction(x, y, focused) {
     return
   }
   const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
+  titleUntil = 0
+  if (b.roomy && !p && selected) return action('done')
   cancel()
   if (p) {
+    trayOrigin = p.kind
     selected = p.id
     if (p.rotate) {
       turn()
@@ -330,7 +354,7 @@ function turn() {
   const p = held || current() || hit(...pointer)
   if (!p || angles(p).length < 2) return
   const next = { ...p, a: (p.a + 1) % angles(p).length }
-  if (held && !layout.some((v) => v.id === p.id)) {
+  if (held && (b.roomy || !layout.some((v) => v.id === p.id))) {
     held = next
     audio.cue('turn')
     ui()
@@ -507,12 +531,13 @@ function action(cmd) {
       return
     case 'original':
     case 'backup': {
+      const payload = TRIAL ? { trial: 'room', progress: data } : data
       const url = URL.createObjectURL(
-        new Blob([key === 'original' ? originalSave : JSON.stringify(data)], { type: 'application/json' }),
+        new Blob([key === 'original' ? originalSave : JSON.stringify(payload)], { type: 'application/json' }),
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
+      a.download = (TRIAL ? 'pip-trial-' : 'pip-') + (key === 'original' ? 'original.json' : 'mornings.json')
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -537,9 +562,14 @@ function action(cmd) {
       hint = (Number(hint) + 1) % ([8, 12].includes(b.n) ? 3 : 2)
       audio.cue('click')
       break
-    case 'cancel':
+    case 'done':
+    case 'cancel': {
+      const keyboard = !!zone
       cancel()
-      break
+      ui()
+      if (b.roomy && keyboard) focusTray()
+      return
+    }
     case 'pick':
       pick(arg)
       return
@@ -557,6 +587,16 @@ function action(cmd) {
       return
   }
   ui()
+}
+function focusTray() {
+  const items = buttons('tray')
+  zone = items.length ? 'tray' : 'toolbar'
+  const desired = items.length ? 'pick-' + trayOrigin : 'run'
+  focusIndex[zone] = Math.max(
+    0,
+    buttons(zone).findIndex((el) => el.dataset.action === desired),
+  )
+  focusRing()
 }
 function buttons(area) {
   const sel = dialog
@@ -649,7 +689,10 @@ function keypress(e) {
   }
   if (k === 'Escape') {
     if (intro) return action('continue')
-    if (held) return action('cancel')
+    if (held || (roomy() && selected)) {
+      if (roomy() && !zone) zone = 'board'
+      return action(held ? 'cancel' : 'done')
+    }
     if (['won', 'title', 'ending'].includes(state)) return action('leave')
     if (state === 'dial') return home('title')
     return action('pause')
@@ -719,7 +762,9 @@ function build() {
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!FIXED_SEED) {
     try {
-      const restored = readProgress(localStorage, 'omarchy-game:' + NAME + ':state')
+      const key = 'omarchy-game:' + NAME + ':state'
+      if (TRIAL) seedTrial(localStorage, key)
+      const restored = readProgress(localStorage, key)
       if (restored.data) data = restored.data
       originalSave = restored.prior
       writesBlocked = !!restored.blocked
@@ -727,7 +772,12 @@ function build() {
     } catch {
       writesBlocked = true
     }
-    if (writesBlocked) notify('Local saving is unavailable. Use Save backup in Pause.')
+    if (writesBlocked)
+      notify(
+        TRIAL
+          ? 'Could not open a trial copy. Play temporarily or load a backup.'
+          : 'Local saving is unavailable. Use Save backup in Pause.',
+      )
   }
   if (motionPreference.matches) data.reduce = true
   motionPreference.addEventListener('change', (e) => {
@@ -791,7 +841,8 @@ function build() {
     if (!file) return
     try {
       if (file.size > 256 * 1024) throw Error()
-      backup = restore(JSON.parse(await file.text()))
+      const raw = JSON.parse(await file.text())
+      backup = restore(TRIAL && raw?.trial === 'room' ? raw.progress : raw)
       modal('restore')
     } catch {
       notify('That is not a Pip backup.')

@@ -436,3 +436,44 @@ input[type='range'] {
 .stamp {
   animation: paintHour 0.58s ease-out;
 }
+
+/* The trial keeps the board and its hit coordinates at their original scale. */
+.roomy #works {
+  opacity: 0.12;
+}
+.roomy #grid {
+  opacity: 0.17;
+}
+.roomy #grid.aiming {
+  opacity: 0.49;
+}
+.roomy .tool {
+  top: 16px;
+  left: 26px;
+  padding-right: 16px;
+}
+.roomy .clue {
+  inset: 14px auto auto 176px;
+  max-width: 844px;
+  font-size: 23px;
+  padding: 14px 22px;
+}
+.roomy #tray {
+  padding-inline: 22px;
+  gap: 12px;
+}
+.roomy #inventory {
+  gap: 10px;
+}
+.roomy #inventory button:not(.slot) {
+  padding-inline: 14px;
+  font-size: 25px;
+  height: 84px;
+}
+.roomy #inventory button:not(.slot) svg {
+  width: 34px;
+}
+.roomy #tray button.play {
+  min-width: 194px;
+  padding-inline: 24px;
+}

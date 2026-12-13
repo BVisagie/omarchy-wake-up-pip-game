@@ -445,6 +445,47 @@ input[type='range'] {
   animation: paintHour 0.58s ease-out;
 }
 
+/* The trial keeps the board and its hit coordinates at their original scale. */
+.roomy #works {
+  opacity: 0.12;
+}
+.roomy #grid {
+  opacity: 0.17;
+}
+.roomy #grid.aiming {
+  opacity: 0.49;
+}
+.roomy .tool {
+  top: 16px;
+  left: 26px;
+  padding-right: 16px;
+}
+.roomy .clue {
+  inset: 14px auto auto 176px;
+  max-width: 844px;
+  font-size: 23px;
+  padding: 14px 22px;
+}
+.roomy #tray {
+  padding-inline: 22px;
+  gap: 12px;
+}
+.roomy #inventory {
+  gap: 10px;
+}
+.roomy #inventory button:not(.slot) {
+  padding-inline: 14px;
+  font-size: 25px;
+  height: 84px;
+}
+.roomy #inventory button:not(.slot) svg {
+  width: 34px;
+}
+.roomy #tray button.play {
+  min-width: 194px;
+  padding-inline: 24px;
+}
+
 </style>
 </head>
 <body>
@@ -465,7 +506,8 @@ input[type='range'] {
 
 <script>
 async function startPip(){
-const NAME = 'wake-up-pip';
+const TRIAL = false || launchParam('trial') === 'room'
+const NAME = TRIAL ? 'wake-up-pip-trial' : 'wake-up-pip';
 const PALETTE = themed({
   mode: 'dark',
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
@@ -715,7 +757,16 @@ function specialMount(b, kind, x, y) {
     (kind === 'seesaw' && b.n === 11 && y === 320 && x >= 704 && x <= 1024)
   )
 }
-function placement(b, layout, k, x, y, restoreTinker = false) {
+function toasterObstacle(x, y) {
+  if (x < 144) return 'Keep the paddle on the board'
+  const overlaps = (left, top, right, bottom) =>
+    (x + 80 > left && x - 80 < right && y + 56 > top && y - 80 < bottom) ||
+    (x - 70 > left && x - 128 < right && y > top && y - 24 < bottom)
+  if (overlaps(437, 432, 483, 645)) return 'Keep the vent clear'
+  if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
+  if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'
+}
+function placement(b, layout, k, x, y, restoreTinker = false, restoring = false) {
   if (k === 'feather') {
     let basket,
       best = 115
@@ -745,7 +796,12 @@ function placement(b, layout, k, x, y, restoreTinker = false) {
         y = gy
       }
   }
-  if (k === 'toaster') y = 512
+  if (k === 'toaster') {
+    if (!b.roomy) y = 512
+    // Keep old shelf placements playable even at the edges. New drops
+    // account for the extended paddle, vent, pulley and the latch itself.
+    else if (!(restoring && y === 512) && toasterObstacle(x, y)) return null
+  }
   if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
     if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
     x = 918
@@ -860,6 +916,31 @@ function wake(s, kind) {
 }
 function bouncePower(s, p) {
   return s.b.n === 4 ? -664 : -840
+}
+// The preview and flight share the same stroke. Leave the top crust visible
+// when a high toaster launches a slice into the roof of the clock.
+const toastSpeed = 730,
+  toastGravity = 1020,
+  roof = 44
+function toastTop(y) {
+  return Math.max(roof, y - 25 - toastSpeed ** 2 / (2 * toastGravity))
+}
+function trialToast(s, p, elapsed) {
+  const start = p.y - 25
+  const top = toastTop(p.y)
+  const riseTime =
+    (toastSpeed - Math.sqrt(Math.max(0, toastSpeed ** 2 - 2 * toastGravity * (start - top)))) / toastGravity
+  const rising = elapsed < riseTime
+  const y = rising
+    ? start - toastSpeed * elapsed + (toastGravity * elapsed ** 2) / 2
+    : top + (toastGravity * (elapsed - riseTime) ** 2) / 2
+  p.toast = !rising && y >= start ? null : [p.x, y]
+  if (!rising && top === roof && !p.bump) {
+    p.bump = s.t
+    s.lastContact = [p.x, roof]
+    cue(s, 'click', p.x, 0.45)
+  }
+  return rising && start > targets.latch[1] && near(p.x, y, ...targets.latch, 53)
 }
 function roll(s, q, dt) {
   if (q.done || q.held) return
@@ -1116,8 +1197,8 @@ function drive(s, dt) {
     }
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
-      p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (near(...p.toast, ...targets.latch, 53)) {
+      if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
+      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
         if (!s.open) cue(s, 'click')
         s.open = 1
       }
@@ -1261,10 +1342,19 @@ function validLayout(b, l, tinker, wins) {
       p.x,
       p.y,
       tinker,
+      true,
     )
     if (!pos || pos[0] !== p.x || pos[1] !== p.y || pos[2] !== p.parent) return false
   }
   return true
+}
+// Only the first trial visit may read the regular profile. Validate a copy
+// without invoking recovery or making any writes against the regular key.
+function seedTrial(storage, key) {
+  if (storage.getItem(key) !== null) return
+  const normal = storage.getItem('omarchy-game:wake-up-pip:state')
+  const copy = normal === null ? blank() : restore(JSON.parse(normal))
+  storage.setItem(key, JSON.stringify(copy))
 }
 function restore(raw, recover = false) {
   if (
@@ -3181,17 +3271,19 @@ function buildStage() {
 }
 function roomArt() {
   $('room').className = 'room' + b.room
+  const quiet = roomy()
   let wall = ''
   if (b.room === 1) {
     wall += many(
       7,
       (i) =>
-        `<rect x="${i * 213 - 24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity=".11"/>`,
+        `<rect x="${i * 213 - 24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity="${quiet ? 0.045 : 0.11}"/>`,
     )
     wall += many(23, (i) =>
       path(`M${i * 64} -4v34a32 32 0 0 0 64 0v-34`, i % 2 ? '#ec7655' : '#ffd893', 32, 'opacity=".45"'),
     )
-    wall += many(13, (i) => circle(i * 117 + 12, 687, 26, '#ed935624') + shine(i * 117 + 12, 687, 0.55))
+    if (!quiet)
+      wall += many(13, (i) => circle(i * 117 + 12, 687, 26, '#ed935624') + shine(i * 117 + 12, 687, 0.55))
   } else if (b.room === 2) {
     for (let i = 0; i < 3; i++)
       wall += path(`M${70 + i * 465} 728V250a190 190 0 0 1 380 0v478`, '#d59bc2', 28, 'opacity=".1"')
@@ -3204,9 +3296,11 @@ function roomArt() {
       ),
     )
   }
-  wall += `<rect width="1440" height="728" fill="url(#pegs)" opacity="${state === 'title' || state === 'dial' ? 0.13 : 0.41}"/>`
-  wall += many(49, (i) => shine(35 + random() * 1370, 30 + random() * 650, 0.12 + random() ** 3 * 0.62))
-  wall += many(110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
+  wall += `<rect id="grid" width="1440" height="728" fill="url(#pegs)" opacity="${state === 'title' || state === 'dial' ? 0.13 : 0.41}"/>`
+  wall += many(quiet ? 7 : 49, (i) =>
+    shine(35 + random() * 1370, 30 + random() * 650, 0.12 + random() ** 3 * 0.62),
+  )
+  wall += many(quiet ? 18 : 110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
   for (const x of [6, 1434]) wall += rod(`M${x} -25V760`, 22)
   $('wall').innerHTML = wall
   animateActors = createActors($('cast'), b.n)
@@ -3446,6 +3540,10 @@ function draw() {
     }
     return
   }
+  if (b.roomy) {
+    if (clock >= titleUntil) $('scene-title')?.remove()
+    $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
+  }
   paint('fixtures', scenery(s, t))
   let toys = '',
     fx = '',
@@ -3454,6 +3552,12 @@ function draw() {
   for (const p of s.toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
+    if (p.bump && !data.reduce && s.t - p.bump < 0.32) {
+      const u = (s.t - p.bump) / 0.32
+      fx += many(5, (i) =>
+        shine(p.x + (i - 2) * (14 + 26 * u), 14 + u * u * (48 + 12 * (i % 2)), 0.73 * (1 - u)),
+      )
+    }
     if (p.kind === 'basket' && ((b.plume && p.fixed) || s.toys.some((v) => v.parent === p.id))) {
       const drift = 46 * Math.sin(phase * Math.PI * 2)
       const swing =
@@ -3470,6 +3574,7 @@ function draw() {
       const len = f ? f.len + 49 : b.n === 6 ? 247 : Math.min(880, 970 - p.x)
       fx += breeze(p.x, p.y, p.angle, len, t, editing)
     }
+    if (b.roomy && held?.id === p.id) img = `<g opacity=".23">${img}</g>`
     if (p.kind === 'basket') above += img
     else toys += img
   }
@@ -3590,6 +3695,23 @@ function markers() {
       g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
     const pos = dropAt(...pointer)
     const [x, y] = pos || pointer
+    if (b.roomy && held.kind === 'toaster' && !pos) {
+      const label = toasterObstacle(snap(x), snap(y)) || 'Try a free peg'
+      const tx = clamp(x, 225, 1215),
+        ty = y < 200 ? y + 100 : y - 122
+      g += `<g transform="translate(${tx} ${ty})">
+        <rect x="-195" y="-25" width="390" height="50" rx="22" fill="#271e2f" stroke="#ffac84" stroke-width="3"/>
+        <text fill="#ffe1ba" font-size="23" text-anchor="middle" y="8">${label}</text></g>`
+    }
+    if (b.roomy && held.kind === 'toaster' && pos) {
+      const top = toastTop(y)
+      g +=
+        '<g id="toast-guide">' +
+        path(`M${x} ${y - 55}V${top}`, '#ffebae', 7, 'stroke-dasharray="1 19"') +
+        `<g opacity=".42">${use('toast', x, top)}</g>` +
+        ring(x - 112, y - 12, 22, '#acffd4') +
+        '</g>'
+    }
     if (pos && held.kind === 'feather') {
       const pose = featherPose(layout.find((basket) => basket.id === pos[2]))
       if (held.parent !== pos[2]) g += `<g opacity=".76">${use('feather', pose.x, pose.y, -pose.swing)}</g>`
@@ -3614,6 +3736,7 @@ const symbols = {
   turn: 'M39 17A16 16 0 1 0 39 31M27 17h12V5',
   remove: 'M9 13h30M19 6h10M14 15l2 25h16l2-25M24 20v12',
   cancel: 'M11 11l26 26m0-26L11 37',
+  done: 'M6 24l12 12L42 11',
   next: 'M7 24h34L27 10m14 14L27 38',
   hint: 'M19 33c0-7-8-7-8-16a13 13 0 1 1 26 0c0 9-8 9-8 16ZM21 41h6',
   back: 'M41 24H7l14-14M7 24l14 14',
@@ -3710,11 +3833,21 @@ function ui() {
   let hud = '',
     tray = ''
   $('box').dataset.mode = state
+  $('box').classList.toggle('roomy', !!roomy())
   if (state === 'title') {
     hud =
       brand() +
       `<div class="launch row">${btn('continue', intro ? 'Skip' : data.work[data.last] ? 'Resume' : 'Play', 'play', 'play accent') + btn('dial', 'Mornings', 'clock', 'gold')}</div>`
     tray = '<div class="tag">Build a machine to wake a sleepy mouse.</div>' + lineUI(common())
+    if (TRIAL) {
+      const trials = trialMornings.map((n) => btn('level-' + n, n + ' · ' + boards[n - 1].title)).join('')
+      tray =
+        '<span class="tag">' +
+        (writesBlocked ? 'Temporary trial' : 'Stage trial') +
+        '</span>' +
+        lineUI(trials) +
+        lineUI(common())
+    }
   } else if (state === 'dial') {
     hud = dial()
     tray =
@@ -3725,6 +3858,11 @@ function ui() {
     tray = row(btn('dial', 'Mornings', 'clock', 'accent') + btn('ending', 'Again', 'turn') + muteBtn())
   } else {
     hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
+    if (roomy()) {
+      const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
+      const full = clock < titleUntil && !held && !hint && editable()
+      hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
+    }
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -3754,10 +3892,7 @@ function ui() {
       const run = editable()
         ? btn('run', 'Run', 'play', 'accent play')
         : btn('stop', 'Stop', 'stop', 'gold play')
-      tray =
-        `<div class="line" id="inventory">${slots}${pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : ''}</div>` +
-        lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
-        lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
+      let inventory = slots + (pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : '')
       const p = held || layout.find((v) => v.id === selected)
       if (p && editable()) {
         const turn = angles(p).length > 1 ? btn('turn', 'Turn', 'turn', 'gold') : ''
@@ -3765,8 +3900,15 @@ function ui() {
           !p.fixed && layout.some((v) => v.id === p.id)
             ? btn('remove', p.kind === 'cord' ? 'Unhook' : 'Return', 'remove')
             : ''
-        hud += '<div class="movebar">' + turn + take + btn('cancel', 'Cancel', 'cancel') + '</div>'
+        const exit =
+          roomy() && !held ? btn('done', 'Done', 'done', 'accent') : btn('cancel', 'Cancel', 'cancel')
+        if (roomy()) inventory = turn + take + exit
+        else hud += '<div class="movebar">' + turn + take + exit + '</div>'
       }
+      tray =
+        `<div class="line" id="inventory">${inventory}</div>` +
+        lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
+        lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
       const routes = {
         8: [
           'Tip the jug. Catch the drops below the spout.',
@@ -3846,15 +3988,18 @@ function showPanel() {
   } else if (dialog === 'restore') {
     panel(
       'Load this backup?',
-      row(btn('confirm', 'Replace local progress', '', 'gold') + btn('close', 'Cancel')),
+      row(
+        btn('confirm', TRIAL ? 'Replace trial progress' : 'Replace local progress', '', 'gold') +
+          btn('close', 'Cancel'),
+      ),
     )
   } else {
     panel(
-      'Take a break',
+      TRIAL ? (writesBlocked ? 'Temporary trial' : 'Stage trial') : 'Take a break',
       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
-    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${row(btn('backup', TRIAL ? 'Save trial backup' : 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
@@ -3863,6 +4008,9 @@ function showPanel() {
 }
 
 const audio = createPipAudio()
+const trialMornings = [1, 6, 8]
+if (TRIAL) for (const n of trialMornings) boards[n - 1].roomy = true
+const roomy = () => isBoard() && b.roomy
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
 const hints = [
   [['rail', 320, 416]],
@@ -3931,6 +4079,8 @@ let stamped = 0,
   messageTimer,
   originalSave,
   writesBlocked = false,
+  trayOrigin = '',
+  titleUntil = 0,
   lastContact
 const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
 const editable = () => state === 'edit' || state === 'miss'
@@ -3948,7 +4098,11 @@ function notify(text) {
 }
 function persist() {
   if (!FIXED_SEED && (writesBlocked || !saved.set('state', data)))
-    notify('Storage is full or unavailable. Use Save backup in Pause.')
+    notify(
+      TRIAL
+        ? 'Temporary trial. Save a trial backup in Pause.'
+        : 'Storage is full or unavailable. Use Save backup in Pause.',
+    )
 }
 function mix() {
   audio.mix(data.music, data.effects, data.muted)
@@ -4014,6 +4168,8 @@ function enter(n, how = 'work', answer) {
   page = 0
   pointer = [320, 416]
   focusIndex.tray = focusIndex.toolbar = focusIndex.hooks = 0
+  trayOrigin = ''
+  titleUntil = clock + (data.reduce ? 0 : 1.8)
   if (!replaying) data.last = n
   if (!replaying) saveWork()
   mode('edit')
@@ -4031,13 +4187,16 @@ function commit(next, cue = 'place', focus = '') {
   restoreEdit(next, cue, focus)
 }
 function restoreEdit(next, cue, focus) {
+  const keyboard = !!zone
   cancel()
   selected = focus
   layout = next
+  if (b.roomy && selected && angles(current()).length === 1) selected = ''
   trace = []
   sim = machine(b, layout)
   replaying = false
   mode('edit')
+  if (b.roomy && keyboard) focusTray()
   audio.cue(cue)
   saveWork()
 }
@@ -4049,6 +4208,8 @@ function historyMove(from, to) {
 function pick(k) {
   if (!stock(b, layout, tinker, data.wins).some((p) => p.kind === k && p.count)) return
   cancel()
+  titleUntil = 0
+  trayOrigin = k
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -4120,6 +4281,11 @@ function hit(x, y) {
     if (p.kind === 'cord') d = Math.min(d, Math.hypot(x - u, y - clamp(y, 96, v)))
     if (p.kind === 'drum' || p.kind === 'basket')
       d = Math.hypot(Math.max(0, Math.abs(u - x) - 70), v + 27 - y)
+    if (b.roomy && p.kind === 'toaster')
+      d = Math.min(
+        Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
+        Math.hypot(x - u + 112, y - v + 12),
+      )
     if (p.move || p.rotate) d = Math.min(d, Math.hypot(u + 49 - x, v - 51 - y))
     if (d < dist && d < (['fan', 'mirror', 'wheel'].includes(p.kind) ? 78 : 53)) {
       dist = d
@@ -4165,7 +4331,7 @@ function boardAction(x, y, focused) {
   if (held) {
     const pos = dropAt(x, y)
     if (!pos) {
-      notify('Try another peg.')
+      if (!(b.roomy && held.kind === 'toaster')) notify('Try another peg.')
       return
     }
     const p = { ...held, x: pos[0], y: pos[1] }
@@ -4178,8 +4344,11 @@ function boardAction(x, y, focused) {
     return
   }
   const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
+  titleUntil = 0
+  if (b.roomy && !p && selected) return action('done')
   cancel()
   if (p) {
+    trayOrigin = p.kind
     selected = p.id
     if (p.rotate) {
       turn()
@@ -4194,7 +4363,7 @@ function turn() {
   const p = held || current() || hit(...pointer)
   if (!p || angles(p).length < 2) return
   const next = { ...p, a: (p.a + 1) % angles(p).length }
-  if (held && !layout.some((v) => v.id === p.id)) {
+  if (held && (b.roomy || !layout.some((v) => v.id === p.id))) {
     held = next
     audio.cue('turn')
     ui()
@@ -4371,12 +4540,13 @@ function action(cmd) {
       return
     case 'original':
     case 'backup': {
+      const payload = TRIAL ? { trial: 'room', progress: data } : data
       const url = URL.createObjectURL(
-        new Blob([key === 'original' ? originalSave : JSON.stringify(data)], { type: 'application/json' }),
+        new Blob([key === 'original' ? originalSave : JSON.stringify(payload)], { type: 'application/json' }),
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
+      a.download = (TRIAL ? 'pip-trial-' : 'pip-') + (key === 'original' ? 'original.json' : 'mornings.json')
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -4401,9 +4571,14 @@ function action(cmd) {
       hint = (Number(hint) + 1) % ([8, 12].includes(b.n) ? 3 : 2)
       audio.cue('click')
       break
-    case 'cancel':
+    case 'done':
+    case 'cancel': {
+      const keyboard = !!zone
       cancel()
-      break
+      ui()
+      if (b.roomy && keyboard) focusTray()
+      return
+    }
     case 'pick':
       pick(arg)
       return
@@ -4421,6 +4596,16 @@ function action(cmd) {
       return
   }
   ui()
+}
+function focusTray() {
+  const items = buttons('tray')
+  zone = items.length ? 'tray' : 'toolbar'
+  const desired = items.length ? 'pick-' + trayOrigin : 'run'
+  focusIndex[zone] = Math.max(
+    0,
+    buttons(zone).findIndex((el) => el.dataset.action === desired),
+  )
+  focusRing()
 }
 function buttons(area) {
   const sel = dialog
@@ -4513,7 +4698,10 @@ function keypress(e) {
   }
   if (k === 'Escape') {
     if (intro) return action('continue')
-    if (held) return action('cancel')
+    if (held || (roomy() && selected)) {
+      if (roomy() && !zone) zone = 'board'
+      return action(held ? 'cancel' : 'done')
+    }
     if (['won', 'title', 'ending'].includes(state)) return action('leave')
     if (state === 'dial') return home('title')
     return action('pause')
@@ -4583,7 +4771,9 @@ function build() {
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!FIXED_SEED) {
     try {
-      const restored = readProgress(localStorage, 'omarchy-game:' + NAME + ':state')
+      const key = 'omarchy-game:' + NAME + ':state'
+      if (TRIAL) seedTrial(localStorage, key)
+      const restored = readProgress(localStorage, key)
       if (restored.data) data = restored.data
       originalSave = restored.prior
       writesBlocked = !!restored.blocked
@@ -4591,7 +4781,12 @@ function build() {
     } catch {
       writesBlocked = true
     }
-    if (writesBlocked) notify('Local saving is unavailable. Use Save backup in Pause.')
+    if (writesBlocked)
+      notify(
+        TRIAL
+          ? 'Could not open a trial copy. Play temporarily or load a backup.'
+          : 'Local saving is unavailable. Use Save backup in Pause.',
+      )
   }
   if (motionPreference.matches) data.reduce = true
   motionPreference.addEventListener('change', (e) => {
@@ -4655,7 +4850,8 @@ function build() {
     if (!file) return
     try {
       if (file.size > 256 * 1024) throw Error()
-      backup = restore(JSON.parse(await file.text()))
+      const raw = JSON.parse(await file.text())
+      backup = restore(TRIAL && raw?.trial === 'room' ? raw.progress : raw)
       modal('restore')
     } catch {
       notify('That is not a Pip backup.')

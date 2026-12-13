@@ -39,13 +39,21 @@ try {
     await press('Enter')
   }
   const check = async (k) => p.locator('#box[data-mode="' + k + '"]').waitFor()
+  const trial = process.argv.includes('--trial')
+  if (trial) await p.emulateMedia({ reducedMotion: 'reduce' })
   for (const [n, event] of [
+    ...(trial
+      ? [
+          [1, 'tickle'],
+          [6, 'breeze'],
+        ]
+      : []),
     [8, 'cold'],
     [8, 'scent'],
     [12, 'light'],
     [12, 'scent'],
   ]) {
-    await p.goto(pathToFileURL(resolve('index.html')).href + '#seed=' + n + event)
+    await p.goto(pathToFileURL(resolve(trial ? 'prototype.html' : 'index.html')).href + '#seed=' + n + event)
     await p.reload()
     await check('title')
     await activate('dial')
@@ -53,12 +61,26 @@ try {
     await press('m')
     await press('v')
     await activate(event === 'light' ? 'pick-wheel' : 'pick-rail')
-    if (event === 'cold') await move(10, 0)
+    if (n === 6) await move(0, -3)
+    else if (event === 'cold') await move(10, 0)
     else if (event === 'light') await move(8, 5)
-    else await move(0, n === 8 ? -4 : -3)
-    if (event !== 'light') await press('f')
+    else if (n !== 1) await move(0, n === 8 ? -4 : -3)
+    if (n >= 8 && event !== 'light') await press('f')
     await press('Enter')
-    if (event !== 'cold') {
+    if (trial && n !== 12) {
+      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'turn')
+      await press('ArrowRight')
+      await press('ArrowRight')
+      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'done')
+      await press('Enter')
+    }
+    if (n === 6) {
+      await activate('pick-toaster')
+      await move(12, 3)
+      await press('Enter')
+      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'pick-drum')
+    }
+    if (n >= 8 && event !== 'cold') {
       await activate('pick-cord')
       if (event === 'light' || n === 8) await press('ArrowRight')
       await press('Enter')
@@ -84,7 +106,13 @@ try {
     await press('Escape')
     await check('won')
     const label = await p.locator('.success').innerText()
-    assert.ok(label.includes({ light: 'Sunshine', scent: 'Cinnamon', cold: 'Cold drops' }[event]))
+    assert.ok(
+      label.includes(
+        { tickle: 'Tickle', breeze: 'Breeze', light: 'Sunshine', scent: 'Cinnamon', cold: 'Cold drops' }[
+          event
+        ],
+      ),
+    )
     console.log('Keyboard', n, event, 'ok')
   }
   assert.deepEqual(errors, [])

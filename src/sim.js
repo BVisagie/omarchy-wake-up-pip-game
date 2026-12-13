@@ -83,6 +83,31 @@ function wake(s, kind) {
 function bouncePower(s, p) {
   return s.b.n === 4 ? -664 : -840
 }
+// The preview and flight share the same stroke. Leave the top crust visible
+// when a high toaster launches a slice into the roof of the clock.
+const toastSpeed = 730,
+  toastGravity = 1020,
+  roof = 44
+export function toastTop(y) {
+  return Math.max(roof, y - 25 - toastSpeed ** 2 / (2 * toastGravity))
+}
+function trialToast(s, p, elapsed) {
+  const start = p.y - 25
+  const top = toastTop(p.y)
+  const riseTime =
+    (toastSpeed - Math.sqrt(Math.max(0, toastSpeed ** 2 - 2 * toastGravity * (start - top)))) / toastGravity
+  const rising = elapsed < riseTime
+  const y = rising
+    ? start - toastSpeed * elapsed + (toastGravity * elapsed ** 2) / 2
+    : top + (toastGravity * (elapsed - riseTime) ** 2) / 2
+  p.toast = !rising && y >= start ? null : [p.x, y]
+  if (!rising && top === roof && !p.bump) {
+    p.bump = s.t
+    s.lastContact = [p.x, roof]
+    cue(s, 'click', p.x, 0.45)
+  }
+  return rising && start > targets.latch[1] && near(p.x, y, ...targets.latch, 53)
+}
 function roll(s, q, dt) {
   if (q.done || q.held) return
   const prev = q.y
@@ -338,8 +363,8 @@ function drive(s, dt) {
     }
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
-      p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (near(...p.toast, ...targets.latch, 53)) {
+      if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
+      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
         if (!s.open) cue(s, 'click')
         s.open = 1
       }

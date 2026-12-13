@@ -85,10 +85,19 @@ export function validLayout(b, l, tinker, wins) {
       p.x,
       p.y,
       tinker,
+      true,
     )
     if (!pos || pos[0] !== p.x || pos[1] !== p.y || pos[2] !== p.parent) return false
   }
   return true
+}
+// Only the first trial visit may read the regular profile. Validate a copy
+// without invoking recovery or making any writes against the regular key.
+export function seedTrial(storage, key) {
+  if (storage.getItem(key) !== null) return
+  const normal = storage.getItem('omarchy-game:wake-up-pip:state')
+  const copy = normal === null ? blank() : restore(JSON.parse(normal))
+  storage.setItem(key, JSON.stringify(copy))
 }
 export function restore(raw, recover = false) {
   if (

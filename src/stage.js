@@ -89,17 +89,19 @@ function buildStage() {
 }
 function roomArt() {
   $('room').className = 'room' + b.room
+  const quiet = roomy()
   let wall = ''
   if (b.room === 1) {
     wall += many(
       7,
       (i) =>
-        `<rect x="${i * 213 - 24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity=".11"/>`,
+        `<rect x="${i * 213 - 24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity="${quiet ? 0.045 : 0.11}"/>`,
     )
     wall += many(23, (i) =>
       path(`M${i * 64} -4v34a32 32 0 0 0 64 0v-34`, i % 2 ? '#ec7655' : '#ffd893', 32, 'opacity=".45"'),
     )
-    wall += many(13, (i) => circle(i * 117 + 12, 687, 26, '#ed935624') + shine(i * 117 + 12, 687, 0.55))
+    if (!quiet)
+      wall += many(13, (i) => circle(i * 117 + 12, 687, 26, '#ed935624') + shine(i * 117 + 12, 687, 0.55))
   } else if (b.room === 2) {
     for (let i = 0; i < 3; i++)
       wall += path(`M${70 + i * 465} 728V250a190 190 0 0 1 380 0v478`, '#d59bc2', 28, 'opacity=".1"')
@@ -112,9 +114,11 @@ function roomArt() {
       ),
     )
   }
-  wall += `<rect width="1440" height="728" fill="url(#pegs)" opacity="${state === 'title' || state === 'dial' ? 0.13 : 0.41}"/>`
-  wall += many(49, (i) => shine(35 + random() * 1370, 30 + random() * 650, 0.12 + random() ** 3 * 0.62))
-  wall += many(110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
+  wall += `<rect id="grid" width="1440" height="728" fill="url(#pegs)" opacity="${state === 'title' || state === 'dial' ? 0.13 : 0.41}"/>`
+  wall += many(quiet ? 7 : 49, (i) =>
+    shine(35 + random() * 1370, 30 + random() * 650, 0.12 + random() ** 3 * 0.62),
+  )
+  wall += many(quiet ? 18 : 110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
   for (const x of [6, 1434]) wall += rod(`M${x} -25V760`, 22)
   $('wall').innerHTML = wall
   animateActors = createActors($('cast'), b.n)
@@ -354,6 +358,10 @@ function draw() {
     }
     return
   }
+  if (b.roomy) {
+    if (clock >= titleUntil) $('scene-title')?.remove()
+    $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
+  }
   paint('fixtures', scenery(s, t))
   let toys = '',
     fx = '',
@@ -362,6 +370,12 @@ function draw() {
   for (const p of s.toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
+    if (p.bump && !data.reduce && s.t - p.bump < 0.32) {
+      const u = (s.t - p.bump) / 0.32
+      fx += many(5, (i) =>
+        shine(p.x + (i - 2) * (14 + 26 * u), 14 + u * u * (48 + 12 * (i % 2)), 0.73 * (1 - u)),
+      )
+    }
     if (p.kind === 'basket' && ((b.plume && p.fixed) || s.toys.some((v) => v.parent === p.id))) {
       const drift = 46 * Math.sin(phase * Math.PI * 2)
       const swing =
@@ -378,6 +392,7 @@ function draw() {
       const len = f ? f.len + 49 : b.n === 6 ? 247 : Math.min(880, 970 - p.x)
       fx += breeze(p.x, p.y, p.angle, len, t, editing)
     }
+    if (b.roomy && held?.id === p.id) img = `<g opacity=".23">${img}</g>`
     if (p.kind === 'basket') above += img
     else toys += img
   }
@@ -498,6 +513,23 @@ function markers() {
       g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
     const pos = dropAt(...pointer)
     const [x, y] = pos || pointer
+    if (b.roomy && held.kind === 'toaster' && !pos) {
+      const label = toasterObstacle(snap(x), snap(y)) || 'Try a free peg'
+      const tx = clamp(x, 225, 1215),
+        ty = y < 200 ? y + 100 : y - 122
+      g += `<g transform="translate(${tx} ${ty})">
+        <rect x="-195" y="-25" width="390" height="50" rx="22" fill="#271e2f" stroke="#ffac84" stroke-width="3"/>
+        <text fill="#ffe1ba" font-size="23" text-anchor="middle" y="8">${label}</text></g>`
+    }
+    if (b.roomy && held.kind === 'toaster' && pos) {
+      const top = toastTop(y)
+      g +=
+        '<g id="toast-guide">' +
+        path(`M${x} ${y - 55}V${top}`, '#ffebae', 7, 'stroke-dasharray="1 19"') +
+        `<g opacity=".42">${use('toast', x, top)}</g>` +
+        ring(x - 112, y - 12, 22, '#acffd4') +
+        '</g>'
+    }
     if (pos && held.kind === 'feather') {
       const pose = featherPose(layout.find((basket) => basket.id === pos[2]))
       if (held.parent !== pos[2]) g += `<g opacity=".76">${use('feather', pose.x, pose.y, -pose.swing)}</g>`

@@ -15,9 +15,18 @@ The draft stays open for hands-on review. The game is in English. The launcher i
 
 Open the root game page at the selected revision. The test scripts use the same editor and controls as players. Rebuilding the page is optional at these checkpoints.
 
+## Roomier stage trial
+
+Compare the trial and regular builds in the same window size. Keep the camera, toy sizes and Pip fixed. The tower is a visual comparison only.
+
+- **1 · Achoo!** Place the rail. Check that the drum is visible while turning. Done, Escape and an empty tap keep the placement. Return puts the rail back. Pick up a placed rail, turn it and cancel to check that the original angle survives.
+- **6 · Pop Goes the Toast.** Move the toaster up and down under the latch. Look for its dotted path and the ring around the paddle. Try an overlap, a high miss and a low miss. Confirm the tray returns after the drop. With the example rail, 20 legal toaster positions at seven heights wake Pip.
+- **8 · A Recipe for Disaster.** Try both the jug and the cinnamon. Check that hints, hooks and the tray remain usable with a trackpad and with only the keyboard. Switch input devices halfway through attaching a cord.
+- **Saves.** Solve 6 at a new height. Reopen regular play, then return to the trial. Check the original profile, the trial replay, a trial backup round trip and an older toaster position. Trial changes stay separate.
+
 ## Measured checks
 
-- The simulation runs 120 steps per second of machine time. Twenty-five Node tests cover the 14 example routes, 100 repeated event sequences per route, early placement tolerance, varied breath phases, starting angles, spare toys, misses, Tinker and invalid saves.
+- The simulation runs 120 steps per second of machine time. Twenty-nine Node tests cover the 14 example routes, 100 repeated event sequences per route, early placement tolerance, varied breath phases, starting angles, spare toys, misses, Tinker, invalid saves and trial compatibility.
 - Offline Chromium ran the campaign by clicking, plus both choices on 8 and 12 by keyboard. Separate checks cover invalid drops, moving a corded lever, deleting and undoing, restoring a backup, restarting the browser and replacing the page at the same path. Undo history is session-only.
 - Editor checks cover the Turn button, picking the wheel beside the basket on Morning 12, unhooking a cord with the keyboard while the cursor is over another toy, and picking up a swinging feather by its plume.
 - The full-volume audio render covered all 14 routes at normal, double and half speed. The largest absolute sample was 0.637 or less on a scale where 1 is full scale. Each room passed four consecutive loop-boundary tests. The tests also check mute, zero mix and stopping a queued sneeze.
