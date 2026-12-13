@@ -1,4 +1,10 @@
 // The set is measured in stage pixels, independent of the window and display scale.
+/**
+ * @typedef {{id:string,kind:string,x:number,y:number,a:number,fixed?:boolean,
+ *   move?:boolean,rotate?:boolean,parent?:string,from?:string,to?:string}} Piece
+ * @typedef {{n:number,title:string,hint:string,room:number,tray:string[],set:Piece[]}} Board
+ */
+// Part entries give the label, available orientations and maximum loose count.
 export const parts = {
   rail: ['Rail', [21.8,-21.8],4], drum:['Drum',[0,1,-1],2],
   ball:['Ball'], heavy:['Heavy'], light:['Light'], basket:['Basket'], feather:['Feather'],
@@ -65,7 +71,7 @@ export function stock(b,layout,tinker,wins){
     let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
        tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
     if(ballKinds.includes(kind)) count=Math.min(tinker?12-loose.length:count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
-    if((kind==='mirror'&&(!b.ray||b.set.some(p=>p.kind==='mirror')))|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
+    if((kind==='mirror'&&!b.ray)|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
     return {kind,count:Math.max(0,count)}
   })
 }

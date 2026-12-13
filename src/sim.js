@@ -9,6 +9,12 @@ const approach=(value,dest,rate)=>value+clamp(dest-value,-rate,rate)
 function spawn(p,r=30){
   return {x:p.x,y:p.y,vx:0,vy:0,r,kind:p.kind,spin:0,id:p.id,held:false,done:false}
 }
+/**
+ * Build a run from an immutable editor snapshot. Distances are in stage pixels.
+ * @param {import('./boards.js').Board} b
+ * @param {import('./boards.js').Piece[]} layout
+ * @param {number} phase Breath cycle fraction at the moment Run starts.
+ */
 export function machine(b,layout,phase=0){
   const toys=layout.filter(p=>p.kind!=='cord').map(p=>({...p}))
   const balls=toys.filter(p=>ballKinds.includes(p.kind)).map(p=>spawn(p,p.kind==='heavy'?34:p.kind==='light'?24:30))
@@ -72,7 +78,7 @@ function roll(s,q,dt){
     }
   }
   if(q.kind==='drop'&&near(q.x,q.y,974,548,42)){
-    q.done=true;s.hits++;cue(s,'drip',q.x)
+    q.done=true;s.hits++;s.lastDrop=s.t;cue(s,'drip',q.x)
     if(s.hits>=(s.b.n===7?3:1))wake(s,'cold')
   }
   if(q.x>1440||q.x<0||q.y+q.r>721){
@@ -132,19 +138,42 @@ function flow(s,dt){
     }
   }
 }
+// A ray can meet the mounted mirror and a loose Tinker mirror in either order.
+// Use exactly the same finite segments for the chalk preview and the moving light.
+export function sunbeam(s){
+  const mirrors=s.toys.filter(p=>p.kind==='mirror')
+  let x=704,y=125,dx=0,dy=1
+  const points=[[x,y]]
+  if(s.b.cloud&&s.cloud<.7)return {points:[...points,[704,320]],hit:false}
+  for(let turn=0;turn<=mirrors.length;turn++){
+    let dist=turn?355:600,hit
+    for(const m of mirrors){
+      const a=rad(m.angle),c=Math.cos(a),d=Math.sin(a)
+      const cross=dx*d-dy*c
+      // At a parallel detent the silvered edge lets the beam pass through.
+      if(Math.abs(cross)<1e-6)continue
+      const t=((m.x-x)*d-(m.y-y)*c)/cross
+      const u=((m.x-x)*dy-(m.y-y)*dx)/cross
+      if(t>.01&&t<dist&&Math.abs(u)<=75){dist=t;hit=a}
+    }
+    const contact=clamp((1044-x)*dx+(522-y)*dy,0,dist)
+    if(near(x+contact*dx,y+contact*dy,1044,522,38)){
+      points.push([x+contact*dx,y+contact*dy]);return {points,hit:true}
+    }
+    x+=dx*dist;y+=dy*dist;points.push([x,y])
+    if(hit===undefined)break
+    const a=2*hit-Math.atan2(dy,dx)
+    dx=Math.cos(a);dy=Math.sin(a)
+  }
+  return {points,hit:false}
+}
 function light(s){
   const b=s.b
   if(!b.sun)return
   if(!b.ray){if(s.blind>.98)wake(s,'light');return}
-  const m=s.toys.find(p=>p.kind==='mirror')
-  const visible=(b.n===12||s.shutter>.9)
-  const blocked=b.cloud&&s.cloud<.7
-  s.ray=[[704,125],[704,blocked?320:512]]
-  if(blocked)return
-  const a=rad(2*m.angle-90)
-  const dx=Math.cos(a),dy=Math.sin(a)
-  s.ray.push([704+dx*355,512+dy*355])
-  if(visible&&dx>.97&&(b.n!==12||s.mask>.88))wake(s,'light')
+  const ray=sunbeam(s)
+  s.ray=ray.points
+  if(ray.hit&&(b.n===12?s.mask>.88:s.shutter>.9))wake(s,'light')
 }
 function drive(s,dt){
   const b=s.b
@@ -157,7 +186,7 @@ function drive(s,dt){
       if(plume){
         p.swing=46*Math.sin(s.breath*2*Math.PI)
         p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
-        if(near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
+        if((!p.load||p.down>.95)&&near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
       }
     }
     if(p.kind==='seesaw'){

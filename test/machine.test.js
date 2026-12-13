@@ -40,3 +40,42 @@ test('saved answers, sandbox stock and bad input',()=>{
   data.wins[1].tickle[0].x=0
   assert.throws(()=>restore(data))
 })
+import {machine, step, sunbeam} from '../src/sim.js'
+import {makePiece} from '../src/boards.js'
+test('a late mirror can redirect the reflected ray, and removing it restores the light',()=>{
+  const solved=arrange(solutions[9])
+  const b=boards[8]
+  const extra=makePiece('mirror',832,512,'extra',{a:1})
+  assert.ok(sunbeam(machine(b,solved)).hit)
+  assert.ok(!sunbeam(machine(b,[...solved,extra])).hit)
+  assert.ok(!stock(boards[0],[],true,{9:{}}).some(p=>p.kind==='mirror'&&p.count))
+})
+test('a non-native feather can wake Pip in a kitchen sandbox',()=>{
+  const b=boards[4]
+  const toys=[...fresh(b),makePiece('ball',896,160,'ball2'),makePiece('basket',918,339,'basket2'),makePiece('feather',918,414,'plume',{parent:'basket2'})]
+  assert.ok(validLayout(b,toys,true,{1:{},5:{}}))
+  const s=machine(b,toys)
+  s.tinker=true
+  for(let i=0;i<600&&!s.outcome;i++)step(s)
+  assert.equal(s.outcome,'tickle')
+})
+test('an idle wheel fails quickly, but a working ratchet gets its third click',()=>{
+  assert.ok(run([2]).t<2)
+  assert.equal(run(solutions[1]).events.filter(e=>e.name==='gear').length,3)
+})
+test('the wrong lever arm returns without lifting the quilt',()=>{
+  const s=run([11,'miss',['seesaw',768,320],['cord','seesaw','quilt']])
+  assert.equal(s.outcome,'miss')
+  assert.equal(s.door,0)
+  assert.equal(s.quilt,0)
+})
+test('backups cannot alter a fixed hook, inject a target, or overspend a tray',()=>{
+  const data=blank()
+  data.work[5]=arrange(solutions[4])
+  assert.deepEqual(restore(data),data)
+  data.work[5][2].to='quilt'
+  assert.throws(()=>restore(data))
+  data.work[5]=[...arrange(solutions[4]),makePiece('fan',160,640,'fan2')]
+  assert.throws(()=>restore(data))
+  assert.throws(()=>restore({rules:1,phase:0}))
+})

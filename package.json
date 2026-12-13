@@ -6,7 +6,10 @@
   "scripts": {
     "build": "node tools/build.js",
     "test": "node --test test/*.test.js",
-    "smoke": "node test/browser.js"
+    "smoke": "node test/browser.js",
+    "keyboard": "node test/keyboard.js",
+    "audio": "node test/audio.js",
+    "listen": "node tools/audio-render.js"
   },
   "engines": {
     "node": ">=22"

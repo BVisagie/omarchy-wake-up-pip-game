@@ -62,3 +62,6 @@ input[type=range]{width:70%;accent-color:#7ee9bc;height:36px}
 .finale h1{font-size:83px;text-shadow:0 7px #703237}
 .success{position:absolute;left:30px;top:110px;padding:16px 27px;background:#ffdc82;color:#542a2f;border-radius:37px;font-size:34px;box-shadow:0 6px #b05f37}
 @media(prefers-reduced-motion){button{transition:none}}
+
+@keyframes paintHour{0%{transform:scale(.6) rotate(-30deg);opacity:.2}65%{transform:scale(1.13) rotate(6deg)}100%{transform:none}}
+.stamp{animation:paintHour .58s ease-out}

@@ -6,7 +6,7 @@ export function validLayout(b,l,tinker,wins){
   if(!Array.isArray(l)||l.length<b.set.length||l.length>b.set.length+12)return false
   const built=fresh(b)
   for(const [i,p] of l.entries()){
-    if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
+    if(!p||typeof p.kind!=='string'||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
     if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
     const base=b.set[i]
     if(base){
@@ -35,7 +35,7 @@ export function validLayout(b,l,tinker,wins){
   return true
 }
 export function restore(raw){
-  if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
+  if(!raw||raw.rules!==rules||raw.phase!==0||['wins','work','inventions'].some(k=>!raw[k]||Object.getPrototypeOf(raw[k])!==Object.prototype))throw Error('Different game version')
   const result=blank()
   for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
   for(const k of ['muted','reduce','ended'])if(raw[k]!==undefined)result[k]=raw[k]===true

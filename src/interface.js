@@ -47,7 +47,7 @@ function brand(){
 function dial(){
   const hours=boards.map(({n,title})=>{
     const a=n*Math.PI/6,done=data.wins[n],keys=Object.keys(done||{})
-    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
+    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${stamped===n&&!data.reduce?'stamp':''} ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
   }).join('')
   return `<div class="dial"><div class="face"><h1>Mornings</h1><h2>${countWins()} of 12</h2>${row(countWins()===12?btn('ending','Finale','play','gold'):btn('continue','Play','play','accent'))}</div>${hours}</div>`
 }
@@ -82,7 +82,9 @@ function ui(){
         const take=!p.fixed&&layout.some(v=>v.id===p.id)?btn('remove',p.kind==='cord'?'Unhook':'Return','remove'):''
         hud+='<div class="movebar">'+turn+take+btn('cancel','Cancel','cancel')+'</div>'
       }
-      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?b.hint:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
+      const routes={8:['Tip the jug. Catch the drops below the spout.','Catch the orange. Lift the lid and blow the cinnamon.'],12:['Wind the wheel. Lift the mask and aim the light.','Catch the ball. Pull the quilt and turn the fan.']}
+      const clue=routes[b.n]?.[hint-1]||b.hint
+      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?clue:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
       if(guide)hud+=`<div class="clue">${guide}</div>`
     }
   }

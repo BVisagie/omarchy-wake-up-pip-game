@@ -4,10 +4,10 @@ const read=name=>readFileSync('src/'+name,'utf8')
 const frame=read('template.html')
 const part=(start,end)=>frame.slice(frame.indexOf(start),frame.indexOf(end,frame.indexOf(start)))
 const head=part('<!doctype','<style>').replace('Dodge the falling blocks for as long as you can','Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.').replace('Dodge','Wake Up, Pip!')
-const settings=part('const NAME','const BEST_IS').replace("'dodge'","'wake-up-pip'")+part('function launchParam','// Without WebGL')
+const settings=part('const NAME','const BEST_IS').replace("'dodge'","'wake-up-pip'")+part('function launchParam','// Without WebGL').replace('JSON.stringify(value)); } catch {}','JSON.stringify(value)); return true } catch { return false }')
 // Inline plain modules so local launches need neither fetch nor a web server.
 const bundle=['boards','sim','save','props','actors','audio','stage','interface','game']
-  .map(name=>read(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+  .map(name=>read(name+'.js').replace(/^import [^;]*? from ['"][^'"]+['"];?/gm,'').replace(/^export /gm,'')).join('\n')
 const loop=part('const STEP =','  if (wasPressed(\'mute\')').replace('new THREE.Clock()','window.THREE ? new THREE.Clock() : fallbackClock()')
 const js=`async function startPip(){
 ${settings}

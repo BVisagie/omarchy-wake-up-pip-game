@@ -71,6 +71,9 @@ input[type=range]{width:70%;accent-color:#7ee9bc;height:36px}
 .success{position:absolute;left:30px;top:110px;padding:16px 27px;background:#ffdc82;color:#542a2f;border-radius:37px;font-size:34px;box-shadow:0 6px #b05f37}
 @media(prefers-reduced-motion){button{transition:none}}
 
+@keyframes paintHour{0%{transform:scale(.6) rotate(-30deg);opacity:.2}65%{transform:scale(1.13) rotate(6deg)}100%{transform:none}}
+.stamp{animation:paintHour .58s ease-out}
+
 </style>
 </head>
 <body>
@@ -117,7 +120,7 @@ for (const [key, value] of Object.entries(PALETTE)) document.documentElement.sty
 // Saved data. Storage can fail or hold junk; the game must still run.
 const saved = {
   get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); return true } catch { return false } },
   remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
 };
 
@@ -133,6 +136,12 @@ function random() {
 
 
 // The set is measured in stage pixels, independent of the window and display scale.
+/**
+ * @typedef {{id:string,kind:string,x:number,y:number,a:number,fixed?:boolean,
+ *   move?:boolean,rotate?:boolean,parent?:string,from?:string,to?:string}} Piece
+ * @typedef {{n:number,title:string,hint:string,room:number,tray:string[],set:Piece[]}} Board
+ */
+// Part entries give the label, available orientations and maximum loose count.
 const parts = {
   rail: ['Rail', [21.8,-21.8],4], drum:['Drum',[0,1,-1],2],
   ball:['Ball'], heavy:['Heavy'], light:['Light'], basket:['Basket'], feather:['Feather'],
@@ -199,7 +208,7 @@ function stock(b,layout,tinker,wins){
     let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
        tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
     if(ballKinds.includes(kind)) count=Math.min(tinker?12-loose.length:count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
-    if((kind==='mirror'&&(!b.ray||b.set.some(p=>p.kind==='mirror')))|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
+    if((kind==='mirror'&&!b.ray)|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
     return {kind,count:Math.max(0,count)}
   })
 }
@@ -240,6 +249,12 @@ const approach=(value,dest,rate)=>value+clamp(dest-value,-rate,rate)
 function spawn(p,r=30){
   return {x:p.x,y:p.y,vx:0,vy:0,r,kind:p.kind,spin:0,id:p.id,held:false,done:false}
 }
+/**
+ * Build a run from an immutable editor snapshot. Distances are in stage pixels.
+ * @param {import('./boards.js').Board} b
+ * @param {import('./boards.js').Piece[]} layout
+ * @param {number} phase Breath cycle fraction at the moment Run starts.
+ */
 function machine(b,layout,phase=0){
   const toys=layout.filter(p=>p.kind!=='cord').map(p=>({...p}))
   const balls=toys.filter(p=>ballKinds.includes(p.kind)).map(p=>spawn(p,p.kind==='heavy'?34:p.kind==='light'?24:30))
@@ -303,7 +318,7 @@ function roll(s,q,dt){
     }
   }
   if(q.kind==='drop'&&near(q.x,q.y,974,548,42)){
-    q.done=true;s.hits++;cue(s,'drip',q.x)
+    q.done=true;s.hits++;s.lastDrop=s.t;cue(s,'drip',q.x)
     if(s.hits>=(s.b.n===7?3:1))wake(s,'cold')
   }
   if(q.x>1440||q.x<0||q.y+q.r>721){
@@ -363,19 +378,42 @@ function flow(s,dt){
     }
   }
 }
+// A ray can meet the mounted mirror and a loose Tinker mirror in either order.
+// Use exactly the same finite segments for the chalk preview and the moving light.
+function sunbeam(s){
+  const mirrors=s.toys.filter(p=>p.kind==='mirror')
+  let x=704,y=125,dx=0,dy=1
+  const points=[[x,y]]
+  if(s.b.cloud&&s.cloud<.7)return {points:[...points,[704,320]],hit:false}
+  for(let turn=0;turn<=mirrors.length;turn++){
+    let dist=turn?355:600,hit
+    for(const m of mirrors){
+      const a=rad(m.angle),c=Math.cos(a),d=Math.sin(a)
+      const cross=dx*d-dy*c
+      // At a parallel detent the silvered edge lets the beam pass through.
+      if(Math.abs(cross)<1e-6)continue
+      const t=((m.x-x)*d-(m.y-y)*c)/cross
+      const u=((m.x-x)*dy-(m.y-y)*dx)/cross
+      if(t>.01&&t<dist&&Math.abs(u)<=75){dist=t;hit=a}
+    }
+    const contact=clamp((1044-x)*dx+(522-y)*dy,0,dist)
+    if(near(x+contact*dx,y+contact*dy,1044,522,38)){
+      points.push([x+contact*dx,y+contact*dy]);return {points,hit:true}
+    }
+    x+=dx*dist;y+=dy*dist;points.push([x,y])
+    if(hit===undefined)break
+    const a=2*hit-Math.atan2(dy,dx)
+    dx=Math.cos(a);dy=Math.sin(a)
+  }
+  return {points,hit:false}
+}
 function light(s){
   const b=s.b
   if(!b.sun)return
   if(!b.ray){if(s.blind>.98)wake(s,'light');return}
-  const m=s.toys.find(p=>p.kind==='mirror')
-  const visible=(b.n===12||s.shutter>.9)
-  const blocked=b.cloud&&s.cloud<.7
-  s.ray=[[704,125],[704,blocked?320:512]]
-  if(blocked)return
-  const a=rad(2*m.angle-90)
-  const dx=Math.cos(a),dy=Math.sin(a)
-  s.ray.push([704+dx*355,512+dy*355])
-  if(visible&&dx>.97&&(b.n!==12||s.mask>.88))wake(s,'light')
+  const ray=sunbeam(s)
+  s.ray=ray.points
+  if(ray.hit&&(b.n===12?s.mask>.88:s.shutter>.9))wake(s,'light')
 }
 function drive(s,dt){
   const b=s.b
@@ -388,7 +426,7 @@ function drive(s,dt){
       if(plume){
         p.swing=46*Math.sin(s.breath*2*Math.PI)
         p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
-        if(near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
+        if((!p.load||p.down>.95)&&near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
       }
     }
     if(p.kind==='seesaw'){
@@ -455,7 +493,7 @@ function validLayout(b,l,tinker,wins){
   if(!Array.isArray(l)||l.length<b.set.length||l.length>b.set.length+12)return false
   const built=fresh(b)
   for(const [i,p] of l.entries()){
-    if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
+    if(!p||typeof p.kind!=='string'||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
     if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
     const base=b.set[i]
     if(base){
@@ -484,7 +522,7 @@ function validLayout(b,l,tinker,wins){
   return true
 }
 function restore(raw){
-  if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
+  if(!raw||raw.rules!==rules||raw.phase!==0||['wins','work','inventions'].some(k=>!raw[k]||Object.getPrototypeOf(raw[k])!==Object.prototype))throw Error('Different game version')
   const result=blank()
   for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
   for(const k of ['muted','reduce','ended'])if(raw[k]!==undefined)result[k]=raw[k]===true
@@ -2144,15 +2182,15 @@ function roomArt(){
   animateActors=createActors($('cast'),b.n)
   $('cast').setAttribute('transform',['title','ending'].includes(state)?'translate(-100 -3)':'')
 }
-function spring(x,y){
+function spring(x,y,start=0){
   const count=Math.max(2,Math.round((y-28)/25)),dy=(y-28)/count
-  const d=`M${x} -10V28`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
+  const d=`M${x} ${start-10}V${start+28}`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
   return path(d,'#552a33',12)+path(d,'#ffc166',6)
 }
 function cradle(p){
   const {x}=p,y=p.y+42*p.down
   const top=Math.max(52,y-100)
-  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250).replaceAll('<path ','<path transform="translate(0 250)" '):spring(x,top)
+  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250,250):spring(x,top)
   return mount+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
 }
 function piece(p,t){
@@ -2214,13 +2252,11 @@ function scenery(s,t){
     g+=string(`M690 230H460V${478-165*s.open}`)+use('pulley',460,230)+rod('M643 229h95',22)+screw(690,229)
     g+=rod(`M460 ${458-165*s.open}v163`,26)+many(4,i=>path(`M449 ${478+i*40-165*s.open}h22`,'#ffdfa0',6))
   }
-  if(b.n===11)g+=rod(`M1140 266L870 ${260+65*s.door}`,22)+screw(1140,266)
+  if(b.n===11)g+=rod(`M1140 266L870 ${260+78*s.door}`,22)+screw(1140,266)
   if(b.ray){
     g+=circle(704,124,44,'#fff6c1','#ffbc63',10)+shine(704,124,2)
     if(b.cloud)g+=rod('M621 319H962',9)
-    const m=s.toys.find(p=>p.kind==='mirror')
-    const a=rad(2*angles(m)[m.a]-90)
-    const rays=s.ray.length?s.ray:[[704,125],[704,512],[704+Math.cos(a)*355,512+Math.sin(a)*355]]
+    const rays=s.ray.length?s.ray:sunbeam(s).points
     g+=beam(rays,(b.n===12||s.shutter>.9)&&state!=='edit'&&state!=='miss')
     if(b.n!==12)g+=rod(`M${642-124*s.shutter} 178h124`,25)
     if(b.cloud)g+=use('cloud',704+s.cloud*195,320)
@@ -2232,6 +2268,8 @@ function scenery(s,t){
     y+=source.down*(source.kind==='wheel'?0:source.kind==='seesaw'?-source.side*28||0:42)
     v-=(s[p.to]||0)*({lid:149,blind:123,quilt:90,mask:75}[p.to]||0)
     if(p.to==='shutter')u-=124*s.shutter
+    if(p.to==='quilt'&&b.n===11){u=1120+130*s.quilt;v=449-34*s.quilt}
+    if(p.to==='blind')v=360-244*s.blind
     const h=96
     g+=string(`M${x} ${y}V${h}H${u}V${v}`)+use('pulley',x,h)+use('pulley',u,h)+use('hook',x,y)+use('hook',u,v)
   }
@@ -2256,7 +2294,10 @@ function draw(){
   const editing=editable(),s=sim
   const phase=state==='run'||state==='won'?s.breath:idle
   const returning=state==='won'?clamp((age-.56)*1.9):0
-  if(b.n===11&&state==='won')s.door=1-returning
+  if(b.n===11&&state==='won'){
+    s.door=1-returning
+    for(const lever of s.toys)if(lever.kind==='seesaw'&&lever.load)lever.down=s.door
+  }
   animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
     cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
   if(!isBoard()){
@@ -2271,7 +2312,9 @@ function draw(){
     if(ballKinds.includes(p.kind)||p.kind==='feather')continue
     let img=piece(p,state==='won'?s.t:state==='run'?s.t:t*.23)
     if(p.kind==='basket'&&(b.plume&&p.fixed||s.toys.some(v=>v.parent===p.id))){
-      const swing=p.swing??46*Math.sin(phase*Math.PI*2)
+      const drift=46*Math.sin(phase*Math.PI*2)
+      const swing=p.swing===undefined?drift:state==='run'&&s.t<.15?
+        p.swing+(idleSwing-p.swing)*(1-s.t/.15):p.swing
       const x=p.x-12,y=p.y+104+42*p.down
       img+=string(`M${x} ${y-46}v46`)+use('feather',x,y,-swing)+screw(x,y)
     }
@@ -2295,6 +2338,12 @@ function draw(){
       })
     }
   }
+  if(b.n===7&&s.hits&&s.hits<3&&s.t-s.lastDrop<.32){
+    const u=Math.sin((s.t-s.lastDrop)*Math.PI/.32)
+    fx+=path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#602839',17)+path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#ff8480',10)
+    fx+=use('drop',974,556,0,u*.68)
+  }
+  if(b.n===3&&s.cap>.5)fx+=breeze(865,467,0,251,t)
   if(s.ribbon.length>1){
     const pts=s.ribbon.map(([x,y],i)=>[x+Math.sin(i*.22-t*4)*6,y+Math.sin(i*.24-t*4)*8])
     fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
@@ -2330,6 +2379,7 @@ function markers(){
       g+=circle(x,y,21,'#96edba','#123849',4)+path(p.move?`M${x} ${y-12}v24m-11 -12h22`:`M${x+8} ${y+5}a10 10 0 1 1 0 -12l-6 3h10v-10`,'#173846',4)
     }
   }
+  for(const port of portsFor())if(!held&&zone!=='hooks')g+=use('hook',port.x,port.y)
   if(held?.kind==='cord'||zone==='hooks'){
     const ports=portsFor()
     if(held?.from){
@@ -2339,7 +2389,7 @@ function markers(){
     ports.forEach(({x,y},i)=>g+=ring(x,y,i===focusIndex.hooks?45:33,'#89ffbc')+use('hook',x,y,0,1.5))
   }
   if(hint){
-    for(const [k,x,y,a=0] of hints[b.n-1]){
+    for(const [k,x,y,a=0] of (hint===2?secondHints[b.n]:hints[b.n-1])){
       if(k==='cord'){
         const src=layout.find(p=>p.kind===x)
         if(src)g+=line([outlet(src),hookPoint(b,y)],'#ffda79',6,'stroke-dasharray="9 11"')
@@ -2349,6 +2399,7 @@ function markers(){
     }
   }
   if(held&&held.kind!=='cord'){
+    if(held.kind==='fan')g+=breeze(...pointer,angles(held)[held.a],404,0,true)
     if(ballKinds.includes(held.kind))g+=many(b.n===3?10:25,i=>ring(96+i*32,160,8,'#85ffc9'))
     const pos=dropAt(...pointer)
     const [x,y]=pos||pointer
@@ -2407,7 +2458,7 @@ function brand(){
 function dial(){
   const hours=boards.map(({n,title})=>{
     const a=n*Math.PI/6,done=data.wins[n],keys=Object.keys(done||{})
-    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
+    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${stamped===n&&!data.reduce?'stamp':''} ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
   }).join('')
   return `<div class="dial"><div class="face"><h1>Mornings</h1><h2>${countWins()} of 12</h2>${row(countWins()===12?btn('ending','Finale','play','gold'):btn('continue','Play','play','accent'))}</div>${hours}</div>`
 }
@@ -2442,7 +2493,9 @@ function ui(){
         const take=!p.fixed&&layout.some(v=>v.id===p.id)?btn('remove',p.kind==='cord'?'Unhook':'Return','remove'):''
         hud+='<div class="movebar">'+turn+take+btn('cancel','Cancel','cancel')+'</div>'
       }
-      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?b.hint:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
+      const routes={8:['Tip the jug. Catch the drops below the spout.','Catch the orange. Lift the lid and blow the cinnamon.'],12:['Wind the wheel. Lift the mask and aim the light.','Catch the ball. Pull the quilt and turn the fan.']}
+      const clue=routes[b.n]?.[hint-1]||b.hint
+      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?clue:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
       if(guide)hud+=`<div class="clue">${guide}</div>`
     }
   }
@@ -2488,7 +2541,7 @@ const hints=[
 ]
 let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
 let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
-let intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
+let stamped=0,idleSwing=0,intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
 const focusIndex={tray:0,hooks:0,toolbar:0}
 const editable=()=>state==='edit'||state==='miss'
 const movable=p=>!p.fixed||p.rotate||p.move
@@ -2500,7 +2553,7 @@ function notify(text){
   messageTimer=setTimeout(()=>$('message').textContent='',2300)
 }
 function persist(){
-  if(!FIXED_SEED)saved.set('state',data)
+  if(!FIXED_SEED&&!saved.set('state',data))notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
 function mix(){audio.mix(data.music,data.effects,data.muted)}
 function modal(next){
@@ -2514,6 +2567,7 @@ function cancel(){
 }
 function mode(next){
   state=next;age=0;revealed=false
+  if(!editable())zone=''
   audio.scene(b.n,state)
   ui()
 }
@@ -2522,6 +2576,7 @@ function home(next='dial'){
   b=boards[0];sim=null
   mode(next);roomArt()
   for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
+  if(next==='dial'&&stamped){audio.cue('stamp');stamped=0}
   if(next==='ending'||next==='title')audio.cue(next==='title'?'opening':next)
 }
 function enter(n,how='work',answer){
@@ -2536,7 +2591,7 @@ function enter(n,how='work',answer){
   sim=machine(b,layout)
   hint=false;trace=[];undo=[];redo=[];page=0;pointer=[320,416]
   focusIndex.tray=focusIndex.toolbar=focusIndex.hooks=0
-  data.last=n
+  if(!replaying)data.last=n
   if(!replaying)saveWork()
   mode('edit');roomArt()
   if(replaying)runMachine()
@@ -2651,6 +2706,7 @@ function removePart(){
 }
 function runMachine(){
   cancel();hint=false;trace=[]
+  idleSwing=46*Math.sin(clock/1.76*Math.PI*2)
   sim=machine(b,layout,data.phase)
   sim.tinker=tinker
   mode('run');audio.cue('run')
@@ -2678,12 +2734,17 @@ function update(){
   }else{
     if(!tinker&&!replaying){
       const w=data.wins[b.n]??={}
+      if(!w[sim.outcome])stamped=b.n
       w[sim.outcome]??=structuredClone(layout)
       saveWork()
       if(countWins()===12&&!data.ended)finaleDue=true
     }
     mode('won')
   }
+}
+const secondHints={
+  8:[['rail',320,288],['cord','basket','lid'],['fan',128,544]],
+  12:[['rail',320,320],['cord','basket','quilt'],['fan',416,552]]
 }
 function action(cmd){
   audio.unlock()
@@ -2734,7 +2795,10 @@ function action(cmd){
   if(!editable())return
   switch(key){
     case 'page':page=(page+1)%Math.ceil(stock(b,layout,tinker,data.wins).length/4);break
-    case 'hint':hint=!hint;audio.cue('click');break
+    case 'hint':
+      hint=(Number(hint)+1)%([8,12].includes(b.n)?3:2)
+      audio.cue('click')
+      break
     case 'cancel':cancel();break
     case 'pick':pick(arg);return
     case 'turn':turn();return
@@ -2758,7 +2822,7 @@ function focusRing(){
 }
 function nextZone(dir){
   const zones=editable()?['tray','board','hooks','toolbar'].filter(z=>z==='board'||(z==='hooks'?portsFor().length:buttons(z).length)):['toolbar']
-  zone=zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]
+  zone=zones.includes(zone)?zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]:zones[dir===1?0:zones.length-1]
   focusRing()
 }
 function keypress(e){
@@ -2785,7 +2849,7 @@ function keypress(e){
   }
   if(k==='Escape'){
     if(intro)return action('continue')
-    if(held||selected)return action('cancel')
+    if(held)return action('cancel')
     if(['won','title','ending'].includes(state))return action('leave')
     if(state==='dial')return home('title')
     return action('pause')

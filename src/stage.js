@@ -71,15 +71,15 @@ function roomArt(){
   animateActors=createActors($('cast'),b.n)
   $('cast').setAttribute('transform',['title','ending'].includes(state)?'translate(-100 -3)':'')
 }
-function spring(x,y){
+function spring(x,y,start=0){
   const count=Math.max(2,Math.round((y-28)/25)),dy=(y-28)/count
-  const d=`M${x} -10V28`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
+  const d=`M${x} ${start-10}V${start+28}`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
   return path(d,'#552a33',12)+path(d,'#ffc166',6)
 }
 function cradle(p){
   const {x}=p,y=p.y+42*p.down
   const top=Math.max(52,y-100)
-  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250).replaceAll('<path ','<path transform="translate(0 250)" '):spring(x,top)
+  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250,250):spring(x,top)
   return mount+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
 }
 function piece(p,t){
@@ -141,13 +141,11 @@ function scenery(s,t){
     g+=string(`M690 230H460V${478-165*s.open}`)+use('pulley',460,230)+rod('M643 229h95',22)+screw(690,229)
     g+=rod(`M460 ${458-165*s.open}v163`,26)+many(4,i=>path(`M449 ${478+i*40-165*s.open}h22`,'#ffdfa0',6))
   }
-  if(b.n===11)g+=rod(`M1140 266L870 ${260+65*s.door}`,22)+screw(1140,266)
+  if(b.n===11)g+=rod(`M1140 266L870 ${260+78*s.door}`,22)+screw(1140,266)
   if(b.ray){
     g+=circle(704,124,44,'#fff6c1','#ffbc63',10)+shine(704,124,2)
     if(b.cloud)g+=rod('M621 319H962',9)
-    const m=s.toys.find(p=>p.kind==='mirror')
-    const a=rad(2*angles(m)[m.a]-90)
-    const rays=s.ray.length?s.ray:[[704,125],[704,512],[704+Math.cos(a)*355,512+Math.sin(a)*355]]
+    const rays=s.ray.length?s.ray:sunbeam(s).points
     g+=beam(rays,(b.n===12||s.shutter>.9)&&state!=='edit'&&state!=='miss')
     if(b.n!==12)g+=rod(`M${642-124*s.shutter} 178h124`,25)
     if(b.cloud)g+=use('cloud',704+s.cloud*195,320)
@@ -159,6 +157,8 @@ function scenery(s,t){
     y+=source.down*(source.kind==='wheel'?0:source.kind==='seesaw'?-source.side*28||0:42)
     v-=(s[p.to]||0)*({lid:149,blind:123,quilt:90,mask:75}[p.to]||0)
     if(p.to==='shutter')u-=124*s.shutter
+    if(p.to==='quilt'&&b.n===11){u=1120+130*s.quilt;v=449-34*s.quilt}
+    if(p.to==='blind')v=360-244*s.blind
     const h=96
     g+=string(`M${x} ${y}V${h}H${u}V${v}`)+use('pulley',x,h)+use('pulley',u,h)+use('hook',x,y)+use('hook',u,v)
   }
@@ -183,7 +183,10 @@ function draw(){
   const editing=editable(),s=sim
   const phase=state==='run'||state==='won'?s.breath:idle
   const returning=state==='won'?clamp((age-.56)*1.9):0
-  if(b.n===11&&state==='won')s.door=1-returning
+  if(b.n===11&&state==='won'){
+    s.door=1-returning
+    for(const lever of s.toys)if(lever.kind==='seesaw'&&lever.load)lever.down=s.door
+  }
   animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
     cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
   if(!isBoard()){
@@ -198,7 +201,9 @@ function draw(){
     if(ballKinds.includes(p.kind)||p.kind==='feather')continue
     let img=piece(p,state==='won'?s.t:state==='run'?s.t:t*.23)
     if(p.kind==='basket'&&(b.plume&&p.fixed||s.toys.some(v=>v.parent===p.id))){
-      const swing=p.swing??46*Math.sin(phase*Math.PI*2)
+      const drift=46*Math.sin(phase*Math.PI*2)
+      const swing=p.swing===undefined?drift:state==='run'&&s.t<.15?
+        p.swing+(idleSwing-p.swing)*(1-s.t/.15):p.swing
       const x=p.x-12,y=p.y+104+42*p.down
       img+=string(`M${x} ${y-46}v46`)+use('feather',x,y,-swing)+screw(x,y)
     }
@@ -222,6 +227,12 @@ function draw(){
       })
     }
   }
+  if(b.n===7&&s.hits&&s.hits<3&&s.t-s.lastDrop<.32){
+    const u=Math.sin((s.t-s.lastDrop)*Math.PI/.32)
+    fx+=path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#602839',17)+path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#ff8480',10)
+    fx+=use('drop',974,556,0,u*.68)
+  }
+  if(b.n===3&&s.cap>.5)fx+=breeze(865,467,0,251,t)
   if(s.ribbon.length>1){
     const pts=s.ribbon.map(([x,y],i)=>[x+Math.sin(i*.22-t*4)*6,y+Math.sin(i*.24-t*4)*8])
     fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
@@ -257,6 +268,7 @@ function markers(){
       g+=circle(x,y,21,'#96edba','#123849',4)+path(p.move?`M${x} ${y-12}v24m-11 -12h22`:`M${x+8} ${y+5}a10 10 0 1 1 0 -12l-6 3h10v-10`,'#173846',4)
     }
   }
+  for(const port of portsFor())if(!held&&zone!=='hooks')g+=use('hook',port.x,port.y)
   if(held?.kind==='cord'||zone==='hooks'){
     const ports=portsFor()
     if(held?.from){
@@ -266,7 +278,7 @@ function markers(){
     ports.forEach(({x,y},i)=>g+=ring(x,y,i===focusIndex.hooks?45:33,'#89ffbc')+use('hook',x,y,0,1.5))
   }
   if(hint){
-    for(const [k,x,y,a=0] of hints[b.n-1]){
+    for(const [k,x,y,a=0] of (hint===2?secondHints[b.n]:hints[b.n-1])){
       if(k==='cord'){
         const src=layout.find(p=>p.kind===x)
         if(src)g+=line([outlet(src),hookPoint(b,y)],'#ffda79',6,'stroke-dasharray="9 11"')
@@ -276,6 +288,7 @@ function markers(){
     }
   }
   if(held&&held.kind!=='cord'){
+    if(held.kind==='fan')g+=breeze(...pointer,angles(held)[held.a],404,0,true)
     if(ballKinds.includes(held.kind))g+=many(b.n===3?10:25,i=>ring(96+i*32,160,8,'#85ffc9'))
     const pos=dropAt(...pointer)
     const [x,y]=pos||pointer

@@ -9,7 +9,7 @@ const hints=[
 ]
 let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
 let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
-let intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
+let stamped=0,idleSwing=0,intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
 const focusIndex={tray:0,hooks:0,toolbar:0}
 const editable=()=>state==='edit'||state==='miss'
 const movable=p=>!p.fixed||p.rotate||p.move
@@ -21,7 +21,7 @@ function notify(text){
   messageTimer=setTimeout(()=>$('message').textContent='',2300)
 }
 function persist(){
-  if(!FIXED_SEED)saved.set('state',data)
+  if(!FIXED_SEED&&!saved.set('state',data))notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
 function mix(){audio.mix(data.music,data.effects,data.muted)}
 function modal(next){
@@ -35,6 +35,7 @@ function cancel(){
 }
 function mode(next){
   state=next;age=0;revealed=false
+  if(!editable())zone=''
   audio.scene(b.n,state)
   ui()
 }
@@ -43,6 +44,7 @@ function home(next='dial'){
   b=boards[0];sim=null
   mode(next);roomArt()
   for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
+  if(next==='dial'&&stamped){audio.cue('stamp');stamped=0}
   if(next==='ending'||next==='title')audio.cue(next==='title'?'opening':next)
 }
 function enter(n,how='work',answer){
@@ -57,7 +59,7 @@ function enter(n,how='work',answer){
   sim=machine(b,layout)
   hint=false;trace=[];undo=[];redo=[];page=0;pointer=[320,416]
   focusIndex.tray=focusIndex.toolbar=focusIndex.hooks=0
-  data.last=n
+  if(!replaying)data.last=n
   if(!replaying)saveWork()
   mode('edit');roomArt()
   if(replaying)runMachine()
@@ -172,6 +174,7 @@ function removePart(){
 }
 function runMachine(){
   cancel();hint=false;trace=[]
+  idleSwing=46*Math.sin(clock/1.76*Math.PI*2)
   sim=machine(b,layout,data.phase)
   sim.tinker=tinker
   mode('run');audio.cue('run')
@@ -199,12 +202,17 @@ function update(){
   }else{
     if(!tinker&&!replaying){
       const w=data.wins[b.n]??={}
+      if(!w[sim.outcome])stamped=b.n
       w[sim.outcome]??=structuredClone(layout)
       saveWork()
       if(countWins()===12&&!data.ended)finaleDue=true
     }
     mode('won')
   }
+}
+const secondHints={
+  8:[['rail',320,288],['cord','basket','lid'],['fan',128,544]],
+  12:[['rail',320,320],['cord','basket','quilt'],['fan',416,552]]
 }
 function action(cmd){
   audio.unlock()
@@ -255,7 +263,10 @@ function action(cmd){
   if(!editable())return
   switch(key){
     case 'page':page=(page+1)%Math.ceil(stock(b,layout,tinker,data.wins).length/4);break
-    case 'hint':hint=!hint;audio.cue('click');break
+    case 'hint':
+      hint=(Number(hint)+1)%([8,12].includes(b.n)?3:2)
+      audio.cue('click')
+      break
     case 'cancel':cancel();break
     case 'pick':pick(arg);return
     case 'turn':turn();return
@@ -279,7 +290,7 @@ function focusRing(){
 }
 function nextZone(dir){
   const zones=editable()?['tray','board','hooks','toolbar'].filter(z=>z==='board'||(z==='hooks'?portsFor().length:buttons(z).length)):['toolbar']
-  zone=zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]
+  zone=zones.includes(zone)?zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]:zones[dir===1?0:zones.length-1]
   focusRing()
 }
 function keypress(e){
@@ -306,7 +317,7 @@ function keypress(e){
   }
   if(k==='Escape'){
     if(intro)return action('continue')
-    if(held||selected)return action('cancel')
+    if(held)return action('cancel')
     if(['won','title','ending'].includes(state))return action('leave')
     if(state==='dial')return home('title')
     return action('pause')
