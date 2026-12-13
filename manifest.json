@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "local.wake-up-pip",
+  "name": "Wake Up, Pip!",
+  "version": "0.1.0",
+  "author": "Wake Up, Pip! contributors",
+  "description": "Build a chain reaction to wake a sleepy dormouse.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Wake Up, Pip!",
+    "description": "Build a chain reaction to wake a sleepy dormouse.",
+    "category": "Games",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
