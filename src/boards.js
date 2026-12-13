@@ -19,7 +19,7 @@ const mirror=()=>fixed('mirror',704,512,{rotate:true})
 const sky={sun:true}
 const feather={plume:true}
 const breakfast={food:true}
-const data=[
+const boardRows=[
   ['Achoo!', 'Get the ball into the basket to lower the feather.', ['rail'],[ball(212,202),fixed('drum',616,611),basket(918,339)],feather],
   ['Three Snores','Put the wheel in the path of a snore. Watch the blind.', [],[fixed('wheel',448,352,{move:true}),fixed('cord',0,0,{from:'wheel',to:'blind'})],{...sky,hook:'blind'}],
   ['A Little Leverage','Lift the cap. A heavy ball gives a bigger push.', ['heavy','light','rail'],[fixed('seesaw',744,552)],{wind:true}],
@@ -33,7 +33,7 @@ const data=[
   ['All Aboard!', 'Link the lever to the quilt. Catch the bird’s door on the same end.', ['seesaw','cord'],[fixed('fan',313,473)],{wind:true,hook:'quilt'}],
   ['Five More Minutes','One cord, two covers. Choose sunlight or cinnamon.', ['rail','wheel','cord'],[ball(181,153),basket(578,415),mirror(),fixed('fan',416,552,{a:6,rotate:true})],{...sky,ray:true,food:true,hook:'mask',bun:[795,648]}]
 ]
-export const boards = data.map(([title,hint,tray,set,options],i)=>({
+export const boards = boardRows.map(([title,hint,tray,set,options],i)=>({
   title,hint,tray,set,n:i+1,room:Math.floor(i/4),...options
 }))
 export function angles(p){return parts[p.kind]?.[1]||[0]}

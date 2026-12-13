@@ -1,0 +1,2892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake Up, Pip!</title>
+<meta name="description" content="Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#091b2b;color:#fff0c1;font:700 25px/1.2 system-ui,sans-serif;user-select:none;touch-action:none}
+#box{width:1440px;height:860px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale));overflow:hidden}
+#room{height:728px;position:relative;background:radial-gradient(ellipse at 86% 27%,#ffc56455,transparent 31%),linear-gradient(173deg,color-mix(in srgb,#1c3251 85%,var(--accent)),#104159 50%,#1e6569)}
+#room.room1{background:radial-gradient(ellipse at 81% 26%,#ffb26170,transparent 35%),linear-gradient(155deg,#663946,#264453 48%,color-mix(in srgb,#166266 86%,var(--orange)))}
+#room.room2{background:radial-gradient(ellipse at 81% 18%,#ffb26145,transparent 38%),linear-gradient(160deg,#292644,#3d3a66 58%,color-mix(in srgb,#28475c 90%,var(--magenta)))}
+#stage,#works,#hud,#overlay{position:absolute;inset:0;width:100%;height:100%}
+#works{opacity:.42}
+#hud,#overlay{pointer-events:none}
+#hud button,#overlay>*{pointer-events:auto}
+#tray,.line,.row{display:flex;align-items:center;gap:14px}
+#tray{height:132px;padding:12px 30px;background:linear-gradient(#173346,#0f2433);border-top:5px solid #375262;justify-content:space-between}
+button,input{cursor:pointer;font:inherit;color:inherit}
+button{border:none;display:inline-flex;gap:11px;justify-content:center;align-items:center;min-width:76px;height:76px;padding:0 18px;font-size:26px;font-weight:850;border-radius:24px;background:#28495a;box-shadow:inset 0 3px #ffffff18,0 6px #0a1d2b;transition:filter .12s,transform .12s}
+button:hover:enabled{filter:brightness(1.17);transform:translateY(-3px)}
+button:active:enabled{transform:translateY(4px)}
+button:disabled{opacity:.35;cursor:default}
+button.active,button:focus-visible,input:focus-visible,button.focus{outline:5px solid #ffe27a;outline-offset:3px}
+button svg{width:40px;height:40px;flex-shrink:0;pointer-events:none}
+button.accent,.hour.done{color:#103044;background:linear-gradient(#acffbd,#68dca7 44%,#34a599);box-shadow:inset 0 4px #dbffc6,0 8px #176367,0 13px #102838}
+button.gold{color:#592d2c;background:linear-gradient(#ffe69e,#ffb757);box-shadow:inset 0 3px #fff6bf,0 7px #aa572d,0 12px #112636}
+button.play{font-size:41px;border-radius:52px;min-width:234px;height:90px;padding:0 38px}
+.row{justify-content:center;flex-wrap:wrap}
+.line{gap:12px}
+#tray>.line:only-child{width:100%;justify-content:center}
+.tool{position:absolute;left:34px;top:22px;border-radius:46px;padding:5px 25px 5px 7px;height:72px;background:#10293af2;border:3px solid #517887;font-size:31px;box-shadow:0 5px #11223242}
+.tool b{border-radius:50%;background:#ffcb6e;width:53px;height:53px;display:grid;place-items:center;color:#53292a}
+.tool svg{width:31px}
+.slot{position:relative;flex-direction:column;gap:0;min-width:98px;height:98px;padding:3px 8px;font-size:19px;border-radius:20px}
+.slot svg{width:86px;height:60px;overflow:visible}
+.slot small{position:absolute;right:4px;top:1px;color:#ffe089}
+.movebar{display:flex;gap:12px;position:absolute;bottom:15px;left:30px}
+.movebar button{height:64px;background:#132f43ee}
+.clue{position:absolute;bottom:103px;left:29px;max-width:755px;background:#0e263bed;padding:17px 23px;border-radius:26px}
+.clue:only-child{bottom:22px}
+#message{position:absolute;bottom:157px;left:50%;transform:translateX(-50%);background:#102539f5;border:3px solid #689795;color:#fff4bb;border-radius:26px;padding:14px 26px;pointer-events:none}
+#message:empty{display:none}
+.brand{position:absolute;left:54px;top:10px;width:810px;height:565px;filter:drop-shadow(0 13px 0 #0718275c)}
+.launch{position:absolute;left:80px;width:760px;top:586px;gap:28px}
+.launch button{min-width:273px}
+.launch button.gold{height:85px;font-size:33px;border-radius:50px}
+.tag{font-size:27px;color:#fce5b1;padding-left:28px}
+.tag span{color:#8ad6be;font-size:23px;margin-left:28px}
+.shade{width:100%;height:100%;background:#04192ac9;display:grid;place-items:center}
+.panel{max-width:960px;min-width:575px;border:6px solid #fabb6c;background:linear-gradient(#254558,#132e41);text-align:center;box-shadow:0 15px #592d32,0 23px 42px #04182799;border-radius:50px;padding:32px 48px 45px}
+h1,h2,p{margin:0 0 20px}
+h1{font-size:57px;letter-spacing:-2px;color:#ffdc84;font-weight:950}
+h2{font-size:30px}
+p{font-size:25px;line-height:1.45;font-weight:570}
+.panel .row+.row{margin-top:24px}
+.panel label{display:flex;align-items:center;gap:25px;margin:17px 0 22px;justify-content:space-between}
+input[type=range]{width:70%;accent-color:#7ee9bc;height:36px}
+.dial{position:absolute;left:103px;top:17px;width:697px;height:697px;border-radius:50%;background:repeating-conic-gradient(#f5c46e 0deg .7deg,transparent .7deg 6deg),#214453;border:12px solid #ffca78;box-shadow:inset 0 0 0 5px #77352d,0 0 0 7px #8b432a,0 13px #582929,0 23px #12263999}
+.dial:before{content:"";position:absolute;inset:22px;background:radial-gradient(#28495a,#0e283b);border-radius:50%}
+.face{position:absolute;inset:137px;border:4px solid #416e73;border-radius:50%;display:grid;place-content:center;text-align:center}
+.face h1{font-size:44px}
+.face .row{margin-top:14px}
+.hour{position:absolute;width:97px;height:97px;border-radius:50%;font-size:40px;background:#31586a;color:#fff1b1;border:3px solid #79a4a1}
+.hour svg{position:absolute;right:-5px;bottom:-6px;background:#204355;border-radius:24px;padding:4px}
+.hour small{position:absolute;top:-8px;right:-9px;color:#502429;background:#ffd477;border-radius:20px;font-size:20px;padding:4px}
+.finale{position:absolute;left:80px;top:195px;width:640px;text-align:center}
+.finale h1{font-size:83px;text-shadow:0 7px #703237}
+.success{position:absolute;left:30px;top:110px;padding:16px 27px;background:#ffdc82;color:#542a2f;border-radius:37px;font-size:34px;box-shadow:0 6px #b05f37}
+@media(prefers-reduced-motion){button{transition:none}}
+
+</style>
+</head>
+<body>
+<main id="box">
+  <div id="room">
+    <canvas id="works"></canvas>
+    <svg id="stage" viewBox="0 0 1440 728" aria-label="Pip’s workshop" role="application">
+      <g id="symbols"></g><g id="wall"></g><g id="fixtures"></g><g id="cast"></g>
+      <g id="toys"></g><g id="motion"></g><g id="cursor"></g>
+    </svg>
+    <div id="hud"></div>
+  </div>
+  <div id="tray"></div>
+  <div id="overlay"></div>
+  <div id="message" role="status"></div>
+</main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+async function startPip(){
+const NAME = 'wake-up-pip';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+
+// The set is measured in stage pixels, independent of the window and display scale.
+const parts = {
+  rail: ['Rail', [21.8,-21.8],4], drum:['Drum',[0,1,-1],2],
+  ball:['Ball'], heavy:['Heavy'], light:['Light'], basket:['Basket'], feather:['Feather'],
+  wheel:['Wheel'], fan:['Fan',[0,45,90,135,180,225,270,315]], cord:['Cord',[0],2],
+  seesaw:['Lever'], mirror:['Mirror',[0,45,90,135]], toaster:['Toaster']
+}
+const roomNames = ['The Sleepy Workshop','The Morning Kitchen','The Clock Tower']
+const targets = {
+  blind:[624,232], cap:[1046,407], lid:[674,542], quilt:[1190,560], mask:[1062,488],
+  shutter:[694,186], bun:[674,634], jug:[442,376], latch:[690,234]
+}
+const makePiece = (kind,x,y,id=kind,extra={}) => ({kind,x,y,id,a:0,...extra})
+const fixed=(kind,x,y,extra)=>makePiece(kind,x,y,kind,{fixed:true,...extra})
+const basket=(x,y)=>fixed('basket',x,y)
+const rail=(x,y,s=1)=>fixed('rail',x,y,{s})
+const ball=(x,y)=>fixed('ball',x,y)
+const mirror=()=>fixed('mirror',704,512,{rotate:true})
+const sky={sun:true}
+const feather={plume:true}
+const breakfast={food:true}
+const boardRows=[
+  ['Achoo!', 'Get the ball into the basket to lower the feather.', ['rail'],[ball(212,202),fixed('drum',616,611),basket(918,339)],feather],
+  ['Three Snores','Put the wheel in the path of a snore. Watch the blind.', [],[fixed('wheel',448,352,{move:true}),fixed('cord',0,0,{from:'wheel',to:'blind'})],{...sky,hook:'blind'}],
+  ['A Little Leverage','Lift the cap. A heavy ball gives a bigger push.', ['heavy','light','rail'],[fixed('seesaw',744,552)],{wind:true}],
+  ['Double Trouble','Catch the second bounce. Turn the drum to aim.', ['drum'],[ball(192,168),fixed('drum',192,508,{kick:1}),basket(918,339),rail(403,456,.42)],feather],
+  ['Breakfast in Bed','Connect the basket to the lid. Send the cinnamon towards Pip.', ['cord','fan'],[ball(190,158),basket(190,436)],{...breakfast,hook:'lid'}],
+  ['Pop Goes the Toast','Roll a ball onto the paddle. Pop the toast up to the latch.', ['rail','toaster'],[ball(192,162),fixed('fan',212,545)],{wind:true}],
+  ['The Great Tea Party','Use two gutters to guide cold drops onto Pip’s nose.', ['rail','rail'],[],{water:true,spout:[196,216],scale:.84}],
+  ['A Recipe for Disaster','Try cinnamon or cold water. The orange can power either.', ['rail','fan','cord'],[fixed('orange',202,139),fixed('seesaw',322,489),basket(690,535)],{...breakfast,water:true,hook:'lid',spout:[492,336],bun:[784,641]}],
+  ['Rise and Shine','Turn the mirror. Let the snores lift the shutter.', ['wheel'],[mirror()],{...sky,ray:true,hook:'shutter',auto:true}],
+  ['A Patch of Blue','Point one fan at both the wheel and the cloud.', ['fan'],[fixed('wheel',467,321),fixed('mirror',704,512,{a:1})],{...sky,ray:true,hook:'shutter',cloud:true,auto:true}],
+  ['All Aboard!', 'Link the lever to the quilt. Catch the bird’s door on the same end.', ['seesaw','cord'],[fixed('fan',313,473)],{wind:true,hook:'quilt'}],
+  ['Five More Minutes','One cord, two covers. Choose sunlight or cinnamon.', ['rail','wheel','cord'],[ball(181,153),basket(578,415),mirror(),fixed('fan',416,552,{a:6,rotate:true})],{...sky,ray:true,food:true,hook:'mask',bun:[795,648]}]
+]
+const boards = boardRows.map(([title,hint,tray,set,options],i)=>({
+  title,hint,tray,set,n:i+1,room:Math.floor(i/4),...options
+}))
+function angles(p){return parts[p.kind]?.[1]||[0]}
+function hooks(b) {
+  return b.n===12?['mask','quilt']:b.hook?[b.hook]:[]
+}
+function hookPoint(b,id){
+  if(id==='lid') return [(b.bun||targets.bun)[0], (b.bun||targets.bun)[1]-92]
+  return targets[id]
+}
+const sources=['basket','wheel','seesaw']
+function outlet(p){
+  return p.kind==='seesaw'?[p.x-120,p.y-22]:p.kind==='basket'?[p.x-80,p.y+22]:[p.x,p.y]
+}
+const ballKinds=['ball','heavy','light','orange']
+const trayFor=(b,tinker,wins)=>{
+  if(!tinker)return b.tray
+  const unlocked = new Set(b.tray)
+  for(const other of boards) if(wins[other.n]){
+    for(const k of [...other.tray,...other.set.map(p=>p.kind)]) if(parts[k]&&k!=="toaster") unlocked.add(k)
+    if(other.plume)unlocked.add('feather')
+  }
+  return [...unlocked]
+}
+function stock(b,layout,tinker,wins){
+  const tray=trayFor(b,tinker,wins)
+  const loose=layout.filter(p=>!p.fixed)
+  return [...new Set(tray)].map(kind=>{
+    let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
+       tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
+    if(ballKinds.includes(kind)) count=Math.min(count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
+    if((kind==='mirror'&&!b.ray)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
+    return {kind,count:Math.max(0,count)}
+  })
+}
+function fresh(b){return b.set.map(p=>({...p}))}
+function scaleOf(b,p){return p.s|| (p.kind==='rail'?b.scale||1:1)}
+const snap=v=>Math.round(v/32)*32
+const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi))
+function placement(b,layout,k,x,y){
+  if(k==='feather'){
+    const basket=layout.find(p=>p.kind==='basket'&&Math.hypot(p.x-x,p.y+75-y)<115)
+    return basket?[basket.x,basket.y+75,basket.id]:null
+  }
+  x=snap(x); y=snap(y)
+  if(ballKinds.includes(k)){y=160;if(b.n===3&&x>384)return null}
+  if(k==="rail"&&b.water){
+    for(const [gx,gy] of [[320,288],[640,416]])if(Math.hypot(x-gx,y-gy)<=70){x=gx;y=gy}
+  }
+  if(k==='toaster')y=512
+  const w={rail:190,drum:112,seesaw:146,wheel:76,fan:70,mirror:80,basket:112,toaster:82}[k]||40
+  if(b.n===11&&k==='seesaw'&&y===320&&x<=1024&&x>=704)return [x,y]
+  if(x<w+16||y<96||y>640||x+w>1380|| (x+w>956&&y>344) || (x+w>1070&&y<350)) return null
+  if(layout.some(p=>!['cord','feather'].includes(p.kind)&&Math.hypot(p.x-x,p.y-y)<65))return null
+  return [x,y]
+}
+
+// Fixed-step tabletop simulation. Input is a snapshot, output is state and sound events.
+// Rolling and free flight use the same units as the drawings. Hinged toys have stops.
+
+const stepTime=1/120
+const gravity=930
+const near=(x,y,X,Y,r)=>Math.hypot(x-X,y-Y)<=r
+const rad=a=>a*Math.PI/180
+const approach=(value,dest,rate)=>value+clamp(dest-value,-rate,rate)
+function spawn(p,r=30){
+  return {x:p.x,y:p.y,vx:0,vy:0,r,kind:p.kind,spin:0,id:p.id,held:false,done:false}
+}
+function machine(b,layout,phase=0){
+  const toys=layout.filter(p=>p.kind!=='cord').map(p=>({...p}))
+  const balls=toys.filter(p=>ballKinds.includes(p.kind)).map(p=>spawn(p,p.kind==='heavy'?34:p.kind==='light'?24:30))
+  const s={b,layout,toys,balls,tick:0,t:0,phase,breath:phase,hits:0,events:[],trace:[],outcome:'',at:0,air:[],ribbon:[],ray:[],spots:[],drops:0,cloud:0,
+    door:0,quilt:0,mask:0,cap:0,open:0,blind:0,shutter:0,lid:b.n===12?1:0,tilt:0,lever:0,flung:0}
+  for(const p of toys)Object.assign(p,{load:0,down:0,flash:0,turn:0,clicks:0,drive:0,angle:angles(p)[p.a]||0,pluck:0})
+  s.segs=toys.filter(p=>p.kind==='rail').map(p=>{
+    const a=rad(p.angle)
+    return {...p,m:Math.tan(a),half:190*Math.cos(a)*scaleOf(b,p)}
+  })
+  return s
+}
+function cue(s,name,x=720,strength=1){s.events.push({name,x,strength,tick:s.tick})}
+function wake(s,kind){
+  if(s.outcome)return
+  s.outcome=kind;s.at=s.t;cue(s,kind,980)
+}
+function bouncePower(s,p){return s.b.n===4?-664:-840}
+function roll(s,q,dt){
+  if(q.done||q.held)return
+  const prev=q.y
+  if(q.rail){
+    const p=q.rail
+    const a=gravity*p.m/(1+p.m*p.m)/1.4
+    q.vx+=a*dt
+    q.x+=q.vx*dt
+    q.vy=q.vx*p.m
+    q.y=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
+    if(Math.abs(q.x-p.x)>p.half+q.r*Math.sin(Math.abs(rad(p.angle)))){q.rail=null;q.last=p.id}
+  }else{
+    q.vy+=gravity*dt
+    q.x+=q.vx*dt;q.y+=q.vy*dt
+    for(const p of s.segs) {
+      if(q.last===p.id||Math.abs(q.x-p.x)>p.half+2)continue
+      const h=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
+      if(prev<=h+1&&q.y>=h&&q.vy>p.m*q.vx){
+        q.rail=p;q.y=h;q.vx=q.kind==="drop"?Math.max(0,q.vx)*.95:0;q.vy=0
+        cue(s,'roll',q.x,q.kind==='drop'?.36:.9);break
+      }
+    }
+  }
+  q.spin+=q.vx*dt/q.r
+  if(s.tick%6===0&&s.trace.length<250)s.trace.push([q.x,q.y])
+  for(const p of s.toys){
+    const x=q.x-p.x
+    if(p.kind==='drum'&&Math.abs(x)<105&&q.vy>0&&prev+q.r<=p.y+1&&q.y+q.r>=p.y){
+      p.flash=1;q.rail=null;q.y=p.y-q.r
+      const aim=p.kick||p.angle
+      q.vx=p.kick?378:aim?aim*155:q.vx*(s.b.n===4?.15:.53)
+      q.vy=p.kick?-695:bouncePower(s,p);q.last=null;cue(s,'drum',q.x)
+    }
+    if(p.kind==='basket'&&q.kind!=='drop'&&!p.load&&Math.abs(x)<89&&prev<=p.y&&q.y>=p.y&&q.vy>0){
+      q.held=p;p.load=1;p.flash=1;q.rail=null;cue(s,'catch',q.x)
+    }
+    if(p.kind==='seesaw'&&!p.load&&Math.abs(x)<154&&Math.abs(x)>46&&prev+q.r<=p.y-9&&q.y+q.r>=p.y-9){
+      p.side=Math.sign(x);q.held=p;p.load=['heavy','orange'].includes(q.kind)?1:.23;p.flash=1
+      cue(s,'lever',q.x,p.load);q.rail=null
+    }
+    if(p.kind==='toaster'&&near(q.x,q.y,p.x-112,p.y-12,q.r+31)&&!p.pluck){
+      p.pluck=s.t;q.done=true;cue(s,'toast',p.x)
+    }
+  }
+  if(q.kind==='drop'&&near(q.x,q.y,974,548,42)){
+    q.done=true;s.hits++;cue(s,'drip',q.x)
+    if(s.hits>=(s.b.n===7?3:1))wake(s,'cold')
+  }
+  if(q.x>1440||q.x<0||q.y+q.r>721){
+    q.done=true;s.spots.push([q.x,715]);cue(s,q.kind==='drop'?'drip':'drop',q.x,.45)
+  }
+}
+function airHit(stream,x,y){
+  const dx=x-stream.x,dy=y-stream.y
+  const l=dx*stream.c+dy*stream.d
+  return l>=0&&l<stream.len&&Math.abs(dx*stream.d-dy*stream.c)<stream.width
+}
+function flow(s,dt){
+  const b=s.b
+  s.air=[]
+  for(const p of s.toys)if(p.kind==='fan'){
+    const c=Math.cos(rad(p.angle)),d=Math.sin(rad(p.angle))
+    let len=840
+    if(b.n===6&&s.open<.8)len=Math.max(0,460-p.x)
+    s.air.push({x:p.x+c*49,y:p.y+d*49,c,d,len,width:48})
+  }
+  const ex=s.breath>.5
+  const snore={x:955,y:544,c:-1,d:0,len:648,width:66}
+  const feeds=(x,y)=>s.air.some(f=>airHit(f,x,y))
+  for(const p of s.toys) if(p.kind==='wheel'){
+    const breath=airHit(snore,p.x,p.y)
+    const wind=feeds(p.x,p.y)
+    if((breath&&ex)||wind)p.turn+=dt*310
+    if(wind)p.drive+=dt
+    if((p.drive>=1.76||breath&&ex&&!p.ex)&&p.clicks<3){
+      p.clicks++;p.drive=0;cue(s,'gear',p.x)
+    }
+    p.ex=ex
+    p.down=approach(p.down,p.clicks/3,dt*1.65)
+  }
+  if(b.cloud&&feeds(704,320))s.cloud=clamp(s.cloud+dt*.88)
+  if(b.wind){
+    const strong=b.n===3||feeds(b.n===6?920:990,b.n===6?544:481)
+    const clear=b.n===3?s.cap:b.n===6?s.open:s.quilt
+    if(clear>.88&&strong)wake(s,'breeze')
+  }
+  if(b.food&&s.lid>.84){
+    const [x,y]=b.bun||targets.bun
+    let px=x,py=y-54
+    s.scentAt??=s.t
+    s.ribbon=[[px,py]]
+    for(let i=0;i<Math.min(90,Math.floor((s.t-s.scentAt)*48));i++){
+      const jet=s.air.find(f=>airHit(f,px,py))
+      px+=jet?jet.c*8:0;py+=jet?jet.d*8-.45:-7
+      if(py<75||px<30||px>1380||px>987)break
+      if(s.segs.some(p=>Math.abs(px-p.x)<p.half&&Math.abs(py-p.y-(px-p.x)*p.m)<7))break
+      s.ribbon.push([px,py])
+      if(near(px,py,974,548,39)&&(b.n!==12||s.quilt>.8)){wake(s,'scent');break}
+    }
+  }
+}
+function light(s){
+  const b=s.b
+  if(!b.sun)return
+  if(!b.ray){if(s.blind>.98)wake(s,'light');return}
+  const m=s.toys.find(p=>p.kind==='mirror')
+  const visible=(b.n===12||s.shutter>.9)
+  const blocked=b.cloud&&s.cloud<.7
+  s.ray=[[704,125],[704,blocked?320:512]]
+  if(blocked)return
+  const a=rad(2*m.angle-90)
+  const dx=Math.cos(a),dy=Math.sin(a)
+  s.ray.push([704+dx*355,512+dy*355])
+  if(visible&&dx>.97&&(b.n!==12||s.mask>.88))wake(s,'light')
+}
+function drive(s,dt){
+  const b=s.b
+  if(b.n===11)s.door=clamp((s.t-1)*2)*clamp((5-s.t)*2)
+  for(const p of s.toys){
+    p.flash=Math.max(0,p.flash-dt*3)
+    if(p.kind==='basket'){
+      if(p.load)p.down=1-Math.exp(-6*(1-p.flash)/3)*Math.cos(13*(1-p.flash)/3)*p.flash
+      const plume=(p.fixed&&b.plume)||s.toys.some(f=>f.kind==='feather'&&f.parent===p.id)
+      if(plume){
+        p.swing=46*Math.sin(s.breath*2*Math.PI)
+        p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
+        if(near(...p.tip,974,548,19))wake(s,'tickle')
+      }
+    }
+    if(p.kind==='seesaw'){
+      if(b.n===11){
+        let offset=870-p.x
+        // The door descends onto either end, pulling only the left-hand hook.
+        if(Math.abs(offset)>55&&Math.abs(offset)<158&&Math.abs(p.y-320)<55){
+          p.side=Math.sign(offset);p.load=s.door
+        }
+      }
+      p.down=approach(p.down,p.load,dt*3)
+      if(p.side===-1){
+        if(b.n===3){if(!s.cap&&p.down)cue(s,'cap');s.cap=p.down}
+        if(b.n===8)s.tilt=p.down
+      }
+    }
+    if(p.kind==='toaster'&&p.pluck){
+      const u=s.t-p.pluck
+      p.toast=[p.x,p.y-25-730*u+510*u*u]
+      if(near(...p.toast,...targets.latch,53)){if(!s.open)cue(s,'click');s.open=1}
+    }
+  }
+  for(const q of s.balls)if(q.held){
+    const p=q.held
+    q.x=p.kind==='basket'?p.x:p.x+p.side*114
+    q.y=p.kind==='basket'?p.y+42*p.down:p.y-q.r-13+27*p.down
+  }
+  for(const line of s.layout.filter(p=>p.kind==='cord')){
+    const p=s.toys.find(p=>p.id===line.from)
+    if(p&&!(p.kind==='seesaw'&&p.side!==-1))s[line.to]=clamp(p.down)
+  }
+  if(b.auto)s.shutter=s.toys.find(p=>p.kind==='wheel')?.down||0
+}
+function step(s){
+  if(s.outcome)return
+  const dt=stepTime
+  s.tick++;s.t=s.tick*dt
+  const old=s.breath;s.breath=(s.phase+s.t/1.76)%1
+  if(s.breath<old||s.tick===1)cue(s,'snore',980,.58)
+  if(s.b.water&&(s.b.n===7||s.tilt>.75)&&s.drops<3&&s.t>=(s.nextDrop||.32)){
+    const [x,y]=s.b.spout
+    s.balls.push(spawn({x,y,id:'drop'+s.drops,kind:'drop'},14))
+    s.drops++;s.nextDrop=s.t+.44;cue(s,'water',x)
+  }
+  for(const q of s.balls)roll(s,q,dt)
+  drive(s,dt);flow(s,dt);light(s)
+  const busy=s.balls.some(q=>!q.done&&!q.held)
+  const active=s.toys.some(p=>p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
+  const end=s.b.n===11?5.1:s.b.sun?6.4:s.b.food?5:3
+  if(!s.outcome&&!s.tinker&&((s.t>end&&!busy&&!active)||s.t>10)){
+    s.outcome='miss';s.at=s.t;cue(s,'miss')
+  }
+}
+
+
+const rules=1
+const wakeNames=['tickle','light','scent','breeze','cold']
+const blank=()=>({rules,phase:0,wins:{},work:{},inventions:{},last:1,music:.68,effects:.82,muted:false,reduce:false})
+function validLayout(b,l,tinker,wins){
+  if(!Array.isArray(l)||l.length<b.set.length||l.length>b.set.length+12)return false
+  const built=fresh(b)
+  for(const [i,p] of l.entries()){
+    if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
+    if(!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
+    const base=b.set[i]
+    if(base){
+      const expected={...base}
+      if(base.move)Object.assign(expected,{x:p.x,y:p.y})
+      if(base.rotate)expected.a=p.a
+      if(Object.keys(p).length!==Object.keys(expected).length||Object.keys(expected).some(k=>p[k]!==expected[k]))return false
+      built[i]=p
+      if(!base.move)continue
+    }else{
+      if(Object.keys(p).some(k=>!['id','kind','x','y','a','from','to','parent'].includes(k)))return false
+      if(built.some(v=>v.id===p.id)||!stock(b,built,tinker,wins).some(v=>v.kind===p.kind&&v.count>0))return false
+      if(p.kind==='cord'){
+        if(!hooks(b).includes(p.to)||!built.some(v=>sources.includes(v.kind)&&v.id===p.from)||
+          built.some(v=>v.from===p.from||v.to===p.to)||p.x!==0||p.y!==0)return false
+        built.push(p);continue
+      }
+      built.push(p)
+    }
+    const pos=placement(b,built.filter(v=>v!==p),p.kind,p.x,p.y)
+    if(!pos||pos[0]!==p.x||pos[1]!==p.y||pos[2]!==p.parent)return false
+  }
+  return true
+}
+function restore(raw){
+  if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
+  const result=blank()
+  for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
+  for(const k of ['muted','reduce'])result[k]=raw[k]===true
+  if(boards.some(b=>b.n===raw.last))result.last=raw.last
+  for(const b of boards){
+    const n=b.n,w=raw.wins?.[n]
+    if(w){
+      result.wins[n]={}
+      if(!Object.keys(w).length)throw Error('Empty picture')
+      for(const [kind,l] of Object.entries(w)){
+        if(!wakeNames.includes(kind)||!validLayout(b,l,false,{}))throw Error('Unknown picture')
+        result.wins[n][kind]=l
+      }
+    }
+  }
+  for(const b of boards)for(const k of ['work','inventions']){
+    const l=raw[k]?.[b.n]
+    if(!l)continue
+    if((k==='inventions'&&!result.wins[b.n])||!validLayout(b,l,k==='inventions',result.wins))throw Error('Invalid machine')
+    result[k][b.n]=l
+  }
+  return result
+}
+
+// The contact edge of the rail, drum and basket is y=0. The feather hangs
+// from its quill. All other parts rotate about the middle of the drawing.
+function propDefs() {
+  const stops = colors => colors.split(' ').map((color, i, all) =>
+    `<stop offset="${i / (all.length - 1)}" stop-color="#${color}"/>`).join('');
+  const linear = (name, colors, direction = 'x2="0" y2="1"') =>
+    `<linearGradient id="pr-${name}" ${direction}>${stops(colors)}</linearGradient>`;
+  const across = (name, colors) => linear(name, colors, 'x2="1" y2="0"');
+  const round = (name, colors) =>
+    `<radialGradient id="pr-${name}" cx=".31" cy=".23" r=".81">${stops(colors)}</radialGradient>`;
+  return `<defs>
+    ${linear('maple', 'ffdf94 f8ab59 db7838 b4502d 753427')}
+    ${linear('reed', 'ffeb9e ffc061 dc8035 b4502d')}
+    ${linear('brass', 'fff3a7 ffd762 efa034 b75b28')}
+    ${across('gold', 'b05926 f8ac34 fff19a ffc24a de7728')}
+    ${across('copper', '8c3c2e e48542 ffc16d dc6939 84312a')}
+    ${round('rivet', 'fffcd1 ffd762 eb8835 a34226')}
+    ${linear('red', 'ff996e fc5a42 d73336 9c243c')}
+    ${linear('mint', 'c1ffbd 69dfac 33b399 217782')}
+    ${linear('teal', '65cbbb 269c98 18627a 153c58')}
+    ${round('ruby', 'ffbf7c ff7451 f54336 c12438 8c2342')}
+    ${round('iron', '9db3c7 5d7495 3c4867 25273e 191e36')}
+    ${round('peel', 'fff18a ffb32e ff821b e65320 b33827')}
+    ${linear('lemon', 'fff5b0 ffda65 f8a43c')}
+    ${linear('paper', 'fffde1 fff0b2 f7b969')}
+    ${linear('crumb', 'fff2b0 ffd580 ed954c')}
+    ${round('baked', 'ffce70 f79b3c d76127 923826')}
+    ${across('silver', '508296 94cbd0 ffffd9 c2e5df 86b8c5 5784a0 36516f')}
+    ${round('china', 'fffce1 d9f5e8 98dcdf 629bb8 426594')}
+    ${round('water', 'edfff9 98faff 54cdf3 438ddd 395590')}
+    ${linear('glass', 'ffffff 98f2ff 5093cb', 'x2=".16" y2="1"')}
+    ${linear('puff', 'fff9de ddf9f1 abdde8 80aacc')}
+  </defs>`;
+}
+
+function prop(kind) {
+  const wood = '#582d2c', ink = '#182f43';
+  const group = body => `<g stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
+  const repeat = (count, draw) => Array.from({length: count}, (_, i) => draw(i)).join('');
+  const radial = (count, draw) => repeat(count, i =>
+    `<g transform="rotate(${i * 360 / count})">${draw(i)}</g>`);
+  const screw = (x, y, scale = 1, angle = -30) => `
+    <g transform="translate(${x} ${y}) scale(${scale})">
+      <circle r="10.5" fill="#572934"/>
+      <circle cy="-1" r="8" fill="url(#pr-rivet)"/>
+      <path d="M-5 -1H5" transform="rotate(${angle} 0 -1)" stroke="#853a25" stroke-width="2.8"/>
+    </g>`;
+  switch (kind) {
+    case 'rail':
+      return group(`
+        <rect x="-188" y="2" width="376" height="34" rx="14" fill="url(#pr-maple)" stroke="${wood}" stroke-width="4"/>
+        <path d="M-176 7H176" stroke="#ffe59a" stroke-width="6"/>
+        <path d="M-159 12H91M109 12H174" stroke="#ffe09b" stroke-width="2" opacity=".8"/>
+        <g fill="none" stroke="#8e3825" stroke-width="2.5" opacity=".65">
+          <path d="M-146 24Q-83 15 -52 20T27 21Q54 16 70 21T147 19M-101 28Q-53 24 -13 28M85 28L124 26"/>
+          <path d="M29 24Q50 17 61 24Q48 29 29 24Z"/>
+        </g>
+        <path d="M-185 21Q-184 31 -174 31H175" fill="none" stroke="#ffaf66" stroke-width="2" opacity=".52"/>
+        ${screw(-168,21,.95,-21)}${screw(168,21,.95,-44)}`);
+    case 'drum':
+      return group(`
+        ${[-72,72].map(x => `<rect x="${x-14}" y="67" width="28" height="23" rx="10" fill="url(#pr-maple)" stroke="#432938" stroke-width="4"/>`).join('')}
+        <rect x="-97" y="9" width="194" height="63" rx="13" fill="url(#pr-red)" stroke="#562638" stroke-width="5"/>
+        <path d="M-91 21H91V58H79V28H-91Z" fill="#99203b" opacity=".46"/>
+        <path d="M-85 30V53" stroke="#ffb57d" stroke-width="5" opacity=".58"/>
+        <path d="M-87 60L-65 18 -43 60 -21 18 0 60 21 18 43 60 65 18 87 60" fill="none" stroke="#aa3b33" stroke-width="9"/>
+        <path d="M-87 58L-65 16 -43 58 -21 16 0 58 21 16 43 58 65 16 87 58" fill="none" stroke="#ffd573" stroke-width="6"/>
+        <rect x="-101" y="56" width="202" height="18" rx="9" fill="url(#pr-gold)" stroke="#632d30" stroke-width="4"/>
+        <rect x="-105" y="2" width="210" height="20" rx="10" fill="url(#pr-gold)" stroke="#632d30" stroke-width="4"/>
+        <path d="M-97 7H97" stroke="#fff1bc" stroke-width="8"/>
+        <path d="M-92 60H91" stroke="#ffe795" stroke-width="2.5"/>
+        ${repeat(5,i => `<circle cx="${(i-2)*43}" cy="66" r="3.1" fill="#ab4b27"/><circle cx="${(i-2)*43-1}" cy="65" r="1.7" fill="#ffe893"/>`)}`);
+    case 'ball':
+      return group(`
+        <circle r="28" fill="url(#pr-ruby)" stroke="#70263a" stroke-width="4"/>
+        <path d="M-18 17Q1 32 19 13" fill="none" stroke="#ff7956" stroke-width="2.4" opacity=".62"/>
+        <ellipse cx="-11" cy="-13" rx="9" ry="5.6" transform="rotate(-36 -11 -13)" fill="#fff5c8"/>
+        <circle cx="2" cy="-18" r="2.2" fill="#ffe9ae"/>`);
+    case 'heavy':
+      return group(`
+        <circle r="32" fill="url(#pr-iron)" stroke="#141c31" stroke-width="4"/>
+        <path d="M-30 -3A30 30 0 0 1 4 -30M13 27Q25 21 28 10" fill="none" stroke="#aec4cf" stroke-width="2" opacity=".8"/>
+        <g transform="rotate(-21)">
+          <path d="M-31 -6Q0 3 31 -6V5Q1 16 -31 5Z" fill="url(#pr-copper)" stroke="#231f32" stroke-width="3"/>
+          <path d="M-27 -4Q0 3 27 -4" fill="none" stroke="#ffd58d" stroke-width="2"/>
+          ${[-20,0,20].map(x=>`<circle cx="${x}" cy="${x ? 3 : 5}" r="2.6" fill="#68343a"/><circle cx="${x-.6}" cy="${x ? 2 : 4}" r="1.6" fill="#ffdf92"/>`).join('')}
+        </g>
+        <path d="M-18 -14Q-14 -20 -6 -21" fill="none" stroke="#d7ece6" stroke-width="5"/>`);
+    case 'light':
+      return group(`
+        <circle r="16.5" fill="none" stroke="${ink}" stroke-width="15"/>
+        <circle r="16.5" fill="none" stroke="url(#pr-mint)" stroke-width="9"/>
+        <path d="M-15 -9Q-11 -16 -4 -17M3 13Q10 11 12 6" fill="none" stroke="#ffffc2" stroke-width="3.6"/>`);
+    case 'orange':
+      return group(`
+        <circle cy="2" r="26.2" transform="scale(1.0714 1)" fill="url(#pr-peel)" stroke="#783529" stroke-width="3.6"/>
+        <path d="M-7 -16Q-3 -14 5 -19M-2 -17Q-1 -24 -6 -28" fill="none" stroke="#864728" stroke-width="3.8"/>
+        <path d="M0 -20Q9 -33 26 -25Q17 -9 0 -20Z" fill="url(#pr-mint)" stroke="#294333" stroke-width="3"/>
+        <path d="M3 -20L16 -23" stroke="#d2ee83" stroke-width="2"/>
+        <path d="M-17 -5Q-16 -9 -12 -11" stroke="#fff2a1" stroke-width="5" fill="none"/>
+        <path d="M7 12h.2M12 16h.2M15 8h.2M19 3h.2M3 19h.2M-16 9h.2M-12 15h.2" stroke="#a73e1c" stroke-width="3" opacity=".55"/>`);
+    case 'basket':
+      return group(`
+        <path d="M-99 8Q-84 60 -35 60H35Q84 60 99 8Z" fill="url(#pr-maple)" stroke="${wood}" stroke-width="4"/>
+        <path d="M-92 16Q0 35 92 16L86 26Q0 44 -86 26Z" fill="#6c2e2a" opacity=".62"/>
+        <g fill="none">
+          <path d="M-74 17L-58 52M-38 20L-30 56M0 21V56M38 20L30 56M74 17L58 52" stroke="#813d26" stroke-width="9"/>
+          <path d="M-74 18L-58 52M-39 20L-32 56M-2 23V56M36 22L28 56M72 20L56 52" stroke="#df853c" stroke-width="3"/>
+          <path d="M-81 32Q0 48 81 32" stroke="#743324" stroke-width="12"/>
+          <path d="M-81 31Q0 47 81 31" stroke="#ffbd60" stroke-width="8"/>
+          <path d="M-81 29Q0 45 81 29" stroke="#ffe189" stroke-width="2.4"/>
+          <path d="M-94.5 10.5Q0 24 94.5 10.5" stroke="${wood}" stroke-width="21"/>
+          <path d="M-94.5 10.5Q0 24 94.5 10.5" stroke="#f9aa4c" stroke-width="13"/>
+          <path d="M-94.5 7.5Q0 21 94.5 7.5" stroke="#ffe593" stroke-width="5"/>
+          ${repeat(9,i=>`<path d="M-2 5L2 -5" transform="translate(${(i-4)*21} ${17-.35*(i-4)**2})" stroke="#ad5426" stroke-width="3" opacity=".64"/>`)}
+        </g>
+        <rect x="-38" y="52" width="76" height="8" rx="4" fill="url(#pr-gold)" stroke="#722f24" stroke-width="2"/>`);
+    case 'feather':
+      return group(`
+        <path d="M0 5L-1 27" stroke="#ffd074" stroke-width="6"/>
+        <path d="M0 10Q-31 16 -26 48L-17 46 -24 54 -19 66 -11 61 -15 72Q-9 82 1 88Q18 73 21 62L14 56 24 57Q31 36 20 24L13 25 16 19Q8 11 0 10Z" fill="url(#pr-mint)" stroke="${ink}" stroke-width="4"/>
+        <path d="M-1 12Q8 19 10 32L6 29Q12 43 4 60Q12 43 22 40Q22 32 16 28L18 35Q10 15 -1 12" fill="#bdffc0"/>
+        <path d="M-15 26Q-20 33 -20 40L-9 46Q-14 40 -15 26M-12 58L-4 68Q-3 74 1 83Q-10 73 -12 58" fill="#218688"/>
+        <path d="M0 6Q-8 43 1 81M-3 40L-15 31M-3 58L10 43M-2 67L-9 60" stroke="#fff8c5" stroke-width="3.5" fill="none"/>
+        ${screw(0,7.5,.714)}`);
+    case 'wheel': {
+      const papers = ['red','lemon','mint','paper'];
+      const folds = ['#b52e48','#ec8137','#16847f','#ce8a50'];
+      return group(`
+        ${radial(4,i=>`
+          <path d="M0 0L-69 -62Q9 -82 25 -37Z" fill="url(#pr-${papers[i]})" stroke="${ink}" stroke-width="3.6"/>
+          <path d="M-56 -61Q-25 -67 -9 -62L-29 -59Z" fill="#ffffd9" opacity=".58"/>
+          <path d="M-54 -53L-15 -18 -8 -29Z" fill="#932842" opacity=".16"/>
+          <path d="M0 0Q-30 -48 25 -37Q35 -6 0 0Z" fill="${folds[i]}" stroke="${ink}" stroke-width="3.6"/>
+          <path d="M-5 -29Q-2 -37 14 -35" fill="none" stroke="#fff4b1" stroke-width="3" opacity=".55"/>`)}
+        ${screw(0,0,1.15)}`);
+    }
+    case 'fan':
+      return group(`
+        <circle r="62.6" fill="url(#pr-teal)" stroke="${ink}" stroke-width="4.8"/>
+        <circle r="54" fill="#172f47" stroke="#153046" stroke-width="3"/>
+        <circle r="55" fill="none" stroke="url(#pr-brass)" stroke-width="4"/>
+        <g fill="none" stroke="#4b8b94" stroke-width="3" opacity=".65">
+          <circle r="38"/>
+          ${radial(8,()=>'<path d="M0 -9V-52"/>')}
+        </g>
+        <path d="M-54 -24A59 59 0 0 1 -13 -58M-4 -59H8" stroke="#c3ffe0" stroke-width="3" fill="none"/>
+        ${radial(4,()=>screw(0,59,.55))}`);
+    case 'blades':
+      return group(`
+        <g transform="scale(.99)">
+        ${radial(3,()=>`
+          <path d="M-8 -4C-39 -31 -16 -54 8 -50C28 -47 33 -34 22 -24Q5 -15 7 -4Z" fill="url(#pr-mint)" stroke="${ink}" stroke-width="3.5"/>
+          <path d="M-4 -9Q-19 -37 7 -45Q-26 -45 -12 -15Z" fill="#d0ffc4"/>
+          <path d="M-1 -8Q-4 -22 20 -30Q9 -22 6 -10Z" fill="#227e7e"/>`)}
+        </g>
+        <circle r="15" fill="url(#pr-copper)" stroke="${ink}" stroke-width="3.5"/>
+        ${screw(0,0)}`);
+    case 'seesaw':
+      return group(`
+        <rect x="-119" y="-6" width="238" height="17" rx="8" fill="url(#pr-maple)" stroke="${wood}" stroke-width="4"/>
+        <path d="M-88 -2H88" stroke="#ffe293" stroke-width="4"/>
+        <path d="M-64 5L-28 4M20 5L72 4" stroke="#8e3927" stroke-width="2"/>
+        ${[-106,106].map(x=>`
+          <g transform="translate(${x} 0)">
+            <path d="M-32 -11Q0 -1 32 -11Q29 11 8 11H-8Q-29 11 -32 -11Z" fill="url(#pr-copper)" stroke="${wood}" stroke-width="4"/>
+            <path d="M-29 -9Q0 1 29 -9" fill="none" stroke="#ffd574" stroke-width="4"/>
+            ${screw(0,4,.65)}
+          </g>`).join('')}
+        ${screw(0,0,1.22)}`);
+    case 'toaster':
+      return group(`
+        <path d="M-47 41V49M47 41V49" stroke="#392b39" stroke-width="12"/>
+        <rect x="-76" y="-53" width="152" height="100" rx="25" fill="url(#pr-copper)" stroke="${wood}" stroke-width="4"/>
+        <rect x="-70" y="-42" width="140" height="82" rx="19" fill="url(#pr-mint)" stroke="${wood}" stroke-width="3"/>
+        <rect x="-59" y="-46" width="118" height="18" rx="9" fill="#3a2330" stroke="#ffda90" stroke-width="4"/>
+        <path d="M-51 -34H51" stroke="#a4442b" stroke-width="4"/>
+        <path d="M-62 16V-11Q-62 -19 -55 -20M-46 -20H13" stroke="#e0ffc0" stroke-width="5" fill="none" opacity=".76"/>
+        <path d="M-58 30Q-56 34 -43 34H45" stroke="#1b7473" stroke-width="4" fill="none"/>
+        <rect x="41" y="-17" width="15" height="47" rx="7.5" fill="#3c2b33" stroke="#ffd476" stroke-width="3"/>
+        <rect x="32" y="-11" width="33" height="14" rx="7" fill="url(#pr-red)" stroke="#692931" stroke-width="3"/>
+        <path d="M39 -7H55" stroke="#ffb57d" stroke-width="3"/>
+        <g transform="translate(-10 8)">
+          <circle r="19" fill="url(#pr-brass)" stroke="${wood}" stroke-width="3"/>
+          <circle r="13" fill="url(#pr-red)" stroke="#782e30" stroke-width="2.5"/>
+          <path d="M-5 -7L0 0" stroke="#fff6c1" stroke-width="4"/>
+        </g>
+        <path d="M-49 3H-37M-48 12H-38M17 3H25M18 12H24" stroke="#21575b" stroke-width="4"/>`);
+    case 'toast':
+      return group(`
+        <path d="M-33 -5C-48.5 -17 -38 -39 -16 -39H16C38 -39 48.5 -17 33 -5L33 27Q33 39 22 39H-22Q-33 39 -33 27Z" fill="url(#pr-baked)" stroke="#682d28" stroke-width="4"/>
+        <path d="M-25 -9C-42 -18 -30 -31 -14 -31H14C30 -31 42 -18 25 -9V26Q25 30 20 30H-20Q-25 30 -25 26Z" fill="url(#pr-crumb)" stroke="#ad4925" stroke-width="3"/>
+        <path d="M-27 -20Q-25 -25 -15 -25H5" fill="none" stroke="#fff7c0" stroke-width="4"/>
+        <path d="M-17 1h.1M-10 15h.1M15 19h.1M19 11h.1M18 -17h.1M-16 -13h.1M-16 21h.1" stroke="#d68133" stroke-width="4"/>
+        <g transform="rotate(-16)">
+          <rect x="-11" y="-10" width="25" height="22" rx="6" fill="#dc7d24"/>
+          <rect x="-11" y="-12" width="25" height="20" rx="5" fill="url(#pr-lemon)" stroke="#eda630" stroke-width="2"/>
+          <path d="M-7 0V-7H7" fill="none" stroke="#fffcc6" stroke-width="3"/>
+        </g>`);
+    case 'bun':
+      return group(`
+        <path d="M-54 3Q-50 -34 5 -34Q52 -34 54.85 5Q56.3 34 3 34Q-61.7 34 -54 3Z" fill="url(#pr-baked)" stroke="${wood}" stroke-width="4"/>
+        <path d="M-48 -2C-53 28 40 31 43 -2C47 -35 -35 -38 -36 -6C-37 14 24 15 24 -4C24 -18 -16 -20 -15 -7Q-15 -1 -4 -3" stroke="#863420" stroke-width="6" fill="none"/>
+        <path d="M-47 -5C-46 22 41 25 43 -7C42 -35 -36 -42 -36 -11C-36 9 23 10 23 -8C23 -22 -12 -22 -15 -11" stroke="#ffd880" stroke-width="4" fill="none"/>
+        <path d="M-40 0Q-35 7 -22 8M-30 -18Q-22 -26 -7 -25M10 14L18 13M29 -19L34 -15" fill="none" stroke="#fff1ba" stroke-width="5"/>
+        <path d="M-36 21L-32 23M21 25L27 23M-11 0L-7 1M9 -23L13 -22M45 10L47 7" stroke="#ffe1a3" stroke-width="3.5"/>`);
+    case 'lid':
+      return group(`
+        <circle cy="-34" r="10" stroke="${wood}" stroke-width="4" fill="url(#pr-gold)"/>
+        <path d="M-67 30C-65 -50 65 -50 67 30Z" fill="url(#pr-silver)" stroke="${ink}" stroke-width="4.5"/>
+        <path d="M-64 24Q0 13 64 24L61 29H-64Z" fill="#26446b" opacity=".52"/>
+        <path d="M-48 6Q-42 -7 -27 -13M-51 15L-50 13" fill="none" stroke="#ffffea" stroke-width="6"/>
+        <path d="M31 -11Q50 1 51 18" stroke="#a8d7e1" fill="none" stroke-width="4"/>
+        <rect x="-76" y="27" width="152" height="17" rx="8.5" fill="url(#pr-gold)" stroke="${wood}" stroke-width="4"/>
+        <path d="M-66 32H27" stroke="#fff2b0" stroke-width="3"/>`);
+    case 'jug':
+      return group(`
+        <path d="M-21 -31C-63 -56 -60.5 15 -31 17" fill="none" stroke="${ink}" stroke-width="18"/>
+        <path d="M-21 -31C-63 -56 -60.5 15 -31 17" fill="none" stroke="#92d7df" stroke-width="10"/>
+        <path d="M-40 -32Q-48 -29 -48 -17" fill="none" stroke="#fffde0" stroke-width="3"/>
+        <path d="M-32 -50Q-14 -28 -33 -4Q-52 35 -19 53Q-9 57.75 13 57.75Q38 57.75 46 36Q52 16 38 -10Q23 -31 59.7 -51Q50 -55 32 -52Q0 -64 -32 -50Z" fill="url(#pr-china)" stroke="${ink}" stroke-width="4.5"/>
+        <path d="M-29 -50Q-2 -60 32 -50L58 -51Q24 -35 -29 -50Z" fill="#32638a" stroke="${ink}" stroke-width="2.5"/>
+        <path d="M-26 -48Q12 -38 54 -50" stroke="#fffedf" fill="none" stroke-width="3"/>
+        <path d="M-23 -36Q-2 -29 30 -35M-20 47Q0 54 28 47" fill="none" stroke="#2e759f" stroke-width="5"/>
+        <path d="M-28 19Q-30 6 -19 -7M-22 34L-25 30" fill="none" stroke="#ffffe9" stroke-width="6"/>
+        <g transform="translate(6 14)" fill="none" stroke="#286493" stroke-width="3.5">
+          ${radial(6,()=>'<path d="M0 -21V0M-5 -16L0 -11 5 -16"/>')}
+        </g>`);
+    case 'drop':
+      return group(`
+        <path d="M0 -14.5Q11.5 -2 11.5 4A11.5 10.5 0 1 1 -11.5 4Q-11.5 -2 0 -14.5Z" stroke="#dbfff6" stroke-width="3" fill="url(#pr-water)"/>
+        <path d="M-6 4Q-6 1 -3 -2" stroke="white" fill="none" stroke-width="3.5"/>`);
+    case 'mirror':
+      return group(`
+        <rect x="-75" y="-9" width="150" height="18" rx="8" fill="url(#pr-brass)" stroke="${wood}" stroke-width="4"/>
+        <rect x="-62" y="-8" width="124" height="14" rx="3" fill="url(#pr-glass)" stroke="#255879" stroke-width="2.5"/>
+        <path d="M-50 2L-41 -6H-27L-36 2ZM-31 2L-22 -6H-17L-26 2ZM19 2L28 -6H37L28 2Z" fill="#fcffeb"/>
+        ${screw(-69,0,.60)}${screw(69,0,.60)}`);
+    case 'cloud': {
+      const puff = 'M-56 49C-96.7 48 -95.7 -14 -58 -14Q-53 -41 -28 -35C-9 -63.8 33 -53.6 39 -22Q67 -24 68 3C97 12 90 49 58 49Z';
+      return group(`
+        <path d="${puff}" transform="translate(0 3)" fill="#47729b" stroke="${ink}" stroke-width="4"/>
+        <path d="${puff}" fill="url(#pr-puff)" stroke="#234764" stroke-width="4"/>
+        <path d="${puff}" transform="scale(.915 .87)" fill="none" stroke="#598eab" stroke-width="2.8" stroke-dasharray="5 6"/>
+        <path d="M-15 -28Q3 -44 20 -22M-71 11Q-68 1 -56 0" fill="none" stroke="#fffcea" stroke-width="6"/>
+        <path d="M-57 32Q-30 34 -21 19Q-13 30 1 31Q25 33 37 15Q43 30 61 29Q39 42 21 32Q-6 44 -24 30Q-41 41 -57 32Z" fill="#749ec2" opacity=".5"/>`);
+    }
+    case 'cord': {
+      const coil = 'M-32.9 33Q-12 26 7 28C45.5 30 39.2 -33 0 -33C-42 -33 -43 19 -6 19C26 19 29 -21 0 -21C-26 -21 -26 7 -5 7Q9 7 7 -6';
+      return group(`
+        <g fill="none">
+          <path d="${coil}" stroke="${wood}" stroke-width="12"/>
+          <path d="${coil}" stroke="#eca02f" stroke-width="7.5"/>
+          <path d="${coil}" stroke="#ffe078" stroke-width="6" stroke-dasharray="3 7"/>
+          <path d="${coil}" stroke="#fff3ac" stroke-width="2" transform="translate(0 -1.5)"/>
+        </g>
+        <rect x="-9" y="12" width="16" height="23" rx="5" transform="rotate(-5)" fill="url(#pr-red)" stroke="${wood}" stroke-width="3"/>
+        <path d="M-3 16L-2 28" stroke="#ffac74" stroke-width="3"/>`);
+    }
+    case 'hook': {
+      const bend = 'M4 -1V2C4 13.35 -11 13.35 -11 4';
+      return group(`
+        <path d="${bend}" fill="none" stroke="${wood}" stroke-width="10"/>
+        <path d="${bend}" fill="none" stroke="#f6a63a" stroke-width="6"/>
+        <path d="${bend}" transform="translate(-.6 -1)" fill="none" stroke="#fff1a3" stroke-width="2.5"/>
+        <circle cx="7" cy="-7" r="9" fill="${wood}"/>
+        <circle cx="7" cy="-7" r="6" fill="none" stroke="#ffce59" stroke-width="3"/>`);
+    }
+    case 'pulley':
+      return group(`
+        <circle r="20" fill="url(#pr-maple)" stroke="${wood}" stroke-width="4"/>
+        <circle r="14" fill="#79302b" stroke="#ffd679" stroke-width="3"/>
+        ${radial(4,()=>'<path d="M0 -12V-5" stroke="#dc7c36" stroke-width="6"/>')}
+        ${screw(0,0,.88)}`);
+    default: return '';
+  }
+}
+
+// Clock theatre puppets. All poses are sampled from the host's clock.
+function createActors(group, level) {
+  const n = Number(level?.n ?? level?.id ?? level) || 1
+  const kitchen = n >= 5 && n <= 8
+  const tower = n >= 9
+  const ink = '#532b32'
+  const wool = tower ? ['#b2a1ed','#7358a1','#443463'] :
+    kitchen ? ['#87e2cc','#3fa49f','#23526d'] : ['#86bad5','#5178b5','#2a4278']
+  const grad = (id, stops, horizontal = false) => `<linearGradient id="act-${id}" ${horizontal ? '' : 'x2="0" y2="1"'}>${
+    stops.map((c,i) => `<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')
+  }</linearGradient>`
+  const star = (x,y,s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14" fill="#fff1ba" stroke="none"/>`
+  const bolt = x => `<g transform="translate(${x} 687)">
+    <circle r="11" fill="url(#act-brass)" stroke="#652f29" stroke-width="3"/><path d="M-5 3L6 -4" stroke="#8c4026" stroke-width="3"/>
+  </g>`
+  const windowFrame = `
+    <path d="M1100 270V158a130 130 0 0 1 260 0v112Z" fill="#783d31" stroke="#122c3a" stroke-width="8"/>
+    <path d="M1107 190V159a123 123 0 0 1 246 0v31" fill="none" stroke="#d57a40" stroke-width="5"/>
+    <path d="M1117 264V157a113 113 0 0 1 226 0v107Z" fill="url(#act-sky)" stroke="#f09b52" stroke-width="9"/>
+    <path d="M1120 152A110 110 0 0 1 1254 49" stroke="#ffda87" stroke-width="5" fill="none"/>
+    <circle cx="1239" cy="174" r="87" fill="#fff9ba" opacity=".26"/>
+    <circle cx="1239" cy="174" r="77" fill="#fff6ae"/>
+    <path d="M1133 134q7 -10 18 -10q17 -27 36 0q16 -1 18 10ZM1262 96q4 -7 12 -7q12 -23 28 0q9 0 11 7Z" fill="#fff4c4" opacity=".8"/>
+    <path d="M1122 181Q1168 140 1229 205Q1270 158 1338 146V261H1122" fill="#ed956e"/>
+    <path d="M1122 210Q1172 180 1236 224Q1279 188 1338 197V268H1122" fill="#755678"/>
+    <path d="M1256 222l22 -24v-10h8v8l11 -10 27 26v28h-68" fill="#755678"/>
+    <path d="M1322 218v-20m-6 10l12 -7m-12 0l12 7" fill="none" stroke="#ffe6aa" stroke-width="3"/>
+    <path d="M1095 257h268q19 0 19 14t-19 14h-268q-19 0-19-14t19-14Z" fill="url(#act-wood)" stroke="#4f2c30" stroke-width="6"/>
+    <path d="M1095 262h256" stroke="#ffdf92" stroke-width="4"/>
+    <ellipse data-act="perch" cx="1227" cy="258" rx="53" ry="5" fill="#622337" opacity=".35"/>`
+  const bed = `
+    <path d="M910 677H1398V728H896Z" fill="#53303a"/>
+    <rect x="875" y="662" width="541" height="48" rx="22" fill="url(#act-wood)" stroke="#4e2c32" stroke-width="7"/>
+    <path d="M936 689q53 -7 94 0t126 0t119 0t68 -2M963 698q31 -4 75 0m188 -3q45 -3 78 1" stroke="#a34129" stroke-width="3" opacity=".6" fill="none"/>
+    ${bolt(905)}${bolt(1386)}
+    <path d="M919 584Q868 581 891 627Q871 668 939 666H1365Q1424 657 1392 616Q1416 562 1347 577Z" fill="url(#act-cloth)" stroke="#142a42" stroke-width="7"/>
+    <path d="M893 629q9 -5 19 -5m468 -12l12 4M904 593q23 -4 45 -2" stroke="#ccedee" stroke-width="5" opacity=".55" fill="none"/>
+    <path d="M903 634Q1097 659 1379 629" stroke="#cdf5ed" opacity=".75" stroke-width="4" stroke-dasharray="8 12" fill="none"/>
+    <ellipse data-act="shadow" cx="1176" cy="609" rx="204" ry="27" fill="#182042" opacity=".46"/>`
+  const bird = `
+    <g data-act="bird" stroke="#382f39" stroke-width="5" fill="none">
+      <path data-act="legA"/><path data-act="legB"/>
+      <g data-act="birdBody">
+        <g data-act="tailFeathers">
+          <path d="M27 -4l59 -34 -13 29 15 3 -50 24" fill="#167779"/>
+          <path d="M58 -15l16 -10 -4 9" stroke="#55cda2" stroke-width="4"/>
+        </g>
+        <path data-act="farWing" d="M-27 4Q-64 8 -76 46Q-30 47 -22 20Z" fill="#20777a"/>
+        <path d="M-44 12C-62 -62 -6 -76 24 -34L57 11Q46 47 -1 49Q-40 48 -44 12Z" fill="url(#act-jade)"/>
+        <path d="M-43 5Q-19 -5 -6 21L11 46Q-30 52 -43 5" fill="#ffefc0" stroke="none"/>
+        <path d="M-30 13l4 4 4 -5m2 12l4 3 3 -4" stroke="#f1bb72" stroke-width="3"/>
+        <path d="M-41 -25Q-37 -45 -19 -48" stroke="#ccffb9" stroke-width="4"/>
+        <path data-act="crest" d="M-7 -50Q22 -87 21 -62L11 -48 32 -58Q43 -58 32 -45L15 -38" fill="#2c9188"/>
+        <path data-act="beakBottom" d="M-46 -10L-70 -6 -45 6Z" fill="#de6734"/>
+        <path data-act="beakTop" d="M-46 -20L-73 -6 -45 -5Z" fill="#ffba45"/>
+        <ellipse cx="-17" cy="-6" rx="10" ry="5" fill="#ffac77" stroke="none"/>
+        <g data-act="birdEye" transform="translate(-28 -22)">
+          <ellipse rx="11" ry="12" fill="#fffae4" stroke-width="3"/>
+          <g data-act="birdPupil" stroke="none">
+            <circle r="8" fill="#242739"/><circle cx="-2" cy="-3" r="3" fill="white"/>
+          </g>
+        </g>
+        <path data-act="birdLid" d="M-37 -21Q-29 -13 -20 -21"/>
+        <path data-act="birdBrow" d="M-19 -39Q-31 -45 -37 -39"/>
+        <g data-act="wing">
+          <path d="M-5 -3Q17 -19 48 7Q28 44 2 26Z" fill="#228184"/>
+          <path d="M4 10Q12 21 29 19" stroke="#85ebbc"/><path d="M9 2l12 6" stroke="#4ac9aa" stroke-width="4"/>
+        </g>
+        ${n === 9 ? `<g data-act="shades"><path d="M-49 -27Q-36 -30 -11 -25Q-13 -6 -30 -7Q-44 -8 -49 -27Z" fill="#262b4e"/><path d="M-13 -23L6 -24"/><path d="M-37 -15l8 -8m0 9l8 -8" stroke="#77d7e6" stroke-width="3"/></g>` : ''}
+        ${n === 8 ? `<g data-act="napkin"><path d="M0 0Q13 14 43 12L37 51Q7 41 -5 41Z" fill="#fff3cd"/><path d="M2 32l34 9" stroke="#d86558" stroke-width="4"/></g>` : ''}
+        ${n === 10 ? `<g data-act="umbrella">
+          <path d="M44 16v-108" stroke="#713748"/><path data-act="parasol" fill="url(#act-hat)"/>
+          <circle cx="44" cy="-94" r="5" fill="#ffdb72" stroke-width="3"/>
+        </g>` : ''}
+      </g>
+    </g>`
+
+  const eye = side => `<g data-act="${side}">
+    <g data-act="${side}Open">
+      <ellipse rx="15" ry="19" fill="#fff5c9" stroke-width="4"/>
+      <g data-act="${side}Pupil" stroke="none">
+        <ellipse rx="11.5" ry="15" fill="#352336"/>
+        <ellipse cy="8" rx="7" ry="4" fill="#884337"/>
+        <circle cx="-4" cy="-6" r="4.3" fill="#fffdf3"/>
+        <circle cx="4" cy="3" r="2" fill="#ffc985"/>
+      </g>
+    </g>
+    <path data-act="${side}Lid" fill="none" stroke-width="7.5"/>
+    <path data-act="${side}Brow" d="M-13 -26Q-1 -35 10 -30" fill="none" stroke-width="5"/>
+  </g>`
+  const arm = side => `
+    <g stroke-width="39" fill="none">
+      <path data-act="${side}ArmOutline"/>
+      <path data-act="${side}Arm" stroke-width="28" stroke="#dc733c"/>
+    </g>
+    `
+  const paw = side => `<g data-act="${side}Paw">
+      <path d="M-28 1Q-7 -26 22 -10Q43 14 -5 19Q-42 20 -28 1Z" fill="url(#act-paw)"/>
+      <path d="M-13 15l4 -11M3 16l5 -12" stroke-width="4" fill="none"/>
+      <path d="M-15 -4q9 -7 18 -6" stroke="#ffe4a4" stroke-width="4" fill="none"/>
+  </g>`
+  const cap = `
+    <g data-act="cap">
+      <path d="M1013 461Q1051 368 1150 400C1188 413 1205 368 1244 360C1247 427 1184 492 1152 493Z" fill="url(#act-hat)"/>
+      <path d="M1043 423Q1112 404 1178 446" stroke="#ffbb70" stroke-width="11" fill="none"/>
+      <path d="M1191 409q25 -16 29 -24" stroke="#ffb170" stroke-width="6" fill="none"/>
+      <g data-act="pom">
+        <circle cx="1245" cy="356" r="23" fill="url(#act-cream)"/>
+        <path d="M1231 353q2 -9 12 -11" stroke="#fffbed" fill="none" stroke-width="5"/>
+      </g>
+      <path d="M1001 457Q1077 410 1177 466L1160 499Q1079 449 1008 491Q988 488 1001 457Z" fill="url(#act-cream)"/>
+      <path d="M1010 466Q1081 427 1165 474" stroke="#fff8d5" stroke-dasharray="3 10" stroke-width="5" fill="none"/>
+    </g>`
+  const ear = `<g data-act="ear">
+    <circle cx="1164" cy="492" r="57" fill="url(#act-ear)"/>
+    <circle cx="1164" cy="492" r="36" fill="url(#act-inner)" stroke="#ae4e40" stroke-width="5"/>
+    <path d="M1142 495Q1156 468 1178 483" stroke="#ffbf94" fill="none"/>
+    <path d="M1126 462q18 -22 44 -18" stroke="#ffdd87" fill="none" stroke-width="5"/>
+  </g>`
+  const head = `
+    <g data-act="head">
+      <g data-act="otherEar">
+        <circle cx="1047" cy="476" r="50" fill="#d57340"/>
+        <circle cx="1047" cy="476" r="31" fill="#ee7e62" stroke="#9e413d" stroke-width="4"/>
+      </g>
+      <path data-act="face" fill="url(#act-fur)"/>
+      <path data-act="muzzle" stroke="none" fill="url(#act-cream)"/>
+      ${cap}${ear}
+      ${n === 3 ? `<g data-act="flap">
+        <path d="M1087 433Q1164 362 1211 433Q1255 492 1213 549Q1170 563 1112 550Z" fill="url(#act-hat)"/>
+        <path d="M1096 492Q1140 518 1222 503Q1238 513 1221 541Q1161 565 1101 539Z" fill="url(#act-cream)"/>
+        <path d="M1113 513Q1166 531 1219 519" stroke-dasharray="4 10" stroke="#fff9db" stroke-width="6" fill="none"/>
+      </g>` : ''}
+      <ellipse data-act="blush" rx="23" ry="11" stroke="none" fill="#f46c5b"/>
+      <g data-act="freckles" fill="#b9483a" stroke="none">
+        <circle cx="-6" cy="-2" r="2.3"/><circle cx="3" cy="2" r="2"/><circle cx="9" cy="-4" r="2"/>
+      </g>
+      ${eye('far')}${eye('near')}
+      <g data-act="mouth">
+        <path data-act="smile" fill="#682736" stroke-width="5"/>
+        <path data-act="tongue" fill="#ff8d80" stroke="none"/>
+      </g>
+      <g data-act="whiskers" fill="none" stroke-width="4" stroke="#ffe4aa">
+        <path d="M994 568L941 582M996 578L959 603"/>
+      </g>
+      <g data-act="farWhiskers" fill="none" stroke-width="4" stroke="#ffe4aa">
+        <path d="M1080 570l50 6m-49 4l46 17"/>
+      </g>
+      ${n === 12 ? `<g data-act="mask">
+        <path d="M1092 512l53 -11" fill="none" stroke="#323265" stroke-width="16"/>
+        <path d="M997 499Q1020 482 1051 493Q1117 482 1101 530Q1091 564 1054 539Q1046 532 1038 541Q996 561 997 499Z" fill="url(#act-cloth)" stroke="#29274b"/>
+        <path d="M1014 521q9 12 20 1m27 0q11 13 23 -1" stroke="#ffedb9" stroke-width="5" fill="none"/>
+        ${star(1044,507,.62)}
+      </g>` : ''}
+      <g data-act="nose">
+        <path d="M-17 -3Q-18 -18 6 -14Q32 -2 5 13Q-9 16 -17 -3Z" fill="url(#act-nose)" stroke-width="5"/>
+        <ellipse cx="-5" cy="-7" rx="6" ry="3" transform="rotate(-12)" fill="#ffbc96" stroke="none"/>
+        <g data-act="bead" stroke="#22455d" stroke-width="3">
+          <path d="M0 -39Q19 -14 0 -12Q-19 -14 0 -39Z" fill="#6eddef"/>
+          <path d="M-5 -21l2 -5" stroke="white"/>
+        </g>
+      </g>
+    </g>`
+  const foot = `<g data-act="foot">
+    <path d="M1103 532Q1042 561 1008 536C963 506 943 587 992 608Q1027 621 1107 585Z" fill="url(#act-paw)"/>
+    <ellipse cx="1002" cy="581" rx="21" ry="14" fill="#f48066" stroke="none"/>
+    ${[0,1,2].map(i=>`<g data-act="toe${i}"><ellipse rx="${14-i}" ry="${16-i}" fill="#ffcd91" stroke-width="5"/><ellipse cy="2" rx="7" ry="7" stroke="none" fill="#ef8067"/></g>`).join('')}
+  </g>`
+
+  const plaid = `<g data-act="blanket" stroke="#1b2f48">
+    <path d="M1160 472Q1192 409 1272 448Q1366 480 1368 587Q1338 642 1161 614Q1116 572 1160 472Z" fill="url(#act-cloth)"/>
+    <path d="M1227 443Q1170 524 1218 620M1295 468Q1258 550 1296 620M1150 499Q1242 480 1342 521M1140 572Q1240 549 1361 575" fill="none" stroke="#172c53" stroke-width="6" opacity=".34"/>
+    <path d="M1223 443Q1166 524 1214 620M1291 468Q1254 550 1292 620M1150 495Q1242 476 1342 517M1140 568Q1240 545 1361 571" fill="none" stroke="#bce3ee" stroke-width="3" opacity=".34"/>
+    <path d="M1191 444Q1125 516 1174 611" stroke="#d3edf2" stroke-width="5" stroke-dasharray="6 10" fill="none"/>
+    ${star(1250,525,.96)}${star(1322,591,.68)}${star(1260,590,.52)}
+  </g>`
+  const cover = `<g data-act="cover" stroke="#1b2944">
+    <path data-act="fold" fill="url(#act-cloth)"/>
+    <path data-act="hem" stroke="#b2ecf0" stroke-width="12" fill="none"/>
+    <path data-act="seam" stroke="#f8ffff" stroke-width="3" stroke-dasharray="6 10" fill="none"/>
+    <g data-act="patch">${star(0,0,1.05)}${star(23,18,.5)}</g>
+  </g>`
+  const paper = `<g data-act="paper" stroke-width="5">
+    <path d="M-68 -53q60 5 132 -3l3 106q-66 -4 -135 4Z" fill="#fff1bc"/>
+    <g stroke="#824138" stroke-width="4" fill="none">
+      <circle cx="-24" cy="-19" r="13"/><circle cx="21" cy="-18" r="13"/>
+      <path d="M-28 1q-3 -38 28 -28q28 -8 26 28q-30 27 -54 0ZM-16 8l-24 17m53 -17l22 17M-9 13l-6 23m24 -23l6 23"/>
+      <path d="M-12 -11v3m22 -3v3M-6 0q5 9 10 0"/>
+      <circle cx="46" cy="-29" r="9" stroke="#eb7739" fill="#ffcb4b"/>
+      <path d="M46 -46v3m0 29v4m-18 -19h4m28 0h1" stroke="#eb7739"/>
+    </g>
+  </g>`
+  const plume = `<g data-act="down" stroke="#163044" stroke-width="5">
+    <path d="M0 -15C-48 -52 -20 -99 0 -115Q25 -94 27 -70L14 -65L27 -63Q28 -34 0 -15Z" fill="url(#act-jade)"/>
+    <path d="M0 10Q-6 -47 1 -105M-2 -45l-13 -13M-2 -62l15 -16" stroke="#fff4b8" fill="none"/>
+  </g>`
+  const tail = 'M1262 485C1381 475 1403 607 1316 617C1246 627 1240 549 1289 543Q1337 538 1327 582'
+  group.innerHTML = `<defs>
+    ${grad('sky',tower ? ['#6c83c5','#fda994','#ffe395'] : ['#ff907a','#ffca73','#fff6ae'])}
+    ${grad('wood',['#ffd787','#da7838','#953824'])}
+    ${grad('brass',['#b05325','#ffbf44','#fff7a4','#ffbf3e','#d76226'],true)}
+    ${grad('cloth',wool)}
+    ${grad('jade',['#9af2ae','#54c99b','#1f8786'])}
+    ${grad('hat',['#ff9866','#f55340','#b32639'])}
+    ${grad('cream',['#fff5c3','#ffdb93'])}
+    ${grad('fur',['#ffc86a','#f89745','#c75328'])}
+    ${grad('ear',['#ffbf63','#ee8a45'])}
+    ${grad('inner',['#d7554c','#f78873','#ffac76'])}
+    ${grad('paw',['#ffdb9a','#f1985b'])}
+    ${grad('nose',['#8e3b46','#4d2638','#352132'])}
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+    ${windowFrame}${bed}
+    <g stroke="${ink}" stroke-width="7">
+      <g data-act="body">
+        <path d="M1096 575C1116 416 1248 408 1318 488Q1375 573 1294 609Q1190 641 1096 575Z" fill="url(#act-fur)"/>
+        <path d="M1184 457q41 -25 93 5" stroke="#ffd774" stroke-width="9" fill="none"/>
+      </g>
+      ${plaid}
+      <g data-act="tail" fill="none">
+        <path d="${tail}" stroke-width="21"/>
+        <path d="${tail}" stroke-width="11" stroke="#ffad7e"/>
+        <path d="M1274 482q48 0 74 31" stroke="#ffd7a3" stroke-width="4"/>
+      </g>
+      ${arm('left')}
+      ${head}
+      ${n === 4 ? foot : ''}
+      ${[11,12].includes(n) ? cover : ''}
+      ${arm('right')}${paper}${plume}${paw('left')}${paw('right')}
+    </g>
+    ${bird}
+    ${n===4 ? cover : ''}
+  </g>`
+
+  // Only write changes, and keep the paths and groups mounted between frames.
+  const nodes = Object.fromEntries(Array.from(group.querySelectorAll('[data-act]'), el => [el.getAttribute('data-act'),el]))
+  const set = (key, attr, value) => {
+    const node = nodes[key]
+    if (node.getAttribute(attr) !== value) node.setAttribute(attr, value)
+  }
+  const move = (key, transform) => set(key, 'transform', transform)
+  const opacity = (key, alpha) => set(key, 'opacity', String(round(clamp(alpha))))
+  const path = (key, d) => set(key, 'd', d)
+  const clamp = x => Math.max(0, Math.min(1, x))
+  const round = x => Math.round(x*1000)/1000
+  const tr = (x,y=0) => `translate(${round(x)} ${round(y)})`
+  const rot = (a,x=0,y=0) => `rotate(${round(a)} ${x} ${y})`
+  const scale = (x,y=x) => `scale(${round(x)} ${round(y)})`
+  const pivot = (x,y,sx,sy=sx) => tr(x,y)+scale(sx,sy)+tr(-x,-y)
+  function smooth(x) {
+    const t = clamp(x)
+    return t*t*(3-2*t)
+  }
+  const bell = x => x<=0 || x>=1 ? 0 : Math.sin(Math.PI*x)
+  function update({time=0, breath=0, mode='edit', event='', age=0, cap=0, quilt=0,
+                   mask=0, door=0, reduce=false}) {
+    const title = mode==='title', end = mode==='ending', won = mode==='won'
+    const play = !title && !end
+    const toe = play && n===4
+    const miss = mode==='miss', run = mode==='run'
+    const now = reduce ? 0 : time
+    const motion = reduce ? 0 : 1
+    const ease = (start,duration) => smooth((age-start)/duration)
+    const pulse = (start,duration) => bell((age-start)/duration)
+    const beat = (start,stop,fade=.17) => ease(start,fade)-ease(stop,fade)
+    const oops = miss ? beat(0,1.28,.29) : 0
+    const sniff = won && event==='scent'
+    const sun = won && event==='light'
+    const chill = won && event==='cold'
+    const tickle = won && event==='tickle'
+    const sneeze = tickle && !toe
+    const wind = won && event==='breeze'
+    const clock = now*2*Math.PI
+    const inhale = reduce ? 0 : .5-.5*Math.cos(breath*2*Math.PI)
+    const sigh = reduce ? 0 : bell(2*breath-1)
+    const surprise = chill ? beat(.03,.85,.085) : 0
+    const wrinkle = sniff ? pulse(0,.27)+pulse(.34,.32) : 0
+    const ah = sneeze ? .6*pulse(.135,.245)+pulse(.471,.495) : 0
+    const achoo = sneeze ? pulse(1.006,.32) : 0
+    const kick = toe && tickle ? pulse(.65,.46) : 0
+    const twitch = wind ? pulse(.19,.21)-.44*pulse(.4,.1)+.85*pulse(.5,.2) : 0
+    const drawing = title ? 1-ease(.91,.55) : 0
+    const start = toe ? .82 : sneeze ? 1.24 : chill ? .13 : sniff ? .37 : sun ? .62 : .53
+    const duration = chill ? .27 : sniff ? .85 : .49
+    const sit = end ? 1 : title ? drawing : won ? ease(start,duration) : 0
+    const bounce = won ? pulse(start+duration*.52,.49)*motion : 0
+    const stretch = end ? pulse(.04,.77) : 0
+    const glance = end ? beat(.48,1.98,.33) : 0
+    const pickUp = end ? ease(1.63,.67) : 0
+    const shade = sun && n===2 ? ease(.95,.35) : 0
+    const blink = reduce ? 0 : bell(((time+1.41)%4.18)/.16)
+    const peek = sun ? .55*beat(.13,.5,.15) + ease(.73,.38)-.85*pulse(1.22,.16) : 0
+    const awake = end ? 1 : title ? drawing : sun ? peek : chill ? ease(.04,.09) :
+      sniff ? ease(.96,.43) : won ? ease(start+.12,.21) : 0
+    const smile = title || end ? sit : won ? ease(start+.18,.39) : 0
+    const first = play && !won ? pulse(0,.68)*motion : 0
+    const snore = title ? pulse(1.492,.401)+pulse(1.986,.611) : 0
+    const rest = 1-sit
+    const lift = motion*(28*ah-15*achoo+9*wrinkle+14*bounce+10*stretch+3*inhale*rest)
+    const tucked = toe ? rest : 0
+    const rise = sit*(reduce ? 54 : 74)
+    const faceX = (end ? -31 : toe ? 106 : 60)*sit + 179*tucked
+    const faceY = -rise-lift+6*tucked-motion*9*surprise
+    const tilt = sit*(n===9 ? 10 : 4) + motion*(8*ah-11*achoo+3*wrinkle+2*snore-10*glance+3*bounce)
+    const rock = motion*rest*(first*(n%2?1:-1)+Math.sin(clock*.31)*.42)
+    move('head',tr(faceX,faceY)+rot(tilt,1090,537)+pivot(1080,597,1-.19*tucked,1-.19*tucked)+rot(rock,974,548))
+    move('shadow',tr(0,3*inhale)+pivot(1176,609,1-.14*sit,1-.28*bounce))
+    move('body',tr(-24*sit-49*tucked-(end?80:0),0)+pivot(1221,618,1-.05*sit,1+.21*sit+.048*inhale*rest+.03*ah))
+    move('tail',tr((end?-57:0),0)+rot(motion*(2.5*Math.sin(clock*.27)+7*ah-6*achoo-10*bounce),1300,578))
+    opacity('tail',end ? 0 : 1-tucked)
+    // Keep the study's exposed back on morning one. The other mornings
+    // change how much blanket is kicked off and how the sleeper nestles in.
+    const tuck = [0,0,20,7,0,32,8,15,28,17,28,3,33][n] || 0
+    move('blanket',tr(42-tuck-20*sit-(end?90:0),3+8*sit)+pivot(1155,618,.84+.004*tuck,1+.03*inhale*rest))
+    opacity('blanket',n===1 || toe || end ? 0 : 1)
+    const flap = play && n===3 ? Math.max(clamp(cap),sit) : 0
+    const woolLift = motion*(ah*9+achoo*19+pulse(start+.2,.43)*sit*10)
+    const lag = motion*(sneeze ? 13*pulse(1.13,.37)-6*pulse(1.5,.29) : 9*bounce)
+    move('cap',tr(0,-woolLift-15*flap)+rot(11*sit-3*flap+motion*(ah*4+achoo*6+first),1065,447))
+    move('pom',tr(.4*lag,-.5*lag)+pivot(1245,356,1+.01*lag,1-.01*lag))
+    if (n===3) {
+      move('flap',tr(0,-132*flap)+rot(-9*flap,1170,449))
+      opacity('flap',play ? 1-smooth((flap-.55)/.43) : 0)
+    }
+    const hideEar = n===12 && play ? 1 : (n===3 && play ? 1-smooth((flap-.32)/.64) : tucked)
+    const foldEar = .48*ah+.58*achoo+.6*hideEar
+    move('ear',tr(16*foldEar+8*sit,-7*sit)+rot(22*foldEar+22*twitch,1126,539)+pivot(1130,530,1-.42*foldEar,1-.66*foldEar+.16*twitch))
+    opacity('ear',1-hideEar)
+    move('otherEar',tr(-22*sit,-16*sit)+pivot(1047,476,1-.23*foldEar,1-.23*foldEar))
+    opacity('otherEar',1-hideEar)
+    if (n===12) {
+      opacity('mask',play ? 1 : 0)
+      move('mask',tr(0,-73*clamp(mask))+rot(-8*mask,1055,508))
+    }
+    // The sleeping profile turns into a three-quarter view. The curve of the
+    // snout stays attached to the eye ridge throughout the turn.
+    const turn = sit
+    path('face',`M${1002-20*turn} 522Q${1020-17*turn} 448 1103 454C1232 462 1210 600 1122 612Q1014 632 ${968+16*turn} 556Z`)
+    path('muzzle',`M${982+5*turn} 555Q${1015+7*turn} ${536-16*turn} ${1054+16*turn} ${557-4*turn}Q1096 580 1145 568Q1132 610 1066 609Q1016 604 ${982+5*turn} 555Z`)
+    const nosePulse = 1+.115*wrinkle+.17*surprise+motion*(.03*inhale+.1*Math.sin(age*38)*ah)
+    move('nose',tr(974+60*turn-5*wrinkle,548-6*wrinkle+3*snore)+scale(nosePulse))
+    opacity('bead',chill ? beat(.01,1.1,.19) : 0)
+    const reach = miss && n===1 ? pulse(0,.71)-.6*pulse(.75,.73) : 0
+    move('whiskers',tr(17*turn,0)+rot(motion*(29*reach+6*inhale-9*sigh+20*surprise-28*achoo),994,568))
+    move('farWhiskers',rot(-13*surprise,1080,570))
+    opacity('farWhiskers',turn)
+    move('blush',tr(1059+35*turn,558-4*smile)+scale(1+.12*ah,1+.3*smile))
+    move('freckles',tr(1059+35*turn,558-4*smile))
+    const squeeze = clamp(ah*1.7+achoo*3+kick+snore)
+    const gazeX = end ? 3*glance : title ? 3*beat(.44,1.2) : sniff ? -3 : -1.5
+    const gazeY = end ? 3*glance : title ? 3-6*beat(.44,1.2) : sun ? -4 : sniff ? 2 : -1
+    function look(side, x, y, open, cross) {
+      open = clamp(open*(1-blink))
+      move(side,tr(x,y)+scale(side==='near'?1:.85,1+.17*surprise))
+      move(side+'Open',scale(1,Math.max(.03,open)))
+      opacity(side+'Open',open*5)
+      move(side+'Pupil',tr(gazeX+cross*surprise,gazeY+6*surprise))
+      const lid = side+'Lid'
+      path(lid,squeeze>.05 ? `M-16 ${3-15*squeeze}L${15*squeeze} 3L-16 ${6+5*squeeze}` : 'M-17 3Q-2 20 17 0')
+      opacity(lid,1-open*5)
+      opacity(side+'Brow',.22+.78*awake)
+      move(side+'Brow',tr(0,-6*surprise+4*squeeze)+rot(-10*glance+14*squeeze,0,-29))
+    }
+    look('near',1044+39*turn,522-3*smile,awake,-4)
+    look('far',1008,521,awake*(1-shade),4)
+    opacity('far',smooth((turn-.44)/.54))
+    const laugh = smile*(.55+.45*motion*pulse(start+.5,.43))
+    const gasp = clamp(ah+achoo+surprise+snore+.35*sigh*rest)
+    move('mouth',tr(1031+14*turn-5*wrinkle,573+2*rest)+scale(1-.42*gasp+.23*smile,1))
+    path('smile',`M-14 -3Q0 ${9-31*gasp-7*laugh} 14 -3Q1 ${10+21*smile+21*gasp} -14 -3Z`)
+    path('tongue','M-8 7Q0 3 8 7Q0 14 -8 7')
+    opacity('tongue',clamp(2*laugh-1.6*gasp))
+    if (n===4) {
+      opacity('foot',tucked)
+      move('foot',rot(motion*(29*kick+7*oops),1080,575)+tr(12*sit,0))
+      for (let i=0;i<3;i++) {
+        const curl = tickle ? pulse(.10+i*.131,.22) : 0
+        move('toe'+i,tr(974+22*i,548-(i===1?10:4*i)+9*curl)+rot(-19+22*curl)+scale(1,1-.28*curl))
+      }
+    }
+    const sail = toe && tickle ? ease(.82,.655) : 0
+    if (nodes.cover) {
+      // The quilt is hinged at the foot of the bed. The corner moves with
+      // the cord while the hem and hand stitching follow its changing curve.
+      const pull = clamp(quilt)
+      const x = toe ? 1040 : n===11 ? 1098+134*pull : 970+227*pull
+      const y = toe ? 498 : n===11 ? 449-34*pull : 565-65*pull-3*inhale
+      const mid = (x+1340)/2, sag = n===11 ? 34 : 24
+      const tuckFace = toe ? 1-sail : 0
+      const edge = toe ? `M1040 498C${1170-44*tuckFace} ${482-65*tuckFace} 1138 ${482+134*tuckFace} 1243 ${488+123*tuckFace}Q1325 ${495+104*tuckFace} 1340 514` : `M${x} ${y}Q${mid} ${y-sag} 1340 ${y+16}`
+      path('fold',`${edge}Q1396 630 1278 ${625+19*tuckFace}L${x+48} 623Q${x-4} 609 ${x} ${y}Z`)
+      path('hem',edge)
+      path('seam',edge)
+      move('seam',tr(0,17))
+      move('patch',tr(mid-104*tuckFace,Math.min(y+59,588)))
+      move('cover',toe ? tr(37*sail,-373*sail-55*motion*pulse(.82,.655))+
+        rot(360*motion*sail,1200,552)+pivot(1200,552,1-.55*sail,1-.21*sail) : tr(0,9*sit))
+      opacity('cover',play ? (toe && reduce ? 1-sail : 1) : 0)
+    }
+    // Paw positions are in stage coordinates so the arms can reach beyond
+    // the head and return to the same contact patch on the cushion.
+    const book = title ? 1-ease(.78,.32) : 0
+    const turnPage = title ? ease(.22,.38) : 0
+    move('paper',tr(1072,588+13*(1-book))+rot(180*motion*(1-turnPage)-7+12*turnPage)+scale(.93))
+    opacity('paper',book)
+    const stretchOut = motion*stretch
+    const wave = won ? pulse(1.51,.71)*motion : 0
+    const leftX = 1029+(end?-49:toe?94:20)*sit-40*stretchOut-18*book-(sniff ? 27*sit : 0)
+    const leftY = 610-18*sit-14*book-126*stretchOut-63*pickUp-(sniff ? 27*sit : 0)
+    const rightX = 1105+(end?17:toe?113:73)*sit-48*book-39*shade+70*stretchOut
+    const rightY = 612-44*sit-164*shade-47*wave*(1-shade)-145*stretchOut+18*book+4*inhale*rest
+    move('down',tr(leftX,leftY)+rot(-68+39*pickUp))
+    opacity('down',end ? ease(1.55,.18) : 0)
+    function reachWith(side,x,y,a,b,angle,alpha) {
+      const elbow = side==='left' ? x+64 : x+37+33*shade
+      const curve = `M${a} ${b}Q${elbow} ${y+15} ${x} ${y}`
+      const arm = side+'Arm'
+      path(arm,curve)
+      path(arm+'Outline',curve)
+      move(side+'Paw',tr(x,y)+rot(angle))
+      for (const key of [side+'Paw',arm,arm+'Outline']) opacity(key,alpha)
+    }
+    const under = toe ? sit : play && [2,5,7,9,10].includes(n) ? 1 : 0
+    reachWith('left',leftX,leftY,1100+(end?-53:toe?87:30)*sit,568-16*sit,-6+62*book-20*pickUp,Math.max(under,sit))
+    reachWith('right',rightX,rightY,1166+(end?-37:toe?75:33)*sit-5*shade,568-29*sit-44*shade,
+      -7+15*wave*(1-shade)-60*book,play && [11,12].includes(n) ? sit : 1-tucked)
+    // Feet stay pinned to the sill until the body leaves it. On eleven the
+    // external hinged bar drives both feet and the counterbalancing wings.
+    const callAt = t => pulse(t,.226)+pulse(t+.297,.342)
+    const call = title ? callAt(.467) : miss ? pulse(.169,.224) :
+      won ? callAt(toe ? 1.536 : n===11 ? 1.506 : 1.67) : 0
+    const doze = end ? pulse(.58,.377)+pulse(1.028,.572)+.48*ease(2,.6)*bell((now%1.76)/.72) : 0
+    const onDoor = n===11 && play ? clamp(door) : 0
+    const step = onDoor
+    const crane = run && [2,9,10,12].includes(n) ? Math.min(1,age/4)*sigh : 0
+    const follow = (n===5 || n===12) && miss ? pulse(0,1.36) : 0
+    const underToast = n===6 && miss ? beat(.25,1.24,.26) : 0
+    const squish = motion*((toe || n===6) && miss ? pulse(0,.39) : toe && won ? pulse(1.32,.37) : 0)
+    const flit = motion*(call*(toe ? .17 : .72)+.86*achoo+.45*surprise)
+    const bow = n===11 && won ? pulse(1.15,.39) : 0
+    const lean = motion*(oops*(n===10?1.6:1)+.67*crane+.51*bow)
+    const birdX = end ? 1293 : 1227-246*step
+    const birdY = end ? 553 : 191-31*flit+30*onDoor
+    const turnHead = end ? -28 : -8+motion*(1.9*Math.sin(clock*.53)-14*lean+35*follow+
+      29*underToast+17*achoo-10*call+11*step+(title?21*pulse(.01,.71):0))
+    move('bird',tr(birdX,birdY)+scale(end?1.23:1))
+    move('perch',tr(-246*step,30*onDoor)+pivot(1227,258,1-.26*flit,1))
+    opacity('perch',end ? 0 : .35)
+    move('birdBody',tr(-13*lean,9*lean+12*squish+2*doze)+rot(turnHead)+
+      scale(1+.07*squish,1-.22*squish+.05*doze+.04*call))
+    const toeTap = (n===11 && run ? pulse(.64,.36) : 0)*motion
+    path('legA',`M${-13-11*lean} 34L-13 ${62-12*toeTap}l-14 4m14 -4l6 3`)
+    path('legB',`M${12-11*lean} 34L14 62l-14 4m14 -4l6 3`)
+    opacity('legA',end ? 0 : 1)
+    opacity('legB',end ? 0 : 1)
+    const spread = Math.max(step,flit,.45*oops)
+    move('wing',rot(-54*spread+motion*(2*Math.sin(clock*.41)-18*doze),1,4))
+    move('farWing',rot(59*spread,-25,9))
+    opacity('farWing',smooth((spread-.22)/.46))
+    move('crest',rot(18*squish-13*flit+8*lean,-6,-49))
+    move('tailFeathers',rot(-12*flit+8*lean+2*Math.sin(clock*.33),36,2))
+    move('beakTop',rot(15*call+9*doze,-46,-6))
+    move('beakBottom',rot(-21*call-14*doze,-45,-5))
+    const shut = end ? 1 : motion*Math.max(bell(((now+.24)%3.23)/.17),squish,miss?pulse(.65,.16):0)
+    move('birdEye',tr(-28,-22)+scale(1,Math.max(.03,1-shut)))
+    opacity('birdEye',1-shut)
+    opacity('birdLid',shut)
+    move('birdPupil',tr(-2+2*oops,2+1.5*lean-6*underToast-4*follow))
+    move('birdBrow',rot(-19*oops,-29,-38)+tr(0,-4*oops+4*shut))
+    if (n===9) {
+      opacity('shades',oops)
+      move('shades',tr(0,-27*(1-oops)-9*(miss ? pulse(.88,.4) : 0)))
+    }
+    if (n===8) {
+      const offer = miss ? beat(.16,1.22,.19) : won ? ease(chill?1.68:1.75,.2) : 0
+      move('napkin',tr(17,17)+rot(9)+scale(1,Math.max(.01,offer)))
+      opacity('napkin',offer)
+    }
+    if (n===10) {
+      const close = sun ? ease(1.3,.44) : 0
+      const w = 66-54*close, h = 35+22*close
+      path('parasol',`M44 -93Q${44-w} -90 ${44-w} ${h-93}q${w/2} -16 ${w} 0q${w/2} -16 ${w} 0Q${44+w} -90 44 -93Z`)
+      opacity('umbrella',play ? 1 : 0)
+    }
+  }
+  update({})
+  return update
+}
+
+// Wake Up, Pip! — original score, instruments and Foley. No samples to fetch.
+// Everything runs on the audio clock. Only unlock() needs a user gesture.
+function createPipAudio() {
+  let ac, master, musicBus, fxBus, accompaniment, lead, accents, duck;
+  let timer, paused = false, muted = false, music = .75, effects = .85;
+  let level = 1, mode = 'title', score, origin, cursor, pass;
+  let teeth = 0, drums = 0, drops = 0, breaths = 0, cueName, answeringUntil = 0;
+  let seed = 0x7eaa9371;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const vary = spread => 1 + spread * (2 * random() - 1);
+  const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+  const hz = key => 440 * 2 ** ((key - 69) / 12);
+  const samples = new Map(), waves = new Map(), playing = new Set(), last = new Map();
+  const wakes = new Set(['tickle', 'light', 'scent', 'breeze', 'cold']);
+  const quietTime = { roll: .12, fan: .36, water: .095, snore: .42, puff: .24,
+    gear: .09, click: .056, pick: .055, turn: .065, cuckoo: .44, opening: 1, ending: 1 };
+
+  function bus(target, value = 1) {
+    const node = ac.createGain();
+    node.gain.value = value;
+    node.connect(target);
+    return node;
+  }
+  function ease(node, value, seconds = .018) {
+    const param = node.gain;
+    param.cancelAndHoldAtTime(ac.currentTime);
+    param.setTargetAtTime(value, ac.currentTime, seconds);
+  }
+  function unlock() {
+    if (!ac) {
+      if (!globalThis.AudioContext) return;
+      try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch { return; }
+      // Short, dark early reflections inside the wooden case. No feedback loop.
+      const ceiling = ac.createWaveShaper();
+      ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) =>
+        .91 * Math.tanh(1.86 * (i / 1024 - 1)));
+      ceiling.connect(ac.destination);
+      master = bus(ceiling, muted ? 0 : 1);
+      const dry = bus(master);
+      const felt = ac.createBiquadFilter();
+      felt.frequency.value = 3200;
+      dry.connect(felt);
+      for (const [seconds, volume, pan] of [[.031, .105, -.6], [.054, .081, .65], [.116, .042, -.1]]) {
+        const delay = ac.createDelay(.15), stereo = ac.createStereoPanner();
+        delay.delayTime.value = seconds;
+        stereo.pan.value = pan;
+        felt.connect(delay).connect(stereo).connect(bus(master, volume));
+      }
+      fxBus = bus(dry, effects);
+      musicBus = bus(dry, music);
+      accents = bus(musicBus);
+      duck = bus(musicBus);
+      accompaniment = bus(duck);
+      lead = bus(duck);
+      arrange();
+      startScore();
+    }
+    if (!paused && ac.state !== 'running') ac.resume().catch(() => {});
+    if (!paused && timer == null) timer = setInterval(schedule, 55);
+  }
+
+  // A voice owns its envelope, so an interrupted flourish can fade without
+  // cutting off the next machine or changing the phase of a held chord.
+  function release(voice, now) {
+    if (!playing.delete(voice)) return;
+    if (voice.at > now) {
+      voice.src.stop(now);
+    } else {
+      voice.gain.cancelAndHoldAtTime(now);
+      voice.gain.linearRampToValueAtTime(0, now + .014);
+      voice.src.stop(now + .016);
+    }
+  }
+  function play(out, src, at, duration, volume, pan, attack, tail, filter, contour) {
+    const now = ac.currentTime;
+    if (at + duration <= now || volume <= 0) return;
+    const musicNote = out === lead || out === accompaniment;
+    // Keep an errant contact storm from silencing a voice or a whole bar.
+    if (playing.size >= 96) {
+      const oldest = [...playing].find(v => !v.musicNote && v.at <= now);
+      if (oldest) release(oldest, now);
+      else if (!musicNote) return;
+    }
+    const env = ac.createGain(), stereo = ac.createStereoPanner(), gain = env.gain;
+    stereo.pan.value = clamp(pan, -.93, .93);
+    (filter ? src.connect(filter) : src).connect(env).connect(stereo).connect(out);
+    if (contour) {
+      gain.setValueCurveAtTime(contour, at, duration);
+    } else {
+      gain.setValueAtTime(0, at);
+      gain.linearRampToValueAtTime(volume, at + duration * attack);
+      gain.setValueAtTime(volume, at + duration * (1 - tail));
+      gain.linearRampToValueAtTime(0, at + duration);
+    }
+    const voice = { src, gain, at, musicNote, cue: musicNote ? null : cueName };
+    playing.add(voice);
+    src.onended = () => playing.delete(voice);
+    src.start(at);
+    src.stop(at + duration);
+  }
+
+  // Modal strikes. Each partial has its own ratio, weight and decay in seconds.
+  // Bake one small mono kernel per material. Play it faster for smaller objects.
+  const bodies = {
+    oak: [350, .38, [1, 1, .077], [2.78, .43, .033], [4.93, .26, .019], [6.13, .12, .011]],
+    peg: [700, .19, [1, 1, .032], [2.31, .55, .013], [4.52, .23, .008]],
+    china: [865, 1.1, [1, 1, .21], [1.009, .44, .145], [2.69, .26, .063], [4.26, .12, .041]],
+    brass: [540, 1.32, [1, 1, .29], [1.47, .21, .22], [2.08, .37, .1], [3.71, .15, .076]],
+    gut: [440, 1.48, [1, .88, .29], [1.004, .41, .32], [2, .38, .16], [3.008, .17, .11], [4, .078, .067]],
+    bass: [110, 1.8, [1, .95, .4], [2, .68, .21], [3, .32, .14], [4, .18, .082], [6, .06, .05]],
+    felt: [330, 1.76, [1, 1, .35], [2.002, .32, .28], [3.01, .13, .19], [5.06, .056, .085]],
+  };
+  function sample(name) {
+    if (samples.has(name)) return samples.get(name);
+    const rate = 32000, [root, length, ...partials] = bodies[name] || [1, 1.8];
+    const buffer = ac.createBuffer(1, Math.ceil(length * rate), rate);
+    const data = buffer.getChannelData(0);
+    if (name === 'air') {
+      for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
+    } else {
+      // Damped sinusoid by recurrence, with a short rounded attack.
+      for (const [ratio, weight, decay] of partials) {
+        const phase = 2 * Math.PI * root * ratio / rate, r = Math.exp(-1 / (rate * decay));
+        const a = 2 * r * Math.cos(phase), b = -r * r;
+        let x = 0, y = -weight * Math.sin(phase) / r;
+        for (let i = 0; i < data.length; i++) {
+          data[i] += x;
+          const next = a * x + b * y;
+          y = x;
+          x = next;
+        }
+      }
+      for (let i = 0; i < 80; i++) data[i] *= 1 - Math.exp(-i / 19);
+    }
+    samples.set(name, buffer);
+    return buffer;
+  }
+  function strike(out, at, name, f, volume, pan, maxLength = 3) {
+    const src = ac.createBufferSource();
+    src.buffer = sample(name);
+    const rate = f / bodies[name][0];
+    src.playbackRate.value = rate;
+    play(out, src, at, Math.min(maxLength, src.buffer.duration / rate), volume, pan, .001, .24);
+  }
+  function air(out, at, d, f, end, volume, pan, attack = .4, q = 1.15) {
+    const src = ac.createBufferSource(), filter = ac.createBiquadFilter();
+    src.buffer = sample('air');
+    src.playbackRate.value = vary(.09);
+    filter.type = 'bandpass';
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(f, at);
+    filter.frequency.exponentialRampToValueAtTime(end, at + d);
+    // Keep a low rasp and a high breath comparable at the same strength.
+    play(out, src, at, d, volume * Math.sqrt(32000 * q / Math.sqrt(f * end)),
+      pan, attack, .99 - attack, filter);
+  }
+  const colors = {
+    reed: [1, .18, .29, .065, .077, .03, .014],
+    bellows: [1, .38, .17, .08, .04],
+    koo: [1, .115, .043],
+    squeal: [1, .42, .37, .15, .088, .031],
+    ah: [.83, .55, .74, .26, .12, .092, .041],
+    oo: [1, .56, .19, .056, .04],
+    nose: [.64, .77, .44, .12, .33, .23, .078, .057],
+    skin: [1, .19, .057],
+  };
+  // Pitch and amplitude curves in normalized time, including glottal flutter.
+  function sing(out, at, d, color, frequency, volume, pan, shape) {
+    if (!waves.has(color)) {
+      const imaginary = Float32Array.from([0, ...colors[color]]);
+      waves.set(color, ac.createPeriodicWave(new Float32Array(imaginary.length), imaginary));
+    }
+    const src = ac.createOscillator(), n = Math.ceil(240 * d) + 12;
+    src.setPeriodicWave(waves.get(color));
+    const pitch = new Float32Array(n), contour = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      pitch[i] = frequency(u, u * d);
+      contour[i] = volume * (shape ? shape(u, u * d) : Math.sin(Math.PI * u) ** 1.25);
+    }
+    contour[0] = contour[n - 1] = 0;
+    src.frequency.setValueCurveAtTime(pitch, at, d);
+    play(out, src, at, d, volume, pan, 0, 0, null, contour);
+  }
+
+  // "Before the hour". Each line holds bass, close voicing and the sung part.
+  // Pairs in the sung part are pulse and MIDI key. The B–G call comes home in
+  // the tower after a C major outing on the kitchen's swung triplet grid.
+  const workshop = [
+    [43, 59, 62, 67, 1, 71, 3, 67, 5, 69],
+    [38, 57, 62, 66, 0, 74, 3, 69],
+    [40, 59, 64, 67, 0, 71, 1.5, 67, 3, 64, 4, 67],
+    [36, 55, 60, 64, 1, 62, 3, 64],
+    [45, 60, 64, 67, 0, 69, 2, 67, 3, 64],
+    [38, 60, 62, 66, 1, 66, 3, 69, 5, 72],
+    [43, 59, 62, 67, 0, 71, 1.5, 69, 3, 67],
+    [42, 57, 62, 66, 4, 62, 5, 66],
+    [40, 55, 59, 64, 0, 67, 3, 71, 4.5, 74],
+    [35, 54, 59, 62, 1, 78, 3, 74],
+    [36, 55, 60, 64, 0, 76, 2, 74, 3, 72, 5, 71],
+    [43, 55, 59, 62, 0, 69, 1, 71, 3, 67],
+    [45, 55, 60, 64, 0, 64, 2, 67, 3, 72],
+    [38, 57, 60, 66, 0, 69, 3, 66, 5, 69],
+    [43, 55, 59, 62, 0, 71, 2, 69, 3, 67],
+    [43, 55, 59, 64],
+  ];
+  const kitchen = [
+    [36, 55, 59, 64, 0, 76, 2, 72, 5, 67, 8, 69, 9, 72],
+    [45, 55, 61, 64, 2, 73, 3, 76, 6, 79],
+    [38, 57, 60, 65, 0, 77, 3, 74, 8, 69, 9, 72],
+    [43, 53, 59, 62, 0, 71, 5, 67],
+    [40, 55, 59, 64, 2, 71, 3, 74, 6, 79, 9, 76],
+    [45, 55, 60, 64, 0, 72, 5, 71, 6, 69],
+    [38, 53, 57, 60, 2, 65, 3, 69, 5, 72, 8, 74],
+    [43, 53, 59, 62, 0, 71, 3, 67, 11, 68],
+    [41, 57, 60, 64, 0, 69, 5, 72, 6, 76, 9, 77],
+    [42, 57, 60, 63, 2, 75, 3, 72, 8, 69],
+    [43, 55, 59, 64, 0, 67, 3, 72, 6, 76, 8, 74],
+    [45, 55, 61, 64, 0, 73, 6, 69],
+    [38, 53, 57, 60, 0, 65, 2, 69, 5, 72, 6, 77],
+    [43, 53, 59, 62, 0, 74, 3, 71, 6, 67, 11, 71],
+    [36, 55, 60, 64, 0, 72, 5, 76, 6, 72],
+    [43, 57, 60, 62, 8, 67, 9, 69, 11, 71],
+  ];
+  const tower = [
+    [43, 55, 59, 62, 0, 71, 3, 67],
+    [42, 54, 57, 62, 0, 69, 2, 74],
+    [40, 55, 59, 64, 1, 71, 3, 67, 4, 64],
+    [36, 55, 60, 64, 0, 62, 2, 64],
+    [45, 57, 60, 64, 0, 69, 4, 71],
+    [38, 54, 60, 62, 0, 72, 3, 69],
+    [43, 55, 59, 62, 0, 67],
+    [35, 54, 59, 62, 4, 66],
+    [36, 55, 60, 64, 0, 67, 2, 72, 4, 76],
+    [38, 54, 57, 62, 0, 74, 4, 69],
+    [35, 54, 59, 62, 0, 71, 3, 74],
+    [40, 55, 59, 64, 0, 79, 3, 76],
+    [45, 55, 60, 64, 1, 72, 3, 69, 5, 67],
+    [38, 54, 60, 62, 0, 66, 2, 69, 4, 72],
+    [43, 55, 59, 62, 0, 71, 3, 67],
+    [43, 55, 59, 64],
+  ];
+  function room() {
+    return ['title', 'dial', 'ending'].includes(mode) ? mode : ['workshop', 'kitchen', 'tower'][Math.floor((level - 1) / 4)];
+  }
+  function arrange() {
+    const running = mode === 'run', won = mode === 'won';
+    ease(accompaniment, running ? .57 : won ? .7 : 1, .085);
+    ease(lead, running ? .23 : won ? .64 : 1, .092);
+  }
+  function hush(depth, seconds) {
+    ease(duck, depth, .024);
+    duck.gain.setTargetAtTime(1, ac.currentTime + seconds, .19);
+  }
+  function startScore() {
+    for (const voice of playing) if (voice.musicNote) release(voice, ac.currentTime);
+    const key = room(), cooking = key === 'kitchen', high = key === 'tower';
+    const rows = cooking ? kitchen : high ? tower : workshop;
+    const pulses = cooking ? 12 : 6;
+    const pulse = { workshop: .256, kitchen: .19, tower: .346, title: .263, dial: .221, ending: .226 }[key];
+    const events = [];
+    rows.forEach(([root, a, b, c, ...tune], bar) => {
+      const add = (beat, instrument, note, volume, pan, length = 2, front = false, variation = 0) => {
+        events.push({ time: (bar * pulses + beat) * pulse, instrument, note, volume, pan, length, front, variation, bar });
+      };
+      const lastBar = bar % 8 === 7;
+      add(0, 'bass', root, cooking ? .095 : .072, -.1, cooking ? .53 : 1.45);
+      if (cooking) {
+        // The spoon skips the downbeat. Bass leads into the next root from below.
+        add(3.13, 'felt', b, .049, -.32, .23);
+        add(3.18, 'gut', c, .033, -.15, .24);
+        add(5.96, 'bass', root + (bar === 9 ? 6 : 7), .071, .09, .54);
+        if (!lastBar) {
+          add(8.15, 'felt', a, .043, -.42, .29);
+          add(8.21, 'gut', c, .033, -.17, .24);
+          add(11, 'bass', rows[(bar + 1) % rows.length][0] - 1, .051, -.12, .23, false, 1);
+          add(2.53, 'brush', 0, .009, .4, .31);
+          add(8.47, 'brush', 0, .006, .29, .33);
+        }
+        if (bar % 4 === 1) add(9, 'china', c + 12, .025, .48, .34, true);
+      } else if (high) {
+        add(0, 'bellows', a - 12, .039, -.38, pulse * 6.36);
+        add(.31, 'bellows', b, .029, .37, pulse * 6.14);
+        if (!lastBar) add(2.05, 'felt', c, .043, -.24);
+        add(4.09, 'gut', b + 12, .03, .44, .99, true, 1);
+        if (bar % 4 === 0) add(.03, 'brass', c, .026, .18, 1.28);
+      } else {
+        const dial = key === 'dial';
+        add(.92, 'gut', a, .041, -.4);
+        add(2.03, dial ? 'china' : 'gut', b, dial ? .021 : .034, .33);
+        if (!lastBar) {
+          add(3.06, 'oak', root + 12, .047, -.24, .24);
+          add(4.07, 'gut', c, .037, -.35);
+          if (!dial && bar % 2 === 0) add(5.1, 'peg', b + 12, .018, .41, .062);
+        }
+        if (key === 'ending' || key === 'title') add(.05, 'bellows', a, .043, .22, pulse * 5.94);
+        if (key === 'ending') add(3.1, 'china', c + 12, .036, .49, .49);
+        add(4.94, 'felt', a, .034, .25, .75, true, 1);
+      }
+      for (let i = 0; i < tune.length; i += 2) {
+        const beat = tune[i], note = tune[i + 1], span = (tune[i + 2] ?? pulses) - beat;
+        const timbre = high || key === 'ending' ? 'reed' : cooking || key === 'dial' ? 'felt' : 'gut';
+        const volume = (i === 0 ? .076 : .061) * (timbre === 'reed' ? .74 : 1);
+        add(beat + .055, timbre, note, volume, .12, Math.min(1.7, pulse * (span + .52)), true);
+        if (i === 0 && bar % 2 === 0) add(beat + .11, 'felt', note - 12, .035, -.21, .5, true, 2);
+      }
+    });
+    score = { events: events.sort((a, b) => a.time - b.time), length: pulse * pulses * rows.length };
+    origin = ac.currentTime + (key === 'ending' ? 2.85 : .012);
+    cursor = pass = 0;
+    schedule();
+  }
+  function schedule() {
+    if (paused) return;
+    const now = ac.currentTime;
+    // Skip stale events after throttling. Never replay a queue of missed bars.
+    if (now - origin >= score.length) {
+      const skip = Math.floor((now - origin) / score.length);
+      pass += skip;
+      origin += skip * score.length;
+      cursor = 0;
+    }
+    while (origin + score.events[cursor].time < now + .23) {
+      const event = score.events[cursor++], at = origin + event.time;
+      const { front, bar, instrument, note, volume, pan, length, variation } = event;
+      const verse = (pass + (level - 1) % 4) % 4;
+      const rest = front && verse === 2 && bar % 4 < 2;
+      if (at >= now - .024 && !rest && (!variation || (variation === 1 ? verse % 2 : verse >= 2))) {
+        const out = front ? lead : accompaniment, f = hz(note);
+        const t = Math.max(now, at), v = volume * (bar % 8 === 7 ? .79 : 1);
+        if (instrument === 'brush') air(out, t, length, 2100, 850, v, pan);
+        else if (instrument === 'reed' || instrument === 'bellows') {
+          sing(out, t, length, instrument, (u, s) => f * (1 - .014 * Math.exp(-s * 24)
+            + .0036 * Math.sin(s * 31 + note) * u), v, pan, u => Math.sin(Math.PI * u ** .8) ** .68);
+          if (front) air(out, t, length * .64, 1600, 850, .004, pan, .18);
+        } else {
+          const patch = front && instrument === 'gut' && verse === 3 ? 'felt' : instrument;
+          strike(out, t, patch, f, v, pan, length);
+        }
+      }
+      if (cursor === score.events.length) {
+        origin += score.length;
+        cursor = 0;
+        pass++;
+      }
+    }
+  }
+
+  function cue(name, pan = 0, strength = 1) {
+    if (!ac || paused || muted || strength <= 0) return;
+    const now = ac.currentTime;
+    if (name === 'cuckoo' && now < answeringUntil) return;
+    if (now - (last.get(name) ?? -Infinity) < (quietTime[name] ?? .033)) return;
+    cueName = name;
+    last.set(name, now);
+    const t = now + .004, p = .76 * clamp(pan, -1, 1);
+    const force = clamp(strength, .05, 1.65), gain = Math.sqrt(force);
+    const brightness = vary(.043) * (.8 + .2 * force);
+    const kitchenRoom = level >= 5 && level <= 8;
+
+    function hit(s, material, f, v, length = .45, x = p) {
+      strike(fxBus, t + s, material, f * brightness, v * gain, x, length);
+    }
+    function wind(s, d, f, end, v, x = p, rise = .37, q = 1.18) {
+      air(fxBus, t + s, d, f, end, v * gain, x, rise, q);
+    }
+    function vowel(s, d, color, curve, v, x = p, envelope) {
+      sing(fxBus, t + s, d, color, curve, v * gain, x, envelope);
+    }
+    function bend(s, d, from, to, v, x = p, color = 'skin') {
+      vowel(s, d, color, u => to + (from - to) * Math.exp(-5.3 * u), v, x,
+        u => (1 - Math.exp(-128 * u)) * Math.exp(-4.75 * u));
+    }
+    function note(s, key, v, length = .87, patch = 'gut', x = p * .3) {
+      strike(accents, t + s, patch, hz(key), v * gain, x, length);
+    }
+    function glow(s, keys, spacing = .103, duration = .96) {
+      keys.forEach((key, i) => {
+        const f = hz(key);
+        sing(accents, t + s + i * spacing, duration, 'bellows',
+          (u, a) => f * (1 + .003 * Math.sin(25 * a + i)), .059 * gain, -.3 + .2 * i);
+        note(s + i * spacing, key, .046, duration, 'felt', -.32 + .22 * i);
+      });
+    }
+    function tap(s, f = 550, v = .13, x = p) {
+      hit(s, 'peg', f, v, .107, x);
+      wind(s, .043, 2800, 1300, .13 * v, x, .065);
+    }
+    function cloth(s, d, v = .027, x = p) {
+      wind(s, d, 415, 1360, v, x, .66);
+      wind(s + .05 * d, d * .95, 2350, 950, v * .55, x, .38);
+    }
+    function creak(s, d, from, to, x = p) {
+      vowel(s, d, 'squeal', (u, a) => (from + (to - from) * u ** .64) * (1 + .036 * Math.sin(a * 103)),
+        .072, x, (u, a) => Math.sin(Math.PI * u) * (.7 + .28 * Math.sin(a * 159)));
+      wind(s, d, 750, 470, .013, x);
+    }
+    function plip(s, f, v = .13, x = p) {
+      bend(s, .134, f * .43, f * 1.09, v, x);
+      bend(s + .014, .093, f * .77, f * 1.74, v * .45, x);
+      wind(s, .064, 2100, 1150, .16 * v, x, .08);
+    }
+    function flick(s, f) {
+      wind(s, .088, 1250, 2950, .024, p, .26);
+      bend(s + .013, .108, f * .72, f, .076);
+    }
+    function sniff(s, d) {
+      wind(s, d, 680, 2140, .044, p, .76);
+      wind(s + d * .17, d * .81, 3370, 1470, .023, p, .73);
+      vowel(s, d, 'nose', u => 198 + 124 * u, .059);
+    }
+    function bird(s, x, soft = false, v = .127) {
+      [83, 79].forEach((key, i) => {
+        const start = s + .297 * i, d = i ? .342 : .226, f = hz(key) * (soft ? .5 : 1);
+        vowel(start, d, soft ? 'oo' : 'koo', (u, a) =>
+          f * (1 - .108 * Math.exp(-66 * a) - .038 * u ** 5 + .0038 * Math.sin(35 * a)),
+          soft ? .106 : v, x, u => Math.sin(Math.PI * u ** .67) ** .79);
+        wind(start, d, 1870, 1180, soft ? .005 : .012, x, .23);
+      });
+    }
+    function snore(s, x, scale, d, v) {
+      const rate = vary(.08) * 21;
+      vowel(s, d, 'nose', (u, a) =>
+        scale * (1 - .096 * Math.exp(-28 * a) + .077 * Math.sin(3.43 * u) - .043 * u ** 4)
+          + 3.2 * Math.sin(rate * 6.28 * a), v, x,
+        (u, a) => Math.sin(Math.PI * u) ** 1.4 * (.68 + .32 * Math.sin(rate * 6.28 * a)));
+      wind(s, d, 438, 758, .16 * v, x, .51);
+      wind(s + d * .5, d * .5, 1476, 625, .082 * v, x, .21);
+    }
+    function flutter(s, x, count) {
+      for (let i = 0; i < count; i++) {
+        const beat = s + i * .039 + i * i * .0035, v = 1 - .8 * i / count;
+        hit(beat, 'oak', 392 + 56 * (i % 4), .068 * v, .055, x);
+        wind(beat, .063, 1230, 2240, .012 * v, x);
+      }
+    }
+    function snap(s, x) {
+      cloth(s, .21, .021, x);
+      tap(s + .13, 747, .069, x);
+    }
+    if (wakes.has(name)) {
+      hush(.018, 1.98);
+      answeringUntil = t + 2.4;
+      if (level !== 4 && level !== 11) bird(1.67, .5, false, .09);
+    }
+    // At double speed the next hit can arrive before a roll has died away.
+    // Keep that hit, and clear the sleep voice the instant Pip wakes.
+    if (wakes.has(name) || ['drum', 'catch', 'lever', 'toast', 'drop'].includes(name)) {
+      for (const voice of playing) {
+        if (voice.cue === 'roll' || (wakes.has(name) && ['snore', 'puff'].includes(voice.cue))) release(voice, now);
+      }
+    }
+    switch (name) {
+      case 'pick':
+        hit(0, 'oak', 452, .113, .143);
+        bend(.018, .096, 437, 734, .076);
+        break;
+      case 'place':
+        hit(0, 'oak', 284, .166, .194);
+        tap(.006, 851 * vary(.056), .117);
+        hit(.039, 'oak', 573 * vary(.043), .096, .13);
+        break;
+      case 'turn':
+        tap(0, 518, .078);
+        creak(.003, .099, 352, 494);
+        tap(.088, 815, .11);
+        break;
+      case 'undo':
+        tap(0, 773, .091);
+        hit(.052, 'oak', 389, .128, .15);
+        break;
+      case 'run':
+        hit(0, 'oak', 381, .135);
+        tap(.066, 583, .119);
+        wind(.035, .186, 1240, 630, .016);
+        break;
+      case 'drop':
+        if (force < .6) {
+          hit(0, 'oak', 197, .186);
+          hit(.1, 'oak', 244, .079);
+          break;
+        }
+        tap(0, 631, .071);
+        wind(.008, .238, 1290, 565, .018);
+        bend(.018, .27, 562, 302, .053);
+        break;
+      case 'roll': {
+        if (level === 7 || (level === 8 && force < .55)) {
+          const f = p < -.29 ? 840 : 1150;
+          wind(0, .36, f, f * 1.62, .019);
+          for (let j = 0; j < 5; j++) plip(.003 + .067 * j, f * vary(.11), .034);
+          break;
+        }
+        const orange = level === 8, d = clamp(1.18 / gain, .72, 1.44);
+        const f = orange ? 169 : 212 * vary(.094);
+        hit(0, 'oak', f * 1.65, orange ? .126 : .168, .18);
+        wind(.003, d, f * 1.85, f * 3.18, orange ? .022 : .017);
+        for (let j = 0; j < 18; j++) {
+          const u = Math.sqrt((j + .28) / 18);
+          hit(u * d, 'oak', f * (1 + .27 * u) * vary(.078), (.025 + .016 * u) * vary(.21), .073, p + .23 * u);
+        }
+        break;
+      }
+      case 'drum': {
+        const ratio = level === 4 && ++drums % 2 === 0 ? 1.5 : 1;
+        bend(0, .545, 263 * ratio, 91 * ratio, .31);
+        bend(.004, .269, 371 * ratio, 198 * ratio, .096);
+        hit(.009, 'oak', 289 * ratio, .112, .205);
+        wind(0, .121, 2530, 1440, .038, p, .042);
+        vowel(.051, .349, 'koo', u => 329 + u * 346, .034);
+        break;
+      }
+      case 'catch':
+        hit(0, 'oak', 219, .207);
+        wind(0, .153, 1600, 713, .037, p, .15);
+        creak(.016, .21, 336, 252);
+        vowel(.026, .69, 'oo', (_, a) => 247 + 98 * Math.exp(-4.46 * a) * Math.cos(15 * a),
+          .143, p, (_, a) => (1 - Math.exp(-161 * a)) * Math.exp(-5.37 * a));
+        if (level === 1) hush(.25, .6);
+        break;
+      case 'click':
+        tap(0, 812, .126);
+        hit(.023, 'oak', 413, .062, .103);
+        break;
+      case 'puff':
+        wind(0, .474, 614, 1220, .027, p, .24);
+        vowel(.029, .445, 'koo', u => 624 - 91 * u, .033);
+        break;
+      case 'snore': {
+        const i = breaths++ % 3;
+        if (level === 2) hush(.23, .62);
+        snore(0, p, [121, 111, 130][i] * vary(.031), [.671, .595, .719][i], .188);
+        break;
+      }
+      case 'gear':
+        tap(0, 961, .099);
+        hit(.028, 'oak', [392, 494, 587][teeth++ % 3] / brightness, .149, .19);
+        flutter(.069, p, 3);
+        break;
+      case 'lever':
+        hit(0, 'oak', force < .85 ? 407 : 211, .206);
+        if (force < .85) hit(.024, 'oak', 728, .099);
+        creak(.021, .24, 368, force < .85 ? 289 : 172);
+        break;
+      case 'cap':
+        cloth(0, .31);
+        wind(.076, .274, 516, 284, .018);
+        break;
+      case 'lid':
+        if (kitchenRoom) {
+          hit(0, 'brass', 592, .077, .557);
+          wind(.047, .499, 572, 1630, .021);
+        } else {
+          wind(0, .329, 328, 572, .024);
+          creak(0, .254, 117, 184);
+          hit(.24, 'oak', 264, .107);
+        }
+        break;
+      case 'fan':
+        wind(0, .816, 351, 583, .02);
+        for (let i = 0; i < 6; i++) wind(i * .119, .151, 1100, 675, .009);
+        break;
+      case 'toast':
+        tap(0, 523, .095);
+        tap(.062, 662, .076);
+        tap(.095, 782, .054);
+        bend(.144, .182, 183, 516, .153);
+        wind(.127, .221, 735, 2170, .039, p, .215);
+        break;
+      case 'drip':
+        if (force < .6) {
+          plip(0, 718, .105);
+          hit(.014, 'china', 836, .069, .331);
+        } else if (level === 7 && ++drops < 3) {
+          plip(0, drops === 1 ? 644 : 784, .109);
+          bend(.026, .067, 381, 188, .092);
+        } else plip(0, 1196 * vary(.05), .157);
+        break;
+      case 'water':
+        if (level === 8) {
+          plip(0, 299, .157);
+          plip(.131, 446, .129);
+          wind(0, .303, 563, 1160, .021);
+        } else {
+          plip(0, 608 * vary(.097));
+          bend(.043, .095, 317, 214, .059);
+        }
+        break;
+      case 'mirror':
+        tap(0, 871, .08);
+        hit(.009, 'china', 1175, .052, .33);
+        break;
+      case 'cloud':
+        cloth(0, .476, .019);
+        wind(.086, .358, 365, 186, .018);
+        hit(.404, 'oak', 247, .063, .121);
+        break;
+      case 'door':
+        tap(0, 789, .066);
+        tap(.111, 686, .091);
+        creak(.142, .34, 466, 239);
+        break;
+      case 'rope':
+        wind(0, .146, 815, 1604, .024);
+        bend(.038, .184, 187, 354, .111);
+        creak(.085, .162, 497, 548);
+        break;
+      case 'tickle':
+        if (level === 4) {
+          // Curl toes, kick, blanket lands on the bird.
+          cloth(0, .246, .023);
+          for (let i = 0; i < 3; i++) flick(.16 + i * .131, 346 + 78 * i);
+          vowel(.59, .31, 'ah', u => 336 + 170 * Math.sin(u * 3.04), .145);
+          bend(.836, .268, 315, 132, .161);
+          cloth(.802, .655, .052, -.13);
+          wind(1.09, .493, 840, 220, .038, -.47);
+          bird(1.536, .51, true);
+          note(1.794, 55, .094, .535, 'bass');
+        } else {
+          // A breath catches twice, then the paper wheel coasts to a stop.
+          wind(0, .243, 930, 2060, .022);
+          for (const [s, d, f] of [[.135, .245, 246], [.471, .465, 284]]) {
+            const start = f * vary(.041);
+            vowel(s, d, 'ah', (u, a) => start + 101 * u + 7 * Math.sin(24 * a), .164);
+            wind(s, d, 868, 1543, .029, p, .64);
+          }
+          wind(1.006, .195, 3320, 2570, .072, p, .19);
+          wind(1.047, .378, 1680, 890, .048, p, .22);
+          vowel(1.094, .472, 'oo', (_, a) => 191 + 272 * Math.exp(-8 * a) + 6 * Math.sin(42 * a),
+            .239, p, u => Math.sin(Math.PI * u ** .63) ** 1.41);
+          wind(1.128, .563, 704, 432, .038, -.21, .29);
+          flutter(1.319, -.44, 12);
+          [67, 71, 74, 79].forEach((key, i) => note(1.57 + .095 * i, key, .069, .49));
+        }
+        break;
+      case 'light':
+        // The chord opens from the same three pitches as the ratchet.
+        wind(0, .67, 474, 1640, .023);
+        glow(.025, level === 12 ? [55, 62, 71, 76] : [55, 59, 62, 67], .114, 1.48);
+        flick(.453, 470);
+        flick(.749, 594);
+        vowel(.828, .552, 'oo', u => 212 + 126 * Math.sin(u * 2.67), .139);
+        if (level === 2) {
+          cloth(1.182, .23, .017);
+          note(1.518, 83, .052, .55);
+          note(1.805, 79, .062, .54);
+        } else if (level === 10) {
+          for (let i = 0; i < 4; i++) tap(1.32 + .11 * i, 742 - 82 * i, .073, -.38);
+          snap(1.718, -.38);
+        } else if (level === 12) {
+          cloth(1.368, .473, .026);
+          note(1.662, 67, .079, .671, 'felt');
+        } else {
+          wind(1.17, .57, 1100, 427, .02);
+          note(1.437, 74, .068, .785, 'brass');
+        }
+        break;
+      case 'scent':
+        sniff(.037, .182);
+        sniff(.33, .244);
+        sing(accents, t + .584, .685, 'reed', u => 329.63 * 2 ** (u * .583), .073 * gain, -.21);
+        vowel(.698, .665, 'nose', u => 194 + 114 * Math.sin(u * 2.479), .132);
+        note(1.083, level === 12 ? 43 : 36, .12, 1.27, 'bass');
+        if (level === 8) {
+          note(1.322, 40, .094, .836, 'bass');
+          note(1.569, 43, .087, .729, 'bass');
+          snap(1.913, -.39);
+        } else {
+          cloth(1.212, .435, .021);
+          glow(1.37, level === 12 ? [55, 62, 71] : [60, 64, 67], .114, .741);
+        }
+        break;
+      case 'breeze':
+        wind(0, .68, 476, 1351, .035);
+        wind(.178, .574, 1040, 360, .024);
+        flick(.293, 593);
+        flick(.586, 772);
+        vowel(.729, .463, 'ah', u => 219 + 165 * Math.sin(Math.PI * u ** .74), .143);
+        if (level === 11) {
+          creak(1.14, .351, 313, 888, -.37);
+          bird(1.506, .37);
+        } else if (level === 6) {
+          hit(1.221, 'china', 781, .123, .842, -.37);
+          for (let i = 0; i < 6; i++) tap(1.227 + i * i * .013, 1084 * vary(.23), .059 - i * .006, -.37);
+          note(1.655, 72, .071, .706);
+        } else {
+          cloth(1.126, .298);
+          flick(1.483, 734);
+          flick(1.664, 897);
+          note(1.718, 67, .076, .625);
+        }
+        break;
+      case 'cold':
+        // The event stream can contain drip and cold on the very same frame.
+        if (now - (last.get('drip') ?? -1) > .052) plip(0, 1241, .151);
+        wind(.212, .275, 877, 2690, .051, p, .68);
+        vowel(.233, .308, 'ah', u => 248 + 204 * u ** .62, .173);
+        vowel(.613, .291, 'oo', u => 319 + 24 * Math.sin(34 * u) - 108 * u, .124);
+        if (level === 8) {
+          flick(.923, 938);
+          snap(1.862, -.39);
+        } else {
+          bend(1.055, .271, 439, 178, .089);
+          wind(1.074, .402, 375, 775, .021);
+        }
+        note(1.268, 76, .073, .493, 'felt');
+        note(1.542, 72, .084, .775, 'felt');
+        break;
+      case 'miss':
+        // A brief quizzical response. Never a buzzer.
+        if (level === 4) {
+          cloth(0, .264, .034, -.33);
+          bend(.054, .29, 221, 78, .104, -.33);
+        } else if (level === 6) {
+          wind(0, .168, 663, 246, .034, -.31, .18);
+          bend(0, .157, 253, 123, .109, -.31);
+        } else if (level === 7) hit(0, 'china', 776, .067, .453);
+        else if (level === 8) snap(.297, -.34);
+        else if (level === 9) creak(.082, .132, 818, 605, -.31);
+        else if (level === 3 || level === 11) cloth(0, .241, .019);
+        else if (level === 2 || level === 10) flutter(0, p, 2);
+        else wind(0, .275, 938, 427, .013);
+        vowel(.169, .224, 'koo', u => 598 - 93 * Math.sin(4.53 * u), .083, .46);
+        break;
+      case 'stamp':
+        wind(0, .194, 1103, 2246, .021);
+        wind(.097, .156, 1557, 567, .027);
+        hit(.148, 'oak', 234, .111);
+        note(.226, 71, .073);
+        note(.381, 67, .087);
+        break;
+      case 'cuckoo':
+        bird(0, p);
+        break;
+      case 'opening':
+        hush(.12, 2.657);
+        snap(.064, p);
+        bird(.467, .5);
+        snore(1.492, .38, hz(47), .401, .192);
+        snore(1.986, .38, hz(43), .611, .194);
+        break;
+      case 'ending':
+        hush(0, 2.42);
+        cloth(.034, .469, .024, -.28);
+        snore(.58, .34, hz(59), .377, .174);
+        snore(1.028, .34, hz(55), .572, .182);
+        wind(1.755, .323, 1460, 2407, .011, -.32);
+        // The accompaniment comes back on the full clock after a silent hold.
+        break;
+    }
+  }
+
+  function scene(nextLevel, nextMode) {
+    nextLevel = clamp(nextLevel | 0, 1, 12);
+    const previous = room(), change = level !== nextLevel;
+    if (!change && nextMode === mode) return;
+    level = nextLevel;
+    if (change || (nextMode === 'run' && mode !== 'run')) stop();
+    mode = nextMode;
+    if (!ac) return;
+    if (previous !== room()) startScore();
+    arrange();
+  }
+  function stop() {
+    teeth = drums = drops = breaths = answeringUntil = 0;
+    last.clear();
+    if (!ac) return;
+    for (const voice of playing) if (!voice.musicNote) release(voice, ac.currentTime);
+    ease(duck, 1, .073);
+  }
+  function mix(musicLevel, effectsLevel, silent) {
+    music = clamp(musicLevel);
+    effects = clamp(effectsLevel);
+    muted = !!silent;
+    if (!ac) return;
+    ease(musicBus, music);
+    ease(fxBus, effects);
+    ease(master, muted ? 0 : 1, .008);
+  }
+  function pause(value) {
+    paused = !!value;
+    if (!ac) return;
+    if (paused) {
+      clearInterval(timer);
+      timer = null;
+      ac.suspend().catch(() => {});
+    } else {
+      ac.resume().catch(() => {});
+      schedule();
+      if (timer == null) timer = setInterval(schedule, 55);
+    }
+  }
+  return { unlock, scene, cue, mix, pause, stop };
+}
+
+const $=id=>document.getElementById(id)
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+const use=(kind,x=0,y=0,a=0,s=1)=>`<use href="#toy-${kind}" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"/>`
+const path=(d,c,w,attrs='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>`
+const circle=(x,y,r,c,stroke='none',w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
+const line=(pts,c,w,attrs)=>path('M'+pts.map(p=>p.join(' ')).join('L'),c,w,attrs)
+const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'url(#pr-maple)',w)
+const shine=(x,y,r=1)=>`<path transform="translate(${x} ${y}) scale(${r})" fill="#fff2b0" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13"/>`
+const screw=(x,y)=>circle(x,y,10,'url(#pr-rivet)','#703231')+path(`M${x-5} ${y+3}l10 -6`,'#9b4626',3)
+const string=(d)=>path(d,'#33243a',7)+path(d,'#ffc471',4)
+const ring=(x,y,r=35,c='#fff1aa')=>circle(x,y,r,'#aadfff16',c,4)
+let renderer,scene,camera,gears=[],animateActors,prevClock=-1
+function fallbackClock(){
+  let last=performance.now()
+  return {getDelta(){const now=performance.now(),dt=(now-last)/1000;last=now;return dt}}
+}
+function buildStage(){
+  $('symbols').innerHTML=propDefs()+`<defs>
+    <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4,5,3,'#87d7cc', 'none')}${circle(4,3.8,3,'#051c2d')}</pattern>
+    ${[...Object.keys(parts),'orange','jug','lid','bun','drop','blades','toast','cloud','pulley','hook'].map(k=>`<g id="toy-${k}">${prop(k)}</g>`).join('')}
+  </defs>`
+  if(!window.THREE)return
+  const canvas=$('works'),context=canvas.getContext('webgl2',{alpha:true,antialias:true})
+  if(!context)return
+  renderer=new THREE.WebGLRenderer({canvas,context,alpha:true,antialias:true})
+  renderer.setSize(1440,728,false)
+  scene=new THREE.Scene()
+  camera=new THREE.OrthographicCamera(0,1440,728,0,.1,600)
+  camera.position.z=300
+  scene.add(new THREE.HemisphereLight(PALETTE.cyan,PALETTE.background,1.35))
+  const sun=new THREE.DirectionalLight(PALETTE.yellow,2.1)
+  sun.position.set(-100,300,220)
+  scene.add(sun)
+  const metal=new THREE.MeshStandardMaterial({color:new THREE.Color(PALETTE.muted).lerp(new THREE.Color('#092437'),.8),roughness:.7})
+  const box=new THREE.BoxGeometry(1,1,1)
+  const rim=new THREE.TorusGeometry(93,7,8,90)
+  const boss=new THREE.CylinderGeometry(21,24,16,24).rotateX(Math.PI/2)
+  for(const [x,y,size] of [[68,550,2],[307,740,1.02],[440,-59,1.75],[733,0,1.04],[848,816,2.65],[1477,480,2.12]]){
+    const g=new THREE.Group()
+    g.position.set(x,728-y,0);g.scale.setScalar(size)
+    for(let i=0;i<24;i++){
+      const m=new THREE.Mesh(box,metal)
+      m.rotation.z=i*Math.PI/12
+      m.position.set(Math.sin(-m.rotation.z)*103,Math.cos(m.rotation.z)*103,0)
+      m.scale.set(10,18,10);g.add(m)
+    }
+    for(let i=0;i<3;i++){
+      const m=new THREE.Mesh(box,metal);m.rotation.z=i*Math.PI/3
+      m.scale.set(185,8,8);g.add(m)
+    }
+    g.add(new THREE.Mesh(rim,metal),new THREE.Mesh(boss,metal))
+    scene.add(g);gears.push(g)
+  }
+}
+function roomArt(){
+  $('room').className='room'+b.room
+  let wall=''
+  if(b.room===1){
+    wall+=many(7,i=>`<rect x="${i*213-24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity=".11"/>`)
+    wall+=many(23,i=>path(`M${i*64} -4v34a32 32 0 0 0 64 0v-34`,i%2?'#ec7655':'#ffd893',32,'opacity=".45"'))
+    wall+=many(13,i=>circle(i*117+12,687,26,'#ed935624')+shine(i*117+12,687,.55))
+  }else if(b.room===2){
+    for(let i=0;i<3;i++)wall+=path(`M${70+i*465} 728V250a190 190 0 0 1 380 0v478`,'#d59bc2',28,'opacity=".1"')
+    wall+=many(60,i=>path(`M720 16v${i%5?14:35}`,'#ffecb4',i%5?3:9,`transform="rotate(${6*i} 720 451)" opacity=".27"`))
+  }
+  wall+=`<rect width="1440" height="728" fill="url(#pegs)" opacity="${state==='title'||state==='dial'?.13:.41}"/>`
+  wall+=many(49,i=>shine(35+random()*1370,30+random()*650,.12+random()**3*.62))
+  wall+=many(110,i=>circle(random()*1440,random()*728,random()*1.8,'#ffedab83'))
+  for(const x of [6,1434])wall+=rod(`M${x} -25V760`,22)
+  $('wall').innerHTML=wall
+  animateActors=createActors($('cast'),b.n)
+  $('cast').setAttribute('transform',['title','ending'].includes(state)?'translate(-100 -3)':'')
+}
+function spring(x,y){
+  const count=Math.max(2,Math.round((y-28)/25)),dy=(y-28)/count
+  const d=`M${x} -10V28`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
+  return path(d,'#552a33',12)+path(d,'#ffc166',6)
+}
+function cradle(p){
+  const {x}=p,y=p.y+42*p.down
+  const top=Math.max(52,y-100)
+  return spring(x,top)+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
+}
+function piece(p,t){
+  const {kind:k,x,y,down=0,flash=0}=p
+  const a=angles(p)[p.a]||0
+  switch(k){
+    case 'drum':return `<g transform="translate(${x} ${y}) scale(1 ${1-.22*flash})">${use(k)}${path('M0 33v-58m-15 14L0 -25l15 14','#fff7bf',7,`transform="rotate(${(p.kick||a)*27})"`)}</g>`
+    case 'basket':return use(k,x,y+42*down)
+    case 'seesaw':return `<path d="M${x} ${y-5}l-47 78h94Z" fill="url(#pr-teal)" stroke="#172943" stroke-width="5"/>`+use(k,x,y,(p.side||0)*14*down)
+    case 'fan':return use(k,x,y)+use('blades',x,y,t*233)+path(`M${x+68} ${y}h28l-12 -11m12 11l-12 11`,'#bcffce',6,`transform="rotate(${a} ${x} ${y})"`)
+    case 'wheel':return use(k,x,y,p.turn||0)+many(3,i=>circle(x-22+22*i,y+88,8,i<p.clicks?'#ffe481':'#1c3745','#e8a962'))
+    case 'toaster':return (p.toast?use('toast',...p.toast):use('toast',x,y-38))+rod(`M${x-118} ${y-12}h58`,14)+use(k,x,y)
+    case 'cord':return ''
+    default:return use(k,x,y,a,scaleOf(b,p))
+  }
+}
+function beam(pts,lit){
+  return lit?line(pts,'#ffe46635',64)+line(pts,'#ffed8a85',36)+line(pts,'#fff6b8',9):line(pts,'#ffec9aac',4,'stroke-dasharray="9 13"')
+}
+function scenery(s,t){
+  let g=''
+  for(const p of s.toys){
+    const {x,y}=p
+    if(ballKinds.includes(p.kind)){
+      const a=state==='edit'||state==='miss'?0:clamp(s.t*8)
+      g+=path(`M${x} 0V${y-38}`,'#102738',25)+rod(`M${x-40} ${y-40}h80`,28)
+      for(const sign of [-1,1])g+=path(`M${x+36*sign} ${y-29}l${28*sign*a} 46l${sign*(a*30-12)} 13`,'#ffca6a',10)
+    }
+    if(p.kind==='basket')g+=cradle(p)
+  }
+  if(b.n===1){
+    const r=state==='won'?clamp((age-1.06)/1.5):0
+    g+=rod('M172 707V580')+use('wheel',172,580,1050*(1-(1-r)**2),.9)
+  }
+  if(b.n===2){
+    const h=244*s.blind
+    g+=`<rect x="436" y="106" width="179" height="248" rx="26" fill="#ffe1a0" stroke="#692f31" stroke-width="13"/>`
+    g+=many(3,i=>circle(526,155+i*76,25,'#fff5b0','#ffb253',5)+shine(526,155+i*76,1.25))
+    g+=`<rect x="428" y="91" width="196" height="${272-h}" rx="14" fill="url(#pr-teal)" stroke="#133348" stroke-width="6"/>`
+    g+=many(3,i=>path(`M456 ${100+(i+1)*(247-h)/3}h139`,'#77c1b6',5))+rod(`M421 ${360-h}H633`,18)
+    if(s.blind>.96)g+=beam([[536,228],[1047,520]],true)
+  }
+  if(b.n===3)g+=string(`M863 ${552-s.cap*26}V228H1060V${398-s.cap*86}`)+use('pulley',863,228)+use('pulley',1060,228)
+  if(b.water){
+    const [x,y]=b.spout
+    const a=45+(b.n===7?30:s.tilt*30)
+    g+=use('jug',x-70,y-38,a)
+    if(b.n===8)g+=rod(`M436 ${482-s.tilt*28}V374`)
+    if(s.drops<3)g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
+    if(state!=='run'&&state!=='won')for(const [x,y] of [[320,288],[640,416]])g+=ring(x,y,16,'#95ecff')+circle(x,y,6,'#a4eaff')
+    if(s.hits)g+=many(3,i=>circle(918+i*26,636,9,i<s.hits?'#93ecff':'#163849','#b1eeff'))
+  }
+  if(b.food){
+    const [x,y]=b.bun||targets.bun
+    g+=rod(`M${x-86} ${y+49}h172`,16)+use('bun',x,y)
+    if(b.n!==12)g+=use('lid',x,y-22-149*s.lid,-9*s.lid)
+  }
+  if(b.n===6){
+    g+=string(`M690 230H460V${478-165*s.open}`)+use('pulley',460,230)+rod('M643 229h95',22)+screw(690,229)
+    g+=rod(`M460 ${458-165*s.open}v163`,26)+many(4,i=>path(`M449 ${478+i*40-165*s.open}h22`,'#ffdfa0',6))
+  }
+  if(b.n===11)g+=rod(`M1140 266L870 ${260+65*s.door}`,22)+screw(1140,266)
+  if(b.ray){
+    g+=circle(704,124,44,'#fff6c1','#ffbc63',10)+shine(704,124,2)
+    if(b.cloud)g+=rod('M621 319H962',9)
+    const m=s.toys.find(p=>p.kind==='mirror')
+    const a=rad(2*angles(m)[m.a]-90)
+    const rays=s.ray.length?s.ray:[[704,125],[704,512],[704+Math.cos(a)*355,512+Math.sin(a)*355]]
+    g+=beam(rays,(b.n===12||s.shutter>.9)&&state!=='edit'&&state!=='miss')
+    if(b.n!==12)g+=rod(`M${642-124*s.shutter} 178h124`,25)
+    if(b.cloud)g+=use('cloud',704+s.cloud*195,320)
+  }
+  for(const p of s.layout.filter(p=>p.kind==='cord').concat(b.auto?[{from:s.toys.find(p=>p.kind==='wheel')?.id,to:'shutter'}]:[])){
+    const source=s.toys.find(v=>v.id===p.from)
+    if(!source)continue
+    let [x,y]=outlet(source),[u,v]=hookPoint(b,p.to)
+    y+=source.down*(source.kind==='wheel'?0:source.kind==='seesaw'?-source.side*28||0:42)
+    v-=(s[p.to]||0)*({lid:149,blind:123,quilt:90,mask:75}[p.to]||0)
+    if(p.to==='shutter')u-=124*s.shutter
+    const h=96
+    g+=string(`M${x} ${y}V${h}H${u}V${v}`)+use('pulley',x,h)+use('pulley',u,h)+use('hook',x,y)+use('hook',u,v)
+  }
+  return g
+}
+function paint(id,html){
+  const node=$(id)
+  if(node.previousMarkup!==html){node.innerHTML=html;node.previousMarkup=html}
+}
+function breeze(x,y,a,len,t,preview=false){
+  return `<g transform="translate(${x} ${y}) rotate(${a})" opacity="${preview?.42:.76}">`+
+    many(3,i=>path(`M0 ${i*24-24}q${len*.19} -12 ${len*.4} 0t${len*.6} 0`,'#b4ffe8',4,
+      `stroke-dasharray="27 45" stroke-dashoffset="${-t*135+i*21}"`))+'</g>'
+}
+const isBoard=()=>['edit','miss','run','won'].includes(state)
+function draw(){
+  if(renderer&&(prevClock<0||!data.reduce&&clock-prevClock>.065)){
+    gears.forEach((g,i)=>g.rotation.z=(i%2?-1:1)*clock*.032/g.scale.x)
+    renderer.render(scene,camera);prevClock=clock
+  }
+  const t=data.reduce?0:clock, idle=(clock/1.76)%1
+  const editing=editable(),s=sim
+  const phase=state==='run'||state==='won'?s.breath:idle
+  const returning=state==='won'?clamp((age-.56)*1.9):0
+  if(b.n===11&&state==='won')s.door=1-returning
+  animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
+    cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
+  if(!isBoard()){
+    if(state==='ending'&&age>3&&!revealed){revealed=true;ui()}
+    return
+  }
+  paint('fixtures',scenery(s,t))
+  let toys='',fx='',above=''
+  for(const q of s.balls)if(!q.done)toys+=use(q.kind,q.x,q.y,q.spin*180/Math.PI)
+  for(const p of s.toys){
+    if(ballKinds.includes(p.kind)||p.kind==='feather')continue
+    let img=piece(p,state==='won'?s.t:state==='run'?s.t:t*.23)
+    if(p.kind==='basket'&&(b.plume&&p.fixed||s.toys.some(v=>v.parent===p.id))){
+      const swing=p.swing??46*Math.sin(phase*Math.PI*2)
+      const x=p.x-12,y=p.y+104+42*p.down
+      img+=string(`M${x} ${y-46}v46`)+use('feather',x,y,-swing)+screw(x,y)
+    }
+    if(p.kind==='fan'){
+      const f=s.air.find(f=>Math.hypot(f.x-p.x,f.y-p.y)<52)
+      fx+=breeze(p.x,p.y,p.angle,f?.len??(b.n===6?247:Math.min(880,970-p.x)),t,editing)
+    }
+    if(p.kind==='basket')above+=img
+    else toys+=img
+  }
+  if([1,2,4,9,12].includes(b.n)||s.toys.some(p=>p.kind==='wheel')){
+    const ex=phase>.5,frac=(phase*2)%1,len=[1,4].includes(b.n)?199:648
+    if(state!=='won'){
+      fx+=`<g opacity="${.38+Math.sin(frac*Math.PI)*.52}">`+
+      path(`M948 548q-56 17 -104 0t-${len-104} -4`,'#b6eee4',5,
+        `stroke-dasharray="18 29" stroke-dashoffset="${(ex?1:-1)*frac*200}"`)+'</g>'
+      if(ex)fx+=many(3,i=>{
+        const u=(frac+i/3)%1
+        return circle(945-len*u,544,6+u*46,'none',`rgba(174,245,219,${.45*(1-u)})`,4)
+      })
+    }
+  }
+  if(s.ribbon.length>1){
+    const pts=s.ribbon.map(([x,y],i)=>[x+Math.sin(i*.22-t*4)*6,y+Math.sin(i*.24-t*4)*8])
+    fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
+    fx+=many(Math.floor(pts.length/10),i=>shine(...pts[i*10],.58))
+  }
+  if(state==='miss'){
+    fx+=many(trace.length,i=>i%2?'':circle(...trace[i],4,'#ffe38b99'))
+    if(age>1.3){state='edit';ui()}
+  }
+  if(state==='won'){
+    if(!data.reduce&&age<2.1)fx+=many(21,i=>{
+      const a=i*2.39,r=(104+i*7)*clamp(age)
+      return shine(1090+r*Math.cos(a),477+.5*r*Math.sin(a)-70*age,Math.sin(age*1.49))
+    })
+    if(!revealed&&age>2.42){revealed=true;audio.cue('stamp');ui()}
+  }
+  paint('toys',toys+above)
+  paint('motion',fx)
+  paint('cursor',editing?markers():'')
+}
+function markers(){
+  let g=''
+  for(const p of layout){
+    if(!movable(p)||p.kind==='cord')continue
+    if(selected===p.id)g+=ring(p.x,p.y,51)
+    if(p.rotate||p.move||p.kind==='mirror'){
+      const x=p.x+49,y=p.y-51
+      g+=circle(x,y,21,'#96edba','#123849',4)+path(p.move?`M${x} ${y-12}v24m-11 -12h22`:`M${x+8} ${y+5}a10 10 0 1 1 0 -12l-6 3h10v-10`,'#173846',4)
+    }
+  }
+  if(held?.kind==='cord'||zone==='hooks'){
+    const ports=portsFor()
+    if(held?.from){
+      const [x,y]=outlet(layout.find(p=>p.id===held.from))
+      g+=line([[x,y],pointer],'#ffe485',4,'stroke-dasharray="9 12"')
+    }
+    ports.forEach(({x,y},i)=>g+=ring(x,y,i===focusIndex.hooks?45:33,'#89ffbc')+use('hook',x,y,0,1.5))
+  }
+  if(hint){
+    for(const [k,x,y,a=0] of hints[b.n-1]){
+      if(k==='cord'){
+        const src=layout.find(p=>p.kind===x)
+        if(src)g+=line([outlet(src),hookPoint(b,y)],'#ffda79',6,'stroke-dasharray="9 11"')
+      }else if(!layout.some(p=>p.kind===k&&p.x===x&&p.y===y&&p.a===a)){
+        g+=`<g opacity=".44">${piece(makePiece(k,x,y,k,{a}),0)}</g>`+ring(x,y)
+      }
+    }
+  }
+  if(held&&held.kind!=='cord'){
+    const pos=dropAt(...pointer)
+    const [x,y]=pos||pointer
+    g+=`<g opacity=".76">${piece({...held,x,y},0)}</g>`+ring(x,y,36,pos?'#bcffc9':'#ff7769')
+    if(!pos)g+=path(`M${x-11} ${y-11}l22 22m-22 0l22 -22`,'#ffb49a',6)
+  }else if(zone==='board')g+=ring(...pointer,24)+circle(...pointer,5,'#fff5b4')
+  return g
+}
+
+const symbols={
+  play:'M13 8L38 24 13 40Z',stop:'M10 10h28v28H10Z',pause:'M15 10v28M32 10v28',
+  sound:'M5 18h7L24 8v32L12 30H5ZM31 17q6 7 0 14M37 10q12 14 0 28',
+  mute:'M5 18h7L24 8v32L12 30H5ZM31 18l12 12m0 -12L31 30',
+  clock:'M24 5a19 19 0 1 1-.01 0M24 14v11l9 5',help:'M14 15a10 10 0 1 1 15 9q-5 2-5 7m0 8v1',
+  undo:'M17 10L6 21l11 10M8 21h14q18 0 18 17',redo:'M31 10l11 11-11 10m9-10H26Q8 21 8 38',
+  turn:'M39 17A16 16 0 1 0 39 31M27 17h12V5',
+  remove:'M9 13h30M19 6h10M14 15l2 25h16l2-25M24 20v12',cancel:'M11 11l26 26m0-26L11 37',
+  next:'M7 24h34L27 10m14 14L27 38',hint:'M19 33c0-7-8-7-8-16a13 13 0 1 1 26 0c0 9-8 9-8 16ZM21 41h6',
+  back:'M41 24H7l14-14M7 24l14 14'
+}
+function icon(name){
+  if(!symbols[name])return ''
+  const solid=['play','stop'].includes(name)
+  return `<svg aria-hidden="true" viewBox="0 0 48 48">${path(symbols[name],'currentColor',name==='pause'?9:5,solid?'style="fill:currentColor"':'')}</svg>`
+}
+const btn=(action,label='',symbol='',cls='',disabled=false,tip=label||action)=>
+  `<button data-action="${action}" class="${cls}" aria-label="${tip}" title="${tip}" ${disabled?'disabled':''}>${icon(symbol)}${label}</button>`
+function art(k){
+  const scale={rail:.3,ball:1.04,heavy:.93,light:1.2,drum:.44,basket:.49,feather:.67,cord:.79,seesaw:.39,mirror:.66}[k]||.47
+  const y={rail:-6,basket:-16,feather:-31,drum:-20}[k]||0
+  return `<svg viewBox="-57 -38 114 76">${use(k,0,y,0,scale)}${k==='fan'?use('blades',0,0,0,scale):''}</svg>`
+}
+const badge={tickle:'feather',light:'mirror',scent:'bun',breeze:'wheel',cold:'jug'}
+const nameFor={tickle:'Tickle',light:'Sunshine',scent:'Cinnamon',breeze:'Breeze',cold:'Cold drops'}
+const countWins=()=>Object.keys(data.wins).length
+const muteBtn=()=>btn('mute','',data.muted?'mute':'sound',data.muted?'gold':'',false,data.muted?'Sound on · M':'Mute · M')
+const common=()=>muteBtn()+btn('help','','help','',false,'How to play · ?')+btn('pause','','pause','',false,'Pause and settings')
+const row=content=>`<div class="row">${content}</div>`
+const lineUI=content=>`<div class="line">${content}</div>`
+function brand(){
+  // Rounded lettering cut as two layers of painted wood.
+  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M590 82l-6 69c-2 48 70 50 73 4l5-67M705 198l13-97c86 2 72 77-6 56M793 198l-11 20'
+  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M766 284l-23 111m-11 74v1'
+  const letters=(d,w,fill)=>`<g transform="translate(0 13)">${path(d,'#301d2c',w+24)}${path(d,'#b4502e',w+11)}</g>`+path(d,'#502933',w+21)+path(d,'#ffb74e',w+10)+path(d,fill,w)+path(d,'#ffffe443',w*.21,'transform="translate(-4 -6)"')
+  return `<svg class="brand" role="img" aria-label="Wake Up, Pip!" viewBox="0 0 890 600">
+    ${circle(448,324,267,'#153146','#70332d',26)}${circle(448,324,265,'none','url(#pr-brass)',16)}
+    ${many(60,i=>path(`M448 70v${i%5?12:28}`,'#ffa958',i%5?3:8,`transform="rotate(${6*i} 448 324)"`))}
+    ${letters(wake,28,'url(#pr-paper)') }
+    ${letters(pip,67,'url(#pr-lemon)')}
+    ${shine(94,321,2.4)}${shine(137,392,1.1)}${shine(830,364,1.3)}
+    <path d="M108 537Q429 445 784 537L752 571l9 27Q445 517 136 598l12-35Z" fill="url(#pr-red)" stroke="#652a2d" stroke-width="8"/>
+    <defs><path id="curve" d="M140 583Q446 499 756 583"/></defs>
+    <text fill="#fff1bd" font-size="32" font-weight="950" letter-spacing="5"><textPath href="#curve" startOffset="50%" text-anchor="middle">TWELVE MORNINGS</textPath></text>
+  </svg>`
+}
+function dial(){
+  const hours=boards.map(({n,title})=>{
+    const a=n*Math.PI/6,done=data.wins[n],keys=Object.keys(done||{})
+    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
+  }).join('')
+  return `<div class="dial"><div class="face"><h1>Mornings</h1><h2>${countWins()} of 12</h2>${row(countWins()===12?btn('ending','Finale','play','gold'):btn('continue','Play','play','accent'))}</div>${hours}</div>`
+}
+function ui(){
+  let hud='',tray=''
+  $('box').dataset.mode=state
+  if(state==='title'){
+    hud=brand()+`<div class="launch row">${btn('continue',data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
+    tray='<div class="tag">Build a machine to wake a sleepy mouse.</div>'+lineUI(common())
+  }else if(state==='dial'){
+    hud=dial()
+    tray=lineUI(btn('title','Back','back')+'<span class="tag">Pick an hour to play.</span>')+lineUI(common())
+  }else if(state==='ending'){
+    hud='<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
+    tray=row(btn('dial','Mornings','clock','accent')+btn('ending','Again','turn')+muteBtn())
+  }else{
+    hud=`<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker?'Tinker':b.title}${icon('clock')}</button>`
+    if(revealed&&state==='won'){
+      hud+=`<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
+      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
+    }else{
+      const inv=stock(b,layout,tinker,data.wins)
+      const pages=Math.ceil(inv.length/4)
+      const slots=inv.slice(page*4,page*4+4).map(({kind,count})=>
+        `<button class="slot ${held?.kind===kind?'active':''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count||!editable()?'disabled':''}>${art(kind)}${parts[kind][0]}${count>1?'<small>×'+count+'</small>':''}</button>`).join('')
+      const tools=btn('undo','','undo','',!undo.length||!editable(),'Undo · Z')+btn('redo','','redo','',!redo.length||!editable(),'Redo · Y')
+      const run=editable()?btn('run','Run','play','accent play'):btn('stop','Stop','stop','gold play')
+      tray=`<div class="line" id="inventory">${slots}${pages>1?btn('page','','next','',!editable(),'More pieces'):''}</div>`+lineUI(tools+run+btn('speed',speed===.5?'½×':speed+'×','','',false,'Speed · V'))+lineUI(btn('hint','','hint',hint?'gold':'',!editable(),'Show a clue')+common())
+      const p=held||layout.find(v=>v.id===selected)
+      if(p&&editable()){
+        const turn=angles(p).length>1?btn('turn','Turn','turn','gold'):''
+        const take=!p.fixed&&layout.some(v=>v.id===p.id)?btn('remove',p.kind==='cord'?'Unhook':'Return','remove'):''
+        hud+='<div class="movebar">'+turn+take+btn('cancel','Cancel','cancel')+'</div>'
+      }
+      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?b.hint:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
+      if(guide)hud+=`<div class="clue">${guide}</div>`
+    }
+  }
+  $('hud').innerHTML=hud
+  $('tray').innerHTML=tray
+  focusRing()
+}
+function panel(title,content){
+  $('overlay').innerHTML=`<div class="shade"><section class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h1>${title}</h1>${content}</section></div>`
+  $('overlay').querySelector('button')?.focus({preventScroll:true})
+}
+function showPanel(){
+  if(!dialog){$('overlay').innerHTML='';return}
+  if(dialog==='picture'){
+    const w=data.wins[chosen]
+    panel(boards[chosen-1].title,'<p>Play a saved machine</p>'+row(Object.keys(w).map(k=>btn('replay-'+k,nameFor[k],'play','accent')).join(''))+
+      row(btn('copy','Edit a copy')+btn('sandbox','Tinker')+btn('fresh','Fresh')+btn('close','Back')))
+  }else if(dialog==='help'){
+    panel('How to play',`<p>${isBoard()?b.hint:'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
+    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks.</p>
+    <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
+    ${row(btn('close','Got it','play','accent'))}`)
+  }else if(dialog==='restore'){
+    panel('Load this backup?',row(btn('confirm','Replace local progress','','gold')+btn('close','Cancel')))
+  }else{
+    panel('Take a break',`<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music*100)}"></label>
+    <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects*100)}"></label>
+    ${row(btn('mute',data.muted?'Sound off':'Sound on',data.muted?'mute':'sound')+btn('reduce',data.reduce?'Reduced motion':'Full motion')+btn('help','Help','help'))}
+    ${row(btn('backup','Save backup')+btn('load','Load backup')+(isBoard()?btn('reset','Start over'):'')+btn('dial','Clock','clock'))}
+    <p style="margin-top:24px">${canLeave?'Q goes back to Game Vibes.':'Home returns to the clock. Close the window to quit.'}</p>
+    ${row(btn('close','Resume','play','accent')+btn('leave',canLeave?'Leave':'Home','back'))}`)
+  }
+}
+
+const audio=createPipAudio()
+const canLeave=launchParam('host')!=='kids'&&history.length>1
+const hints=[
+ [['rail',320,416]],[['wheel',448,544]],[['heavy',192,160],['rail',320,352]],[['drum',640,416,1]],
+ [['cord','basket','lid'],['fan',448,512]],[['rail',320,320],['toaster',704,512]],
+ [['rail',320,288],['rail',640,416]],[['rail',640,416]],[['wheel',448,544],['mirror',704,512,1]],
+ [['fan',192,320]],[['seesaw',992,320],['cord','seesaw','quilt']],
+ [['wheel',320,544],['cord','wheel','mask'],['mirror',704,512,1]]
+]
+let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
+let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
+let tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
+const focusIndex={tray:0,hooks:0,toolbar:0}
+const editable=()=>state==='edit'||state==='miss'
+const movable=p=>!p.fixed||p.rotate||p.move
+const current=()=>layout.find(p=>p.id===selected)
+const idFor=k=>{let i=1;while(layout.some(p=>p.id===k+i))i++;return k+i}
+function notify(text){
+  $('message').textContent=text
+  clearTimeout(messageTimer)
+  messageTimer=setTimeout(()=>$('message').textContent='',2300)
+}
+function persist(){
+  if(!FIXED_SEED)saved.set('state',data)
+}
+function mix(){audio.mix(data.music,data.effects,data.muted)}
+function modal(next){
+  dialog=next
+  audio.pause(!!dialog||document.hidden)
+  showPanel()
+  if(!dialog)ui()
+}
+function cancel(){
+  held=null;selected='';drag=null;zone=''
+}
+function mode(next){
+  state=next;age=0;revealed=false
+  audio.scene(b.n,state)
+  ui()
+}
+function home(next='dial'){
+  cancel();modal('');audio.stop()
+  b=boards[0];sim=null
+  mode(next);roomArt()
+  for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
+  if(next==='ending'||next==='title')audio.cue(next==='title'?'opening':next)
+}
+function enter(n,how='work',answer){
+  if(dialog)modal('')
+  cancel();audio.stop()
+  b=boards[n-1]
+  tinker=how==='sandbox'
+  replaying=how==='replay'
+  const first=Object.values(data.wins[n]||{})[0]
+  const source=tinker?(data.inventions[n]||first):how==='fresh'?null:answer||data.work[n]
+  layout=structuredClone(source||fresh(b))
+  sim=machine(b,layout)
+  hint=false;trace=[];undo=[];redo=[];page=0;pointer=[320,416]
+  focusIndex.tray=focusIndex.toolbar=focusIndex.hooks=0
+  data.last=n
+  if(!replaying)saveWork()
+  mode('edit');roomArt()
+  if(replaying)runMachine()
+}
+function saveWork(){
+  data[tinker?'inventions':'work'][b.n]=structuredClone(layout)
+  persist()
+}
+function commit(next,cue='place',focus=''){
+  undo.push(layout)
+  if(undo.length>80)undo.shift()
+  redo=[]
+  restoreEdit(next,cue,focus)
+}
+function restoreEdit(next,cue,focus){
+  cancel();selected=focus;layout=next;trace=[]
+  sim=machine(b,layout);replaying=false
+  mode('edit');audio.cue(cue);saveWork()
+}
+function historyMove(from,to){
+  if(!from.length)return
+  to.push(layout);restoreEdit(from.pop(),'undo','')
+}
+function pick(k){
+  if(!stock(b,layout,tinker,data.wins).some(p=>p.kind===k&&p.count))return
+  cancel()
+  held=makePiece(k,...pointer,idFor(k))
+  zone=k==='cord'?'hooks':'board'
+  focusIndex.hooks=0
+  if(k==='cord'&&!portsFor().length){cancel();notify('Add a basket, lever or wheel with a free hook first.')}
+  audio.cue('pick');ui()
+}
+function portsFor(){
+  if(held?.kind==='cord'){
+    if(!held.from)return layout.filter(p=>sources.includes(p.kind)&&!layout.some(v=>v.from===p.id)).map(p=>{
+      const [x,y]=outlet(p);return {x,y,id:p.id}
+    })
+    return hooks(b).filter(id=>!layout.some(p=>p.to===id)).map(id=>{
+      const [x,y]=hookPoint(b,id);return {x,y,id}
+    })
+  }
+  return layout.filter(p=>p.kind==='cord'&&!p.fixed).map(p=>{
+    const [x,y]=hookPoint(b,p.to);return {x,y,id:p.id}
+  })
+}
+function hit(x,y){
+  let best,dist=Infinity
+  for(const p of layout.filter(movable)){
+    let [u,v]=p.kind==='cord'?hookPoint(b,p.to):[p.x,p.y]
+    let d=Math.hypot(u-x,v-y)
+    if(p.kind==='rail'||p.kind==='seesaw'){
+      const a=rad(angles(p)[p.a]),length=p.kind==='rail'?180*scaleOf(b,p):120
+      const t=clamp((x-u)*Math.cos(a)+(y-v)*Math.sin(a),-length,length)
+      d=Math.hypot(u+t*Math.cos(a)-x,v+t*Math.sin(a)-y)
+    }
+    if(p.kind==='cord')d=Math.min(d,Math.hypot(x-u,y-clamp(y,96,v)))
+    if(p.kind==='drum'||p.kind==='basket')d=Math.hypot(Math.max(0,Math.abs(u-x)-70),v+27-y)
+    if(p.move||p.rotate)d=Math.min(d,Math.hypot(u+49-x,v-51-y))
+    if(d<dist&&d<(['fan','mirror','wheel'].includes(p.kind)?78:53)){dist=d;best=p}
+  }
+  return best
+}
+function dropAt(x,y){return placement(b,layout.filter(p=>p.id!==held.id),held.kind,x,y)}
+function boardAction(x,y){
+  if(!editable()||dialog)return
+  pointer=[x,y]
+  if(held?.kind==='cord'){
+    const port=portsFor().find(p=>Math.hypot(p.x-x,p.y-y)<65)
+    if(!port){notify('Tap a glowing hook.');return}
+    if(!held.from){
+      held.from=port.id;focusIndex.hooks=0
+      if(!portsFor().length){notify('The hooks are full. Unhook a cord first.');cancel()}
+      audio.cue('pick');ui()
+    }else{
+      const p=makePiece('cord',0,0,held.id,{from:held.from,to:port.id})
+      commit([...layout,p],'rope',p.id)
+    }
+    return
+  }
+  if(held){
+    const pos=dropAt(x,y)
+    if(!pos){notify('Try another peg.');return}
+    const p={...held,x:pos[0],y:pos[1]}
+    if(pos[2])p.parent=pos[2]
+    const next=layout.some(v=>v.id===p.id)?layout.map(v=>v.id===p.id?p:v.parent===p.id?{...v,x:p.x,y:p.y+75}:v):[...layout,p]
+    pointer=[p.x,p.y]
+    commit(next,'place',p.id)
+    return
+  }
+  const p=hit(x,y)
+  cancel()
+  if(p){
+    selected=p.id
+    if(p.rotate){turn();return}
+    if(p.kind!=='cord')held={...p}
+    audio.cue('pick')
+  }
+  ui()
+}
+function turn(){
+  const p=held||current()||hit(...pointer)
+  if(!p||angles(p).length<2)return
+  const next={...p,a:(p.a+1)%angles(p).length}
+  if(held&&!layout.some(v=>v.id===p.id)){held=next;audio.cue('turn');ui()}
+  else commit(layout.map(v=>v.id===p.id?next:v),p.kind==='mirror'?'mirror':'turn',p.id)
+}
+function removePart(){
+  const p=held||current()||hit(...pointer)
+  if(!p||p.fixed)return
+  if(!current()){cancel();ui();return}
+  commit(layout.filter(v=>v.id!==p.id&&v.from!==p.id&&v.parent!==p.id),'undo')
+}
+function runMachine(){
+  cancel();hint=false;trace=[]
+  sim=machine(b,layout,data.phase)
+  sim.tinker=tinker
+  mode('run');audio.cue('run')
+  if(layout.some(p=>p.kind==='fan'))audio.cue('fan')
+  if(b.n===11)audio.cue('door')
+}
+function stopMachine(){
+  audio.stop()
+  sim=machine(b,layout)
+  mode('edit')
+}
+function update(){
+  const start=sim.events.length
+  step(sim)
+  for(let i=start;i<sim.events.length;i++){
+    const e=sim.events[i]
+    audio.cue(e.name,e.x/720-1,e.strength)
+  }
+  if(sim.tinker&&sim.events.length>80)sim.events.length=0
+  if(!sim.outcome)return
+  if(sim.outcome==='miss'){
+    trace=sim.trace
+    sim=machine(b,layout)
+    mode('miss')
+  }else{
+    if(!tinker&&!replaying){
+      const w=data.wins[b.n]??={}
+      w[sim.outcome]??=structuredClone(layout)
+      saveWork()
+      if(countWins()===12&&!data.ended)finaleDue=true
+    }
+    mode('won')
+  }
+}
+function action(cmd){
+  audio.unlock()
+  const [key,arg]=cmd.split('-')
+  switch(key){
+    case 'mute':data.muted=!data.muted;mix();persist();ui();showPanel();return
+    case 'reduce':data.reduce=!data.reduce;persist();showPanel();return
+    case 'close':modal('');return
+    case 'pause':modal(dialog?'':'pause');return
+    case 'help':modal(dialog==='help'?'':'help');return
+    case 'leave':if(canLeave)history.back();else home();return
+    case 'title':case 'dial':case 'ending':home(key);return
+    case 'level':
+      chosen=Number(arg)
+      if(data.wins[chosen])modal('picture')
+      else enter(chosen)
+      return
+    case 'continue':enter(data.last);return
+    case 'copy':enter(chosen,'work',Object.values(data.wins[chosen])[0]);return
+    case 'sandbox':case 'fresh':enter(chosen,key);return
+    case 'replay':enter(chosen,'replay',data.wins[chosen][arg]);return
+    case 'edit':enter(b.n,tinker?'sandbox':'work',layout);return
+    case 'tinker':enter(b.n,'sandbox');return
+    case 'again':runMachine();return
+    case 'reset':modal('');commit(fresh(b));return
+    case 'next':
+      if(finaleDue){finaleDue=false;data.ended=true;persist();home('ending')}
+      else if(b.n===12||tinker)home()
+      else enter(b.n+1)
+      return
+    case 'speed':speed=speed===1?2:speed===2?.5:1;audio.cue('turn');ui();return
+    case 'run':runMachine();return
+    case 'stop':stopMachine();return
+    case 'backup':{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+      const a=document.createElement('a');a.href=url;a.download='pip-mornings.json';a.click()
+      setTimeout(()=>URL.revokeObjectURL(url),2000)
+      return
+    }
+    case 'load':$('file').click();return
+    case 'confirm':data=backup;persist();mix();home();return
+  }
+  if(!editable())return
+  switch(key){
+    case 'page':page=(page+1)%Math.ceil(stock(b,layout,tinker,data.wins).length/4);break
+    case 'hint':hint=!hint;audio.cue('click');break
+    case 'cancel':cancel();break
+    case 'pick':pick(arg);return
+    case 'turn':turn();return
+    case 'remove':removePart();return
+    case 'undo':historyMove(undo,redo);return
+    case 'redo':historyMove(redo,undo);return
+  }
+  ui()
+}
+function buttons(area){
+  const sel=dialog?'#overlay button, #overlay input':area==='tray'?'#inventory button':'#tray button:not(#inventory button),#hud button'
+  return [...document.querySelectorAll(sel)].filter(el=>!el.disabled)
+}
+function focusRing(){
+  document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'))
+  if(['tray','toolbar'].includes(zone)){
+    const els=buttons(zone)
+    focusIndex[zone]=clamp(focusIndex[zone],0,Math.max(0,els.length-1))
+    els[focusIndex[zone]]?.classList.add('focus')
+  }
+}
+function nextZone(dir){
+  const zones=editable()?['tray','board','hooks','toolbar'].filter(z=>z==='board'||(z==='hooks'?portsFor().length:buttons(z).length)):['toolbar']
+  zone=zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]
+  focusRing()
+}
+function keypress(e){
+  if(e.ctrlKey||e.altKey||e.metaKey)return
+  const k=e.code,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}[k]
+  if(!dir&&!['Tab','Escape','KeyP','KeyQ','KeyM','KeyV','KeyF','KeyZ','KeyY','Slash','Space','Enter','Delete','Backspace','Home'].includes(k))return
+  if(dialog&&e.target.type==='range'&&dir)return
+  e.preventDefault()
+  if(e.repeat&&!dir)return
+  audio.unlock()
+  if(k==='KeyM')return action('mute')
+  if(k==='Slash')return action('help')
+  if(dialog){
+    if(k==='Escape'||k==='KeyP')return action('close')
+    if(k==='KeyQ'&&dialog==='pause')return action('leave')
+    if(k==='Home'&&dialog==='pause')return home()
+    const els=buttons()
+    if(k==='Enter'||k==='Space'){document.activeElement?.click();return}
+    if(dir||k==='Tab'){
+      const d=dir?dir[0]+dir[1]:e.shiftKey?-1:1
+      els[(els.indexOf(document.activeElement)+d+els.length)%els.length]?.focus()
+    }
+    return
+  }
+  if(k==='Escape'){
+    if(held||selected)return action('cancel')
+    if(['won','title','ending'].includes(state))return action('leave')
+    if(state==='dial')return home('title')
+    return action('pause')
+  }
+  if(k==='KeyP')return action('pause')
+  if(k==='Tab')return nextZone(e.shiftKey?-1:1)
+  if(dir){
+    if(!zone)zone=editable()?'board':'toolbar'
+    if(zone==='board'){
+      pointer=[clamp(snap(pointer[0])+dir[0]*32,32,1376),clamp(snap(pointer[1])+dir[1]*32,96,672)]
+    }else{
+      const n=zone==='hooks'?portsFor().length:buttons(zone).length
+      focusIndex[zone]=(focusIndex[zone]+dir[0]+dir[1]+n)%n
+      focusRing()
+    }
+    return
+  }
+  if(k==='Enter'){
+    if(zone==='board'){boardAction(...pointer);if(!zone)zone='board';return}
+    if(zone==='hooks'){
+      const p=portsFor()[focusIndex.hooks]||portsFor()[0];if(p)boardAction(p.x,p.y)
+      return
+    }
+    if(zone)return buttons(zone)[focusIndex[zone]]?.click()
+    if(editable())return buttons('tray')[0]?.click()||undefined
+  }
+  if(k==='Space'||k==='Enter'){
+    if(state==='title'||state==='dial')return action('continue')
+    if(state==='ending')return home()
+    if(state==='won'&&revealed)return action('next')
+    return action(editable()?'run':'stop')
+  }
+  if(!isBoard())return
+  const cmd={KeyV:'speed',KeyF:'turn',KeyZ:'undo',KeyY:'redo',Delete:'remove',Backspace:'remove'}[k]
+  if(cmd)action(cmd)
+}
+function stagePoint(e){
+  const r=$('stage').getBoundingClientRect()
+  return [(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*728/r.height]
+}
+function build(){
+  const resize=()=>document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1440,innerHeight/860))
+  resize();addEventListener('resize',resize)
+  data.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(!FIXED_SEED){
+    const raw=saved.get('state',null)
+    if(raw)try{data=restore(raw)}catch{notify('That save could not be opened.')}
+  }
+  mix();buildStage();roomArt();ui()
+  addEventListener('keydown',keypress)
+  addEventListener('click',e=>{
+    const button=e.target.closest('button')
+    if(button&&!button.disabled)action(button.dataset.action)
+  })
+  addEventListener('pointerdown',e=>{
+    audio.unlock()
+    if(dialog||!editable()||e.button!==0)return
+    zone='';focusRing()
+    const [x,y]=stagePoint(e)
+    const cmd=e.target.closest('button')?.dataset.action
+    if(cmd?.startsWith('pick-')&&cmd!=='pick-cord')drag={x,y,cmd}
+    else if(e.target.closest('#stage'))drag={x,y,board:true}
+  })
+  addEventListener('pointermove',e=>{
+    if(!editable()||dialog)return
+    const [x,y]=stagePoint(e)
+    if(drag&&!drag.moved&&Math.hypot(x-drag.x,y-drag.y)>13){
+      const start=drag
+      if(start.cmd)action(start.cmd)
+      else if(!held)boardAction(start.x,start.y)
+      drag={...start,moved:true}
+    }
+    if(held&&y<728&&y>0){pointer=[x,y];zone=held.kind==='cord'?'hooks':'board'}
+  })
+  addEventListener('pointerup',e=>{
+    if(!drag)return
+    const start=drag;drag=null
+    const [x,y]=stagePoint(e)
+    if(start.moved&&!held)return
+    if((start.board||start.moved)&&y>=0&&y<728)boardAction(x,y)
+  })
+  addEventListener('pointercancel',()=>{drag=null})
+  addEventListener('input',e=>{
+    if(['music','effects'].includes(e.target.id)){
+      data[e.target.id]=e.target.valueAsNumber/100;mix();persist()
+    }
+  })
+  $('file').onchange=async e=>{
+    const file=e.target.files[0];e.target.value=''
+    if(!file)return
+    try{
+      if(file.size>256*1024)throw Error()
+      backup=restore(JSON.parse(await file.text()))
+      modal('restore')
+    }catch{notify('That is not a Pip backup.')}
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&state==='run'&&!dialog)modal('pause')
+    else audio.pause(document.hidden||!!dialog)
+  })
+}
+
+const STEP = 1 / 120, _clock = window.THREE ? new THREE.Clock() : fallbackClock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+
+  if(!dialog && !document.hidden){
+    age+=dt
+    clock+=dt
+    _accumulator += state==='run'?dt*speed:0
+    while(_accumulator>=STEP&&state==='run'){
+      _accumulator-=STEP
+      update(STEP)
+    }
+    if(state!=='run')_accumulator=0
+    draw(dt)
+  }
+  if(!renderer)requestAnimationFrame(frame)
+}
+build()
+if(renderer)renderer.setAnimationLoop(frame)
+else requestAnimationFrame(frame)
+}
+const engine=document.createElement('script')
+const local = location.protocol==='file:' && !location.pathname.includes('/Games/vibes/')
+engine.src=local || new URLSearchParams(location.hash.slice(1)).get('host')==='kids' ? './vendor/three.min.js' : '../three.min.js'
+engine.onload=engine.onerror=()=>startPip()
+document.head.append(engine)
+</script>
+</body>
+</html>
