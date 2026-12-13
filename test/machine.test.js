@@ -88,3 +88,36 @@ test('backups cannot alter a fixed hook, inject a target, or overspend a tray', 
   assert.throws(() => restore(data))
   assert.throws(() => restore({ rules: 1, phase: 0 }))
 })
+test('a feather moved between nearby baskets survives a backup and reload', () => {
+  const b = boards[4],
+    data = blank()
+  data.wins[1] = { tickle: arrange(solutions[0]) }
+  data.wins[5] = { scent: arrange(solutions[4]) }
+  const basket = makePiece('basket', 288, 448, 'basket1')
+  const feather = makePiece('feather', 288, 523, 'feather1', { parent: basket.id })
+  assert.deepEqual(placement(b, [...fresh(b), basket], 'feather', 288, 523), [288, 523, basket.id])
+  for (const toys of [
+    [basket, feather],
+    [feather, basket],
+  ]) {
+    data.inventions[5] = [...fresh(b), ...toys]
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(data))), data)
+  }
+  feather.parent = 'basket'
+  assert.throws(() => restore(data))
+})
+test('special mounts cannot swallow another toy when moving a part', () => {
+  assert.equal(placement(boards[10], [makePiece('wheel', 768, 320)], 'seesaw', 768, 320), null)
+  assert.equal(placement(boards[4], [makePiece('wheel', 896, 320)], 'basket', 918, 339), null)
+})
+test('keep preexisting crowded mounts readable in either order', () => {
+  const b = boards[8]
+  const wheel = makePiece('wheel', 896, 320)
+  const basket = makePiece('basket', 918, 339)
+  for (const order of [
+    [wheel, basket],
+    [basket, wheel],
+  ]) {
+    assert.ok(validLayout(b, [...fresh(b), ...order], true, { 1: {}, 9: {} }))
+  }
+})

@@ -16,7 +16,16 @@ export const blank = () => ({
 export function validLayout(b, l, tinker, wins) {
   if (!Array.isArray(l) || l.length < b.set.length || l.length > b.set.length + 12) return false
   const built = fresh(b)
-  for (const [i, p] of l.entries()) {
+  // Reattaching an existing feather can put its new basket later in the save.
+  // Validate attachments last, without changing simulation or drawing order.
+  const fixtures = l.slice(0, b.set.length)
+  const loose = l.slice(b.set.length)
+  const ordered = [
+    ...fixtures,
+    ...loose.filter((p) => p?.kind !== 'feather'),
+    ...loose.filter((p) => p?.kind === 'feather'),
+  ]
+  for (const [i, p] of ordered.entries()) {
     if (
       !p ||
       typeof p.kind !== 'string' ||
@@ -75,6 +84,7 @@ export function validLayout(b, l, tinker, wins) {
       p.kind,
       p.x,
       p.y,
+      tinker,
     )
     if (!pos || pos[0] !== p.x || pos[1] !== p.y || pos[2] !== p.parent) return false
   }

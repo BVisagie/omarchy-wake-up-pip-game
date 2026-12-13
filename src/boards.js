@@ -192,9 +192,26 @@ export function scaleOf(b, p) {
 }
 export const snap = (v) => Math.round(v / 32) * 32
 export const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(v, hi))
-export function placement(b, layout, k, x, y) {
+// The first playtest allowed these two mounts on already occupied pegs.
+// Retain those inventions on import, while preventing new overlaps in the editor.
+function specialMount(b, kind, x, y) {
+  return (
+    (kind === 'basket' && x === 918 && y === 339) ||
+    (kind === 'seesaw' && b.n === 11 && y === 320 && x >= 704 && x <= 1024)
+  )
+}
+export function placement(b, layout, k, x, y, restoreTinker = false) {
   if (k === 'feather') {
-    const basket = layout.find((p) => p.kind === 'basket' && Math.hypot(p.x - x, p.y + 75 - y) < 115)
+    let basket,
+      best = 115
+    for (const p of layout) {
+      if (p.kind !== 'basket') continue
+      const d = Math.hypot(p.x - x, p.y + 75 - y)
+      if (d < best) {
+        best = d
+        basket = p
+      }
+    }
     return basket ? [basket.x, basket.y + 75, basket.id] : null
   }
   x = snap(x)
@@ -216,11 +233,22 @@ export function placement(b, layout, k, x, y) {
   if (k === 'toaster') y = 512
   if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
     if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
-    return [918, 339]
+    x = 918
+    y = 339
   }
   const w =
     { rail: 190, drum: 112, seesaw: 146, wheel: 76, fan: 70, mirror: 80, basket: 112, toaster: 82 }[k] || 40
-  if (b.n === 11 && k === 'seesaw' && y === 320 && x <= 1024 && x >= 704) return [x, y]
+  const mount = specialMount(b, k, x, y)
+  if (
+    layout.some(
+      (p) =>
+        !['cord', 'feather'].includes(p.kind) &&
+        Math.hypot(p.x - x, p.y - y) < 65 &&
+        !(restoreTinker && (mount || (!p.fixed && specialMount(b, p.kind, p.x, p.y)))),
+    )
+  )
+    return null
+  if (mount) return [x, y]
   if (
     x < w + 16 ||
     y < 96 ||
@@ -229,8 +257,6 @@ export function placement(b, layout, k, x, y) {
     (x + w > 956 && y > 344) ||
     (x + w > 1070 && y < 350)
   )
-    return null
-  if (layout.some((p) => !['cord', 'feather'].includes(p.kind) && Math.hypot(p.x - x, p.y - y) < 65))
     return null
   return [x, y]
 }
