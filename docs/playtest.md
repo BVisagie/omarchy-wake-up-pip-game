@@ -1,0 +1,46 @@
+# Twelve Mornings playtest
+
+The draft stays open for hands-on review. The game is in English. The launcher includes 50 translation catalogs.
+
+| Commit | What to try |
+|---|---|
+| `91d7a10` | First playable campaign. Place the rail, wake Pip, try the wheel, then jump between rooms. |
+| `6fb1cfa` | Revised timing, spacing, opening duet and keyboard cord navigation. |
+| `8380dae` | Playtest build. Try the second clues, a loose mirror in the tower and an unexpected kitchen tickle. |
+
+Open the root game page at the selected revision. The test scripts use the same editor and controls as players. Rebuilding the page is optional at these checkpoints.
+
+## Measured checks
+
+- The simulation runs 120 steps per second of machine time. Twenty Node tests cover the 14 example routes, 100 repeated event sequences per route, early placement tolerance, varied breath phases, misses, Tinker and invalid saves.
+- Offline Chromium ran the campaign by clicking, plus both choices on 8 and 12 by keyboard. Separate checks cover invalid drops, moving a corded lever, deleting and undoing, restoring a backup, restarting the browser and replacing the page at the same path. Undo history is session-only.
+- The full-volume audio render covered all 14 routes at normal, double and half speed. The largest absolute sample was 0.641 or less on a scale where 1 is full scale. Each room passed its loop-boundary test. The tests also check mute, zero mix and stopping a queued sneeze.
+- Omarchy 4.6.1 accepted the plugin and Game Vibes installers in an isolated test home. Studio loaded Three.js r180 and returned to the launcher from pause. The Kids page loaded offline from the installed path. The QML button was checked offscreen with its launch command intercepted. A live click on an enabled desktop bar remains to be checked.
+- A headless Chromium sample on this computer at `6fb1cfa` reached the title in about 140–150 ms. Over 120 frames during the opening machine, median and 95th-percentile animation frame intervals were both approximately 16.7 ms. The browser reported approximately 10 MB of JS heap. This excludes GPU and native audio memory. Timing on a low-power device needs a separate run.
+
+## Human review sheet
+
+Mark each column after watching and listening on real equipment. Record the build, device, what stood out and whether the moment still works after several retries. Use the picture on the clock to replay a saved machine. The tests can verify when a sound starts and how high it peaks. A listener still needs to judge its character and balance.
+
+| Scene | Watch and listen for | Art | Acting | Mix | Together |
+|---|---|---|---|---|---|
+| Opening and dial | The little drawing, cuckoo call and answering snore | Pending | Pending | Pending | Pending |
+| 1 · Achoo! | The shrinking gap and pause before the sneeze | Pending | Pending | Pending | Pending |
+| 2 · Three Snores | Three visible clicks and a paw shading an eye | Pending | Pending | Pending | Pending |
+| 3 · A Little Leverage | Difference between a light and heavy landing | Pending | Pending | Pending | Pending |
+| 4 · Double Trouble | Two distinguishable impacts and a blanket kick | Pending | Pending | Pending | Pending |
+| 5 · Breakfast in Bed | Lid lift, ribbon of cinnamon and sniff | Pending | Pending | Pending | Pending |
+| 6 · Pop Goes the Toast | Paddle contact followed by a sudden draught | Pending | Pending | Pending | Pending |
+| 7 · The Great Tea Party | Two small tastes before a cold surprise | Pending | Pending | Pending | Pending |
+| 8 · Cold water | Lever, jug and late napkin | Pending | Pending | Pending | Pending |
+| 8 · Cinnamon | Orange catch and hungry reach | Pending | Pending | Pending | Pending |
+| 9 · Rise and Shine | Faint preview, bright ray and squint | Pending | Pending | Pending | Pending |
+| 10 · A Patch of Blue | The breeze reaches two things at once | Pending | Pending | Pending | Pending |
+| 11 · All Aboard! | The cuckoo’s weight and the returning door | Pending | Pending | Pending | Pending |
+| 12 · Sunshine | The mask lifts and the quilt stays up | Pending | Pending | Pending | Pending |
+| 12 · Cinnamon | The quilt moves while the mask stays on | Pending | Pending | Pending | Pending |
+| Tinker and retries | Clear feedback even during repeated edits | Pending | Pending | Pending | Pending |
+| Finale | The bird finally sleeps | Pending | Pending | Pending | Pending |
+| Full game | Pacing and listening fatigue across all rooms | Pending | Pending | Pending | Pending |
+
+Before merge, resolve feedback and choose the final owner-qualified plugin ID and licence. Before publication, test Omarchy 4.6.0 directly, a low-power integrated GPU, and supervised family sessions with guardian permission. Check whether a child can point to the missing height on 1, predict where a snore will go on 2 and follow the cinnamon on 5 without an adult explaining the mechanism.

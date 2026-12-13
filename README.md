@@ -1,3 +1,70 @@
 # Wake Up, Pip!
 
-An offline clockwork construction game for Omarchy 4.6+.
+Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a tray of wooden toys lead through twelve puzzles in the workshop, kitchen and clock tower. A tickle, sunshine, cinnamon, cool water or a breeze can do the trick.
+
+**Playtest build for Omarchy 4.6+.** Tested on 4.6.1. Open `index.html` in Chromium with the adjacent `vendor` folder. The game runs offline. No build, account or local server is required.
+
+## Try it
+
+1. Choose **Play**. Run the first machine once with the rail still in the tray.
+2. Select the rail, then click a peg between the ball and the drum. Press **Run** and watch the feather. The lightbulb offers a placement clue.
+3. Pick **Next** or open the clock to jump to any morning. On 8 and 12, press the lightbulb again to see another approach.
+4. Choose a completed hour to replay its saved picture, edit a copy or open **Tinker**. Tinker has its own working copy and draws from toys seen in solved mornings.
+
+| Action | Controls |
+|---|---|
+| Pick and place | Click twice or drag. Use Tab to switch areas, arrows or WASD to move, Enter to select. |
+| Aim or remove | Use Turn or F. Click a mounted mirror or fan to turn it. Delete or Backspace returns a loose piece. |
+| Pull a hook | Select Cord, then choose the glowing source and destination. Use the same controls for each end. |
+| Change an edit | Esc cancels a held piece. Z undoes and Y redoes. |
+| Test a machine | Space runs or stops. V cycles normal, double and half speed. |
+| Pause and help | Esc or P pauses. Q from pause returns to Game Vibes. Use Home in the standalone pause menu. Press ? for help or M to mute. |
+
+The pause menu has separate music and effects controls, reduced motion and JSON backup and restore. Progress belongs to the current browser profile and launch location. Make a backup before moving between hosts, changing profiles or uninstalling. A seeded launch such as `index.html#seed=1` leaves real saves untouched.
+
+## Omarchy launchers
+
+The playtest lives on `feat/twelve-mornings` in [one draft PR](https://github.com/BVisagie/omarchy-wake-up-pip-game/pull/1). Use a checkout of this branch while the default branch is still empty. Keep the checkout named `omarchy-wake-up-pip-game` for the Game Vibes installer.
+
+```sh
+git clone --branch feat/twelve-mornings https://github.com/BVisagie/omarchy-wake-up-pip-game.git
+cd omarchy-wake-up-pip-game
+omarchy games vibes install "$PWD"
+```
+
+For the standalone Kids launcher, inspect the QML widget and install from the same checkout.
+
+```sh
+omarchy plugin validate "$PWD"
+omarchy plugin add "$PWD"
+omarchy plugin enable local.wake-up-pip
+```
+
+The optional widget opens the local game in a webapp window. It does not configure parental controls. To remove the widget, use `omarchy plugin remove local.wake-up-pip`. The ID is provisional. For the other edition, use Game Vibes to remove the installed game. The two hosts use separate copies of the game and may have separate saves.
+
+## Build and verification
+
+Node 22 or later builds the page and runs the simulation tests without dependencies.
+
+```sh
+node tools/build.js
+node --test test/*.test.js
+git diff --exit-code index.html
+```
+
+The real-browser suite uses Playwright Core. Supply `PIP_CHROMIUM` as a path to an installed Chromium executable or install the matching Playwright browser.
+
+```sh
+npm ci
+npx playwright-core install chromium
+node test/browser.js
+node test/keyboard.js
+node test/persistence.js
+node test/audio.js
+```
+
+The browser test writes scene captures to `.artifacts`. Run `node tools/audio-render.js` for 48 kHz stereo WAV listening copies of the scores and wake sequences in a temporary directory. The instruments, music, character sounds and mechanical effects run from the same original Web Audio score in the game. There are no sampled recordings.
+
+The game uses Omarchy's palette, seeded randomness, storage and fixed-step clock. The editor uses a custom input map. Three.js renders the clockwork behind an SVG puppet stage. The Kids launcher loads the pinned r180 runtime and Game Vibes supplies its own. See [third-party notices](THIRD_PARTY_NOTICES.md). An owner decision on the licence for original work is pending.
+
+See [playtest notes](docs/playtest.md) for checkpoints, results and remaining reviews.
