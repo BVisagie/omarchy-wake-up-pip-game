@@ -424,6 +424,10 @@ function update() {
   }
 }
 const secondHints = {
+  6: [
+    ['rail', 320, 320],
+    ['drum', 608, 512],
+  ],
   8: [
     ['rail', 320, 288],
     ['cord', 'basket', 'lid'],
@@ -559,7 +563,7 @@ function action(cmd) {
       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
       break
     case 'hint':
-      hint = (Number(hint) + 1) % ([8, 12].includes(b.n) ? 3 : 2)
+      hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
       audio.cue('click')
       break
     case 'done':

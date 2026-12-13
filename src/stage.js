@@ -247,11 +247,12 @@ function scenery(s, t) {
     if (b.n !== 12) g += use('lid', x, y - 22 - 149 * s.lid, -9 * s.lid)
   }
   if (b.n === 6) {
+    const { left, right, y, radius } = latchBar
     g +=
       string(`M690 230H460V${478 - 165 * s.open}`) +
       use('pulley', 460, 230) +
-      rod('M643 229h95', 22) +
-      screw(690, 229)
+      rod(`M${left} ${y}H${right}`, radius * 2 - 7) +
+      screw(690, y)
     g +=
       rod(`M460 ${458 - 165 * s.open}v163`, 26) +
       many(4, (i) => path(`M449 ${478 + i * 40 - 165 * s.open}h22`, '#ffdfa0', 6))
@@ -372,7 +373,7 @@ function draw() {
   for (const q of s.balls)
     if (!q.done) {
       const img = use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
-      if (s.toaster) above += img
+      if (b.n === 6) above += img
       else toys += img
     }
   for (const p of s.toys) {
@@ -454,6 +455,12 @@ function draw() {
     ui()
   }
   if (state === 'won') {
+    if (s.latchHit && !data.reduce && age < 0.4) {
+      const u = age / 0.4
+      fx += many(3, (i) =>
+        shine(s.latchHit + (i - 1) * (18 + 34 * u), latchBar.y - 28 - (i === 1 ? 52 : 30) * u, 1 - u),
+      )
+    }
     if (b.n === 1 && age > 1 && age < 1.6 && !data.reduce) {
       const x = 946 - 1300 * (age - 1)
       fx += many(4, (i) => path(`M${x + i * 19} ${520 + 24 * i}q60 22 150 0`, '#defaff92', 5))

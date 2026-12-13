@@ -21,6 +21,8 @@ export const parts = {
   toaster: ['Toaster'],
 }
 export const roomNames = ['The Sleepy Workshop', 'The Morning Kitchen', 'The Clock Tower']
+// Centre line and outside radius of the rounded kitchen latch.
+export const latchBar = { left: 643, right: 738, y: 229, radius: 14.5 }
 export const targets = {
   blind: [624, 232],
   cap: [1046, 407],
@@ -79,7 +81,7 @@ const boardRows = [
   ],
   [
     'Pop Goes the Toast',
-    'Roll a ball onto the paddle. Pop the toast up to the latch.',
+    'Bump the latch from below to let the breeze through.',
     ['rail', 'drum', 'toaster'],
     [ball(192, 162), fixed('fan', 212, 545)],
     { wind: true },

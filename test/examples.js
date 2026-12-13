@@ -1,5 +1,7 @@
 import { boards, makePiece, fresh } from '../src/boards.js'
 import { machine, step } from '../src/sim.js'
+// A second mechanism for the same Breeze stamp.
+export const drumBreeze = [6, 'breeze', ['rail', 320, 320], ['drum', 608, 512]]
 export const solutions = [
   [1, 'tickle', ['rail', 320, 416]],
   [2, 'light', ['wheel', 448, 544]],

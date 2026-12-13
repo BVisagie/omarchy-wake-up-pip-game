@@ -185,6 +185,10 @@ function ui() {
         lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
         lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
       const routes = {
+        6: [
+          'Press the paddle to pop the toast up to the latch.',
+          'Bounce the ball off the drum into the latch.',
+        ],
         8: [
           'Tip the jug. Catch the drops below the spout.',
           'Catch the orange. Lift the lid and blow the cinnamon.',

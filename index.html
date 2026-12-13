@@ -571,6 +571,8 @@ const parts = {
   toaster: ['Toaster'],
 }
 const roomNames = ['The Sleepy Workshop', 'The Morning Kitchen', 'The Clock Tower']
+// Centre line and outside radius of the rounded kitchen latch.
+const latchBar = { left: 643, right: 738, y: 229, radius: 14.5 }
 const targets = {
   blind: [624, 232],
   cap: [1046, 407],
@@ -629,7 +631,7 @@ const boardRows = [
   ],
   [
     'Pop Goes the Toast',
-    'Roll a ball onto the paddle. Pop the toast up to the latch.',
+    'Bump the latch from below to let the breeze through.',
     ['rail', 'drum', 'toaster'],
     [ball(192, 162), fixed('fan', 212, 545)],
     { wind: true },
@@ -973,6 +975,22 @@ function pressesPaddle(s, q, prevX, prevY) {
   )
 }
 
+function openLatch(s, x) {
+  if (s.open) return
+  s.open = 1
+  s.latchHit = clamp(x, latchBar.left, latchBar.right)
+  cue(s, 'click', s.latchHit)
+}
+
+// Only an upward strike on the underside trips the latch. Include the
+// rounded ends, so a rebound can just clip the bar on either side.
+function strikesLatch(q, prevX, prevY) {
+  const { left, right, y, radius } = latchBar
+  if (q.y >= prevY || q.y <= y || q.kind === 'drop') return false
+  const touches = (x, cy) => near(x, cy, clamp(x, left, right), y, q.r + radius)
+  return touches(q.x, q.y) && !touches(prevX, prevY)
+}
+
 function roll(s, q, dt) {
   if (q.done || q.held) return
   const prev = q.y,
@@ -1008,6 +1026,12 @@ function roll(s, q, dt) {
   }
   q.spin += (q.vx * dt) / q.r
   if (s.tick % 6 === 0 && s.trace.length < 250) s.trace.push([q.x, q.y])
+  if (s.b.n === 6 && !s.open && strikesLatch(q, prevX, prev)) {
+    openLatch(s, q.x)
+    q.vy *= -0.4
+    q.rail = null
+    return
+  }
   if (pressesPaddle(s, q, prevX, prev)) {
     const p = s.toaster
     p.pluck = s.t
@@ -1236,10 +1260,7 @@ function drive(s, dt) {
       const u = s.t - p.pluck
       p.down = 1 - (1 - clamp(u / 0.12)) ** 3
       if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
-        if (!s.open) cue(s, 'click')
-        s.open = 1
-      }
+      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) openLatch(s, p.x)
     }
   }
   for (const q of s.balls)
@@ -3472,11 +3493,12 @@ function scenery(s, t) {
     if (b.n !== 12) g += use('lid', x, y - 22 - 149 * s.lid, -9 * s.lid)
   }
   if (b.n === 6) {
+    const { left, right, y, radius } = latchBar
     g +=
       string(`M690 230H460V${478 - 165 * s.open}`) +
       use('pulley', 460, 230) +
-      rod('M643 229h95', 22) +
-      screw(690, 229)
+      rod(`M${left} ${y}H${right}`, radius * 2 - 7) +
+      screw(690, y)
     g +=
       rod(`M460 ${458 - 165 * s.open}v163`, 26) +
       many(4, (i) => path(`M449 ${478 + i * 40 - 165 * s.open}h22`, '#ffdfa0', 6))
@@ -3597,7 +3619,7 @@ function draw() {
   for (const q of s.balls)
     if (!q.done) {
       const img = use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
-      if (s.toaster) above += img
+      if (b.n === 6) above += img
       else toys += img
     }
   for (const p of s.toys) {
@@ -3679,6 +3701,12 @@ function draw() {
     ui()
   }
   if (state === 'won') {
+    if (s.latchHit && !data.reduce && age < 0.4) {
+      const u = age / 0.4
+      fx += many(3, (i) =>
+        shine(s.latchHit + (i - 1) * (18 + 34 * u), latchBar.y - 28 - (i === 1 ? 52 : 30) * u, 1 - u),
+      )
+    }
     if (b.n === 1 && age > 1 && age < 1.6 && !data.reduce) {
       const x = 946 - 1300 * (age - 1)
       fx += many(4, (i) => path(`M${x + i * 19} ${520 + 24 * i}q60 22 150 0`, '#defaff92', 5))
@@ -3961,6 +3989,10 @@ function ui() {
         lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
         lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
       const routes = {
+        6: [
+          'Press the paddle to pop the toast up to the latch.',
+          'Bounce the ball off the drum into the latch.',
+        ],
         8: [
           'Tip the jug. Catch the drops below the spout.',
           'Catch the orange. Lift the lid and blow the cinnamon.',
@@ -4484,6 +4516,10 @@ function update() {
   }
 }
 const secondHints = {
+  6: [
+    ['rail', 320, 320],
+    ['drum', 608, 512],
+  ],
   8: [
     ['rail', 320, 288],
     ['cord', 'basket', 'lid'],
@@ -4619,7 +4655,7 @@ function action(cmd) {
       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
       break
     case 'hint':
-      hint = (Number(hint) + 1) % ([8, 12].includes(b.n) ? 3 : 2)
+      hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
       audio.cue('click')
       break
     case 'done':

@@ -1,6 +1,6 @@
 // Fixed-step tabletop simulation. Input is a snapshot, output is state and sound events.
 // Rolling and free flight use the same units as the drawings. Hinged toys have stops.
-import { angles, scaleOf, ballKinds, targets, clamp, paddle } from './boards.js'
+import { angles, scaleOf, ballKinds, targets, clamp, paddle, latchBar } from './boards.js'
 export const stepTime = 1 / 120
 const gravity = 930
 const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
@@ -137,6 +137,22 @@ function pressesPaddle(s, q, prevX, prevY) {
   )
 }
 
+function openLatch(s, x) {
+  if (s.open) return
+  s.open = 1
+  s.latchHit = clamp(x, latchBar.left, latchBar.right)
+  cue(s, 'click', s.latchHit)
+}
+
+// Only an upward strike on the underside trips the latch. Include the
+// rounded ends, so a rebound can just clip the bar on either side.
+function strikesLatch(q, prevX, prevY) {
+  const { left, right, y, radius } = latchBar
+  if (q.y >= prevY || q.y <= y || q.kind === 'drop') return false
+  const touches = (x, cy) => near(x, cy, clamp(x, left, right), y, q.r + radius)
+  return touches(q.x, q.y) && !touches(prevX, prevY)
+}
+
 function roll(s, q, dt) {
   if (q.done || q.held) return
   const prev = q.y,
@@ -172,6 +188,12 @@ function roll(s, q, dt) {
   }
   q.spin += (q.vx * dt) / q.r
   if (s.tick % 6 === 0 && s.trace.length < 250) s.trace.push([q.x, q.y])
+  if (s.b.n === 6 && !s.open && strikesLatch(q, prevX, prev)) {
+    openLatch(s, q.x)
+    q.vy *= -0.4
+    q.rail = null
+    return
+  }
   if (pressesPaddle(s, q, prevX, prev)) {
     const p = s.toaster
     p.pluck = s.t
@@ -400,10 +422,7 @@ function drive(s, dt) {
       const u = s.t - p.pluck
       p.down = 1 - (1 - clamp(u / 0.12)) ** 3
       if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
-        if (!s.open) cue(s, 'click')
-        s.open = 1
-      }
+      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) openLatch(s, p.x)
     }
   }
   for (const q of s.balls)
