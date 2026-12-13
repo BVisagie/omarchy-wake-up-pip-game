@@ -176,7 +176,12 @@ function ui() {
             : 'Choose the part that will pull.'
           : hint
             ? clue
-            : !inv.length && editable()
+            : b.n === 2 &&
+                !inv.length &&
+                editable() &&
+                !held &&
+                layout[0].x === b.set[0].x &&
+                layout[0].y === b.set[0].y
               ? 'Move the wheel into Pip’s breath.'
               : ''
       if (guide) hud += `<div class="clue">${guide}</div>`

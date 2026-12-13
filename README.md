@@ -61,6 +61,7 @@ node test/browser.js
 node test/keyboard.js
 node test/persistence.js
 node test/review.js
+node test/editor.js
 node test/audio.js
 ```
 

@@ -196,6 +196,7 @@ function pick(k) {
   ui()
 }
 function portsFor() {
+  if (held && held.kind !== 'cord') return []
   if (held?.kind === 'cord') {
     if (!held.from)
       return layout
@@ -218,12 +219,34 @@ function portsFor() {
       return { x, y, id: p.id }
     })
 }
+function focusedPort() {
+  const ports = portsFor()
+  focusIndex.hooks = clamp(focusIndex.hooks, 0, Math.max(0, ports.length - 1))
+  return ports[focusIndex.hooks]
+}
+function nearestPort(x, y) {
+  let best,
+    radius = 65
+  for (const port of portsFor()) {
+    const d = Math.hypot(port.x - x, port.y - y)
+    if (d < radius) {
+      best = port
+      radius = d
+    }
+  }
+  return best
+}
 function hit(x, y) {
   let best,
     dist = Infinity
   for (const p of layout.filter(movable)) {
     let [u, v] = p.kind === 'cord' ? hookPoint(b, p.to) : [p.x, p.y]
     let d = Math.hypot(u - x, v - y)
+    if (p.kind === 'feather') {
+      const pose = featherPose(layout.find((basket) => basket.id === p.parent))
+      const along = clamp((x - pose.x) * pose.dx + (y - pose.y) * pose.dy, 0, 90)
+      d = Math.min(d, Math.hypot(pose.x + along * pose.dx - x, pose.y + along * pose.dy - y))
+    }
     if (p.kind === 'rail' || p.kind === 'seesaw') {
       const a = rad(angles(p)[p.a]),
         length = p.kind === 'rail' ? 180 * scaleOf(b, p) : 120
@@ -250,11 +273,11 @@ function dropAt(x, y) {
     y,
   )
 }
-function boardAction(x, y) {
+function boardAction(x, y, focused) {
   if (!editable() || dialog) return
   pointer = [x, y]
   if (held?.kind === 'cord') {
-    const port = portsFor().find((p) => Math.hypot(p.x - x, p.y - y) < 65)
+    const port = focused || nearestPort(x, y)
     if (!port) {
       notify('Tap a glowing hook.')
       return
@@ -289,7 +312,7 @@ function boardAction(x, y) {
     commit(next, 'place', p.id)
     return
   }
-  const p = hit(x, y)
+  const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
   cancel()
   if (p) {
     selected = p.id
@@ -318,7 +341,10 @@ function turn() {
     )
 }
 function removePart() {
-  const p = held || current() || hit(...pointer)
+  const port = zone === 'hooks' && !held ? focusedPort() : null
+  const p = port
+    ? layout.find((v) => v.id === port.id && v.kind === 'cord')
+    : held || current() || (zone === 'board' && hit(...pointer))
   if (!p || p.fixed) return
   if (!layout.includes(p) && !layout.some((v) => v.id === p.id)) {
     cancel()
@@ -458,6 +484,7 @@ function action(cmd) {
       runMachine()
       return
     case 'reset':
+      audio.stop()
       modal('')
       commit(fresh(b))
       return
@@ -555,6 +582,7 @@ function nextZone(dir) {
   zone = zones.includes(zone)
     ? zones[(zones.indexOf(zone) + dir + zones.length) % zones.length]
     : zones[dir === 1 ? 0 : zones.length - 1]
+  if (zone === 'hooks') focusedPort()
   focusRing()
 }
 function revealWin() {
@@ -652,9 +680,9 @@ function keypress(e) {
       return
     }
     if (zone === 'hooks') {
-      const p = portsFor()[focusIndex.hooks] || portsFor()[0]
+      const p = focusedPort()
       const last = pointer
-      if (p) boardAction(p.x, p.y)
+      if (p) boardAction(p.x, p.y, p)
       pointer = last
       return
     }

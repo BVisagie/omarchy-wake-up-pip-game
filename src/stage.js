@@ -305,6 +305,15 @@ function breeze(x, y, a, len, t, preview = false) {
   )
 }
 const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
+// The saved feather position identifies its hook. Use the actual swinging
+// plume for drawing, hit testing and the selection ring.
+function featherPose(basket, swing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)) {
+  const x = basket.x - 12,
+    y = basket.y + 104 + 42 * (basket.down || 0)
+  const dx = Math.sin(rad(swing)),
+    dy = Math.cos(rad(swing))
+  return { x, y, dx, dy, swing, center: [x + dx * 48, y + dy * 48] }
+}
 function draw() {
   if (renderer && (prevClock < 0 || (!data.reduce && clock - prevClock > 0.065))) {
     gears.forEach((g, i) => (g.rotation.z = ((i % 2 ? -1 : 1) * clock * 0.032) / g.scale.x))
@@ -361,8 +370,7 @@ function draw() {
           : state === 'run' && s.t < 0.15
             ? p.swing + (idleSwing - p.swing) * (1 - s.t / 0.15)
             : p.swing
-      const x = p.x - 12,
-        y = p.y + 104 + 42 * p.down
+      const { x, y } = featherPose(p, swing)
       img += string(`M${x} ${y - 46}v46`) + use('feather', x, y, -swing) + screw(x, y)
     }
     if (p.kind === 'fan') {
@@ -384,7 +392,7 @@ function draw() {
           `M948 548q-56 17 -104 0t-${len - 104} -4`,
           '#b6eee4',
           5,
-          `stroke-dasharray="18 29" stroke-dashoffset="${(ex ? 1 : -1) * frac * 200}"`,
+          `stroke-dasharray="18 29" stroke-dashoffset="${(ex ? -1 : 1) * frac * 200}"`,
         ) +
         '</g>'
       if (ex)
@@ -443,7 +451,13 @@ function markers() {
   let g = ''
   for (const p of layout) {
     if (!movable(p) || p.kind === 'cord') continue
-    if (selected === p.id) g += ring(p.x, p.y, 51)
+    if (selected === p.id) {
+      const center =
+        p.kind === 'feather'
+          ? featherPose(layout.find((basket) => basket.id === p.parent)).center
+          : [p.x, p.y]
+      g += ring(...center, 51)
+    }
     if (p.rotate || p.move || p.kind === 'mirror') {
       const x = p.x + 49,
         y = p.y - 51
@@ -484,7 +498,12 @@ function markers() {
       g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
     const pos = dropAt(...pointer)
     const [x, y] = pos || pointer
-    g += `<g opacity=".76">${piece({ ...held, x, y }, 0)}</g>` + ring(x, y, 36, pos ? '#bcffc9' : '#ff7769')
+    if (pos && held.kind === 'feather') {
+      const pose = featherPose(layout.find((basket) => basket.id === pos[2]))
+      if (held.parent !== pos[2]) g += `<g opacity=".76">${use('feather', pose.x, pose.y, -pose.swing)}</g>`
+      g += ring(...pose.center, 40, '#bcffc9')
+    } else
+      g += `<g opacity=".76">${piece({ ...held, x, y }, 0)}</g>` + ring(x, y, 36, pos ? '#bcffc9' : '#ff7769')
     if (!pos) g += path(`M${x - 11} ${y - 11}l22 22m-22 0l22 -22`, '#ffb49a', 6)
   } else if (zone === 'board') g += ring(...pointer, 24) + circle(...pointer, 5, '#fff5b4')
   return g

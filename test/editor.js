@@ -1,0 +1,101 @@
+import { chromium } from 'playwright-core'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import { blank } from '../src/save.js'
+import { solutions, arrange } from './examples.js'
+
+const browser = await chromium.launch({
+  executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
+  args: ['--enable-unsafe-swiftshader'],
+})
+const issues = []
+try {
+  const p = await browser.newPage({ offline: true, viewport: { width: 1440, height: 860 } })
+  p.setDefaultTimeout(5000)
+  p.on('pageerror', (e) => issues.push(e.message))
+  const key = 'omarchy-game:wake-up-pip:state'
+  const read = async () => JSON.parse(await p.evaluate((k) => localStorage.getItem(k), key))
+  const cmd = (k) => p.locator('[data-action="' + k + '"]').first()
+  const click = (k) => cmd(k).click()
+  const at = (x, y) => p.mouse.click(x, y)
+  const press = (k) => p.keyboard.press(k)
+  const start = async (n, data = blank()) => {
+    await p.evaluate(([k, value]) => localStorage.setItem(k, value), [key, JSON.stringify(data)])
+    await p.reload()
+    await click('dial')
+    await click('level-' + n)
+  }
+  await p.goto(pathToFileURL(resolve('index.html')).href + '#host=kids')
+  await start(1)
+  await click('pick-rail')
+  const style = await cmd('turn').evaluate((el) => [
+    getComputedStyle(el).backgroundImage,
+    getComputedStyle(el).color,
+  ])
+  if (!style[0].includes('linear-gradient') || style[1] !== 'rgb(89, 45, 44)') issues.push('Turn contrast')
+  for (const [x, keyboard] of [
+    [480, false],
+    [544, false],
+    [512, false],
+    [512, true],
+  ]) {
+    await start(12)
+    await click('pick-wheel')
+    await at(x, 480)
+    await click('pick-cord')
+    if (keyboard) {
+      await press('ArrowRight')
+      await press('Enter')
+      await press('Enter')
+    } else {
+      await at(x, 480)
+      await at(1062, 488)
+    }
+    const cord = (await read()).work[12].find((v) => v.kind === 'cord')
+    if (cord?.from !== 'wheel1' || cord.to !== 'mask')
+      issues.push('Wrong source ' + x + ' ' + (keyboard ? 'keyboard' : 'pointer'))
+  }
+  for (const k of ['Delete', 'Backspace']) {
+    await start(5)
+    await click('pick-fan')
+    await at(320, 416)
+    await click('pick-cord')
+    await at(110, 458)
+    await at(674, 578)
+    const before = (await read()).work[5]
+    assert.ok(before.some((v) => v.kind === 'cord'))
+    await at(320, 416)
+    await press('Escape')
+    await press('Tab')
+    await press('Tab')
+    await press(k)
+    const after = (await read()).work[5]
+    if (!after.some((v) => v.kind === 'fan') || after.some((v) => v.kind === 'cord'))
+      issues.push('Wrong removal ' + k)
+    await press('z')
+    assert.deepEqual((await read()).work[5], before)
+  }
+  const data = blank()
+  data.wins[1] = { tickle: arrange(solutions[0]) }
+  data.wins[5] = { scent: arrange(solutions[4]) }
+  await start(5, data)
+  await click('sandbox')
+  await click('page')
+  await click('pick-feather')
+  await at(190, 511)
+  await click('cancel')
+  await at(178, 585)
+  if (await cmd('remove').count()) {
+    await click('remove')
+    assert.ok(!(await read()).inventions[5].some((v) => v.kind === 'feather'))
+  } else issues.push('Missed feather')
+  await start(2)
+  await at(448, 352)
+  await at(448, 544)
+  if (await p.locator('.clue').count()) issues.push('Wheel clue still visible')
+  assert.deepEqual(issues, [])
+  console.log('Turn contrast, close ports, focused unhook, feather and wheel clue all passed')
+} finally {
+  await browser.close()
+}
