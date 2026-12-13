@@ -1,0 +1,7 @@
+/studies/
+/feather/
+/Wake-Up-Pip-*.zip
+/.artifacts/
+/node_modules/
+*.wav
+__pycache__/
