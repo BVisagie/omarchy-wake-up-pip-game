@@ -34,27 +34,25 @@ try {
     getComputedStyle(el).color,
   ])
   if (!style[0].includes('linear-gradient') || style[1] !== 'rgb(89, 45, 44)') issues.push('Turn contrast')
-  for (const [x, keyboard] of [
-    [480, false],
-    [544, false],
-    [512, false],
-    [512, true],
+  for (const [x, input] of [
+    [480, 'pointer'],
+    [544, 'pointer'],
+    [512, 'pointer'],
+    [512, 'keyboard'],
+    [512, 'mixed'],
   ]) {
     await start(12)
     await click('pick-wheel')
     await at(x, 480)
     await click('pick-cord')
-    if (keyboard) {
+    if (input === 'keyboard') {
       await press('ArrowRight')
       await press('Enter')
-      await press('Enter')
-    } else {
-      await at(x, 480)
-      await at(1062, 488)
-    }
+    } else await at(x, 480)
+    if (input === 'pointer') await at(1062, 488)
+    else await press('Enter')
     const cord = (await read()).work[12].find((v) => v.kind === 'cord')
-    if (cord?.from !== 'wheel1' || cord.to !== 'mask')
-      issues.push('Wrong source ' + x + ' ' + (keyboard ? 'keyboard' : 'pointer'))
+    if (cord?.from !== 'wheel1' || cord.to !== 'mask') issues.push('Wrong source ' + x + ' ' + input)
   }
   for (const k of ['Delete', 'Backspace']) {
     await start(5)

@@ -46,7 +46,15 @@ try {
   await click('undo')
   assert.deepEqual((await read()).work[1], all.work[1])
   await click('dial')
-  await click('level-8')
+  for (const [n, route] of [
+    [12, 'Sunshine'],
+    [8, 'Cold drops'],
+  ]) {
+    await click('level-' + n)
+    for (const label of [route, 'Cinnamon'])
+      assert.equal(await p.getByRole('button', { name: 'Edit a copy of ' + label, exact: true }).count(), 1)
+    if (n === 12) await click('close')
+  }
   await click('copy-scent')
   assert.deepEqual((await read()).work[8], all.wins[8].scent)
   await click('speed')

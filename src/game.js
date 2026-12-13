@@ -284,6 +284,7 @@ function boardAction(x, y, focused) {
     }
     if (!held.from) {
       held.from = port.id
+      zone = 'hooks'
       focusIndex.hooks = 0
       if (!portsFor().length) {
         notify('The hooks are full. Unhook a cord first.')

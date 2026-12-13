@@ -212,7 +212,12 @@ function showPanel() {
       boards[chosen - 1].title,
       '<p>Play a saved machine</p>' +
         Object.keys(w)
-          .map((k) => row(btn('replay-' + k, nameFor[k], 'play', 'accent') + btn('copy-' + k, 'Edit a copy')))
+          .map((k) =>
+            row(
+              btn('replay-' + k, nameFor[k], 'play', 'accent') +
+                btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
+            ),
+          )
           .join('') +
         row(
           (data.work[chosen] ? btn('resume', 'Continue', '', 'gold') : '') +

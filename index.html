@@ -3774,7 +3774,12 @@ function showPanel() {
       boards[chosen - 1].title,
       '<p>Play a saved machine</p>' +
         Object.keys(w)
-          .map((k) => row(btn('replay-' + k, nameFor[k], 'play', 'accent') + btn('copy-' + k, 'Edit a copy')))
+          .map((k) =>
+            row(
+              btn('replay-' + k, nameFor[k], 'play', 'accent') +
+                btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
+            ),
+          )
           .join('') +
         row(
           (data.work[chosen] ? btn('resume', 'Continue', '', 'gold') : '') +
@@ -4096,6 +4101,7 @@ function boardAction(x, y, focused) {
     }
     if (!held.from) {
       held.from = port.id
+      zone = 'hooks'
       focusIndex.hooks = 0
       if (!portsFor().length) {
         notify('The hooks are full. Unhook a cord first.')
