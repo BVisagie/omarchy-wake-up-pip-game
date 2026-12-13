@@ -411,6 +411,7 @@ function draw() {
     fx += many(Math.floor(pts.length / 10), (i) => shine(...pts[i * 10], 0.58))
   }
   if (trace.length && editing) {
+    if (lastContact) fx += ring(...lastContact, 29, '#ffe38b99')
     fx += many(trace.length, (i) => (i % 2 ? '' : circle(...trace[i], 4, '#ffe38b99')))
     if (state === 'miss' && age > 1.3) {
       state = 'edit'
@@ -432,11 +433,7 @@ function draw() {
           r = (104 + i * 7) * clamp(age)
         return shine(1090 + r * Math.cos(a), 477 + 0.5 * r * Math.sin(a) - 70 * age, Math.sin(age * 1.49))
       })
-    if (!revealed && age > 2.42) {
-      revealed = true
-      audio.cue('stamp')
-      ui()
-    }
+    if (!revealed && age > 2.42) revealWin()
   }
   paint('toys', toys + above)
   paint('motion', fx)

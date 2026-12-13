@@ -9,7 +9,7 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 1. Choose **Play**. Run the first machine once with the rail still in the tray.
 2. Select the rail, then click a peg between the ball and the drum. Press **Run** and watch the feather. The lightbulb offers a placement clue.
 3. Pick **Next** or open the clock to jump to any morning. On 8 and 12, press the lightbulb again to see another approach.
-4. Choose a completed hour to replay its saved picture, edit a copy or open **Tinker**. Tinker has its own working copy and draws from toys seen in solved mornings.
+4. Choose a completed hour to replay its saved picture, edit a copy, continue your last draft or open **Tinker**. Tinker has its own working copy and draws from toys seen in solved mornings.
 
 | Action | Controls |
 |---|---|
@@ -20,7 +20,7 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 | Test a machine | Space runs or stops. V cycles normal, double and half speed. |
 | Pause and help | Esc or P pauses. Q from pause returns to Game Vibes. Use Home in the standalone pause menu. Press ? for help or M to mute. |
 
-The pause menu has separate music and effects controls, reduced motion and JSON backup and restore. Progress belongs to the current browser profile and launch location. Make a backup before moving between hosts, changing profiles or uninstalling. A seeded launch such as `index.html#seed=1` leaves real saves untouched.
+The pause menu has separate music and effects controls, reduced motion and JSON backup and restore. Progress belongs to the current browser profile and launch location. Make a backup before moving between hosts, changing profiles or uninstalling. If an older save cannot be read in full, the game keeps the original available under **Pause → Download original save** and recovers compatible machines. If it cannot keep a copy, it suspends automatic saving for the session. A seeded launch such as `index.html#seed=1` leaves real saves untouched.
 
 ## Omarchy launchers
 
@@ -60,6 +60,7 @@ npx playwright-core install chromium
 node test/browser.js
 node test/keyboard.js
 node test/persistence.js
+node test/review.js
 node test/audio.js
 ```
 

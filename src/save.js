@@ -90,7 +90,7 @@ export function validLayout(b, l, tinker, wins) {
   }
   return true
 }
-export function restore(raw) {
+export function restore(raw, recover = false) {
   if (
     !raw ||
     raw.rules !== rules ||
@@ -107,21 +107,54 @@ export function restore(raw) {
     const n = b.n,
       w = raw.wins?.[n]
     if (w) {
-      result.wins[n] = {}
-      if (!Object.keys(w).length) throw Error('Empty picture')
+      if (!Object.keys(w).length && !recover) throw Error('Empty picture')
       for (const [kind, l] of Object.entries(w)) {
-        if (!wakeNames.includes(kind) || !validLayout(b, l, false, {})) throw Error('Unknown picture')
-        result.wins[n][kind] = l
+        if (!wakeNames.includes(kind) || !validLayout(b, l, false, {})) {
+          if (recover) continue
+          throw Error('Unknown picture')
+        }
+        ;(result.wins[n] ??= {})[kind] = l
       }
     }
   }
   for (const b of boards)
     for (const k of ['work', 'inventions']) {
       const l = raw[k]?.[b.n]
-      if (!l) continue
-      if ((k === 'inventions' && !result.wins[b.n]) || !validLayout(b, l, k === 'inventions', result.wins))
+      if (l === undefined) continue
+      if ((k === 'inventions' && !result.wins[b.n]) || !validLayout(b, l, k === 'inventions', result.wins)) {
+        if (recover) continue
         throw Error('Invalid machine')
+      }
       result[k][b.n] = l
     }
   return result
+}
+
+// Import stays strict. Only startup may recover individual machines, and the
+// exact original is retained even when the previous version isn't valid JSON.
+export function readProgress(storage, key) {
+  const text = storage.getItem(key)
+  const prior = storage.getItem(key + ':recovery')
+  if (text === null) return { prior }
+  let raw
+  try {
+    raw = JSON.parse(text)
+    return { data: restore(raw), prior }
+  } catch {
+    let data
+    try {
+      data = restore(raw, true)
+    } catch {
+      /* Unknown format. Keep the original. */
+    }
+    try {
+      if (prior !== text) {
+        if (prior !== null) storage.setItem(key + ':recovery:' + Date.now(), prior)
+        storage.setItem(key + ':recovery', text)
+      }
+    } catch {
+      return { data, prior: text, blocked: true }
+    }
+    return { data, prior: text, recovered: true }
+  }
 }

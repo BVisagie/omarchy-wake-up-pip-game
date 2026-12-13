@@ -64,7 +64,10 @@ let stamped = 0,
   zone = '',
   drag,
   backup,
-  messageTimer
+  messageTimer,
+  originalSave,
+  writesBlocked = false,
+  lastContact
 const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
 const editable = () => state === 'edit' || state === 'miss'
 const movable = (p) => !p.fixed || p.rotate || p.move
@@ -80,7 +83,7 @@ function notify(text) {
   messageTimer = setTimeout(() => ($('message').textContent = ''), 2300)
 }
 function persist() {
-  if (!FIXED_SEED && !saved.set('state', data))
+  if (!FIXED_SEED && (writesBlocked || !saved.set('state', data)))
     notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
 function mix() {
@@ -107,6 +110,11 @@ function mode(next) {
   ui()
 }
 function home(next = 'dial') {
+  if (next === 'ending' && finaleDue) {
+    finaleDue = false
+    data.ended = true
+    persist()
+  }
   intro = false
   cancel()
   modal('')
@@ -135,7 +143,9 @@ function enter(n, how = 'work', answer) {
   sim = machine(b, layout)
   hint = false
   trace = []
-  undo = []
+  // A fresh start or saved answer can be undone to get back to the last draft.
+  const previous = data.work[n]
+  undo = !replaying && !tinker && previous && (how === 'fresh' || answer) ? [structuredClone(previous)] : []
   redo = []
   page = 0
   pointer = [320, 416]
@@ -348,6 +358,7 @@ function update() {
   if (!sim.outcome) return
   if (sim.outcome === 'miss') {
     trace = sim.trace
+    lastContact = sim.lastContact
     sim = machine(b, layout)
     mode('miss')
   } else {
@@ -424,8 +435,11 @@ function action(cmd) {
         enter(data.last)
       }
       return
+    case 'resume':
+      enter(chosen)
+      return
     case 'copy':
-      enter(chosen, 'work', Object.values(data.wins[chosen])[0])
+      enter(chosen, 'work', data.wins[chosen][arg])
       return
     case 'sandbox':
     case 'fresh':
@@ -448,12 +462,8 @@ function action(cmd) {
       commit(fresh(b))
       return
     case 'next':
-      if (finaleDue) {
-        finaleDue = false
-        data.ended = true
-        persist()
-        home('ending')
-      } else if (b.n === 12 || tinker) home()
+      if (finaleDue && !tinker) home('ending')
+      else if (b.n === 12 || tinker) home()
       else enter(b.n + 1)
       return
     case 'speed':
@@ -467,11 +477,14 @@ function action(cmd) {
     case 'stop':
       stopMachine()
       return
+    case 'original':
     case 'backup': {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+      const url = URL.createObjectURL(
+        new Blob([key === 'original' ? originalSave : JSON.stringify(data)], { type: 'application/json' }),
+      )
       const a = document.createElement('a')
       a.href = url
-      a.download = 'pip-mornings.json'
+      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -543,6 +556,12 @@ function nextZone(dir) {
     ? zones[(zones.indexOf(zone) + dir + zones.length) % zones.length]
     : zones[dir === 1 ? 0 : zones.length - 1]
   focusRing()
+}
+function revealWin() {
+  revealed = true
+  zone = ''
+  audio.cue('stamp')
+  ui()
 }
 function keypress(e) {
   if (e.ctrlKey || e.altKey || e.metaKey) return
@@ -645,7 +664,7 @@ function keypress(e) {
   if (k === 'Space' || k === 'Enter') {
     if (state === 'title' || state === 'dial') return action('continue')
     if (state === 'ending') return home()
-    if (state === 'won' && revealed) return action('next')
+    if (state === 'won') return revealed ? action('next') : revealWin()
     return action(editable() ? 'run' : 'stop')
   }
   if (!isBoard()) return
@@ -668,16 +687,23 @@ function build() {
     document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1440, innerHeight / 860))
   resize()
   addEventListener('resize', resize)
-  data.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!FIXED_SEED) {
-    const raw = saved.get('state', null)
-    if (raw)
-      try {
-        data = restore(raw)
-      } catch {
-        notify('That save could not be opened.')
-      }
+    try {
+      const restored = readProgress(localStorage, 'omarchy-game:' + NAME + ':state')
+      if (restored.data) data = restored.data
+      originalSave = restored.prior
+      writesBlocked = !!restored.blocked
+      if (restored.recovered) notify('Some progress could not load. The original is available in Pause.')
+    } catch {
+      writesBlocked = true
+    }
+    if (writesBlocked) notify('Local saving is unavailable. Use Save backup in Pause.')
   }
+  if (motionPreference.matches) data.reduce = true
+  motionPreference.addEventListener('change', (e) => {
+    if (e.matches) data.reduce = true
+  })
   finaleDue = countWins() === 12 && !data.ended
   mix()
   buildStage()

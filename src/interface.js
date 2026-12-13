@@ -121,7 +121,12 @@ function ui() {
       tray =
         lineUI(btn('again', 'Replay', 'turn') + btn('edit', 'Edit') + btn('tinker', 'Tinker')) +
         lineUI(
-          btn('next', finaleDue ? 'Finale' : b.n === 12 || tinker ? 'Clock' : 'Next', 'next', 'accent play'),
+          btn(
+            'next',
+            finaleDue && !tinker ? 'Finale' : b.n === 12 || tinker ? 'Clock' : 'Next',
+            'next',
+            'accent play',
+          ),
         ) +
         lineUI(btn('dial', 'Mornings', 'clock') + muteBtn())
     } else {
@@ -182,9 +187,14 @@ function ui() {
   focusRing()
 }
 function panel(title, content) {
+  const overlay = $('overlay')
+  const active = overlay.contains(document.activeElement) ? document.activeElement : null
   $('overlay').innerHTML =
     `<div class="shade"><section class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h1>${title}</h1>${content}</section></div>`
-  $('overlay').querySelector('button')?.focus({ preventScroll: true })
+  const next = active?.id
+    ? $(active.id)
+    : overlay.querySelector('[data-action="' + active?.dataset.action + '"]')
+  ;(next || overlay.querySelector('button'))?.focus({ preventScroll: true })
 }
 function showPanel() {
   if (!dialog) {
@@ -196,13 +206,11 @@ function showPanel() {
     panel(
       boards[chosen - 1].title,
       '<p>Play a saved machine</p>' +
+        Object.keys(w)
+          .map((k) => row(btn('replay-' + k, nameFor[k], 'play', 'accent') + btn('copy-' + k, 'Edit a copy')))
+          .join('') +
         row(
-          Object.keys(w)
-            .map((k) => btn('replay-' + k, nameFor[k], 'play', 'accent'))
-            .join(''),
-        ) +
-        row(
-          btn('copy', 'Edit a copy') +
+          (data.work[chosen] ? btn('resume', 'Continue', '', 'gold') : '') +
             btn('sandbox', 'Tinker') +
             btn('fresh', 'Fresh') +
             btn('close', 'Back'),
@@ -228,6 +236,7 @@ function showPanel() {
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
     ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
     )

@@ -7,12 +7,13 @@ The draft stays open for hands-on review. The game is in English. The launcher i
 | `91d7a10` | First playable campaign. Place the rail, wake Pip, try the wheel, then jump between rooms. |
 | `6fb1cfa` | Revised timing, spacing, opening duet and keyboard cord navigation. |
 | `8380dae` | Playtest build. Try the second clues, a loose mirror in the tower and an unexpected kitchen tickle. |
+| `81d4f04` | Reattach the feather and move a basket near a second one. Check both after a reload. |
 
 Open the root game page at the selected revision. The test scripts use the same editor and controls as players. Rebuilding the page is optional at these checkpoints.
 
 ## Measured checks
 
-- The simulation runs 120 steps per second of machine time. Twenty Node tests cover the 14 example routes, 100 repeated event sequences per route, early placement tolerance, varied breath phases, misses, Tinker and invalid saves.
+- The simulation runs 120 steps per second of machine time. Twenty-three Node tests cover the 14 example routes, 100 repeated event sequences per route, early placement tolerance, varied breath phases, misses, Tinker and invalid saves.
 - Offline Chromium ran the campaign by clicking, plus both choices on 8 and 12 by keyboard. Separate checks cover invalid drops, moving a corded lever, deleting and undoing, restoring a backup, restarting the browser and replacing the page at the same path. Undo history is session-only.
 - The full-volume audio render covered all 14 routes at normal, double and half speed. The largest absolute sample was 0.641 or less on a scale where 1 is full scale. Each room passed its loop-boundary test. The tests also check mute, zero mix and stopping a queued sneeze.
 - Omarchy 4.6.1 accepted the plugin and Game Vibes installers in an isolated test home. Studio loaded Three.js r180 and returned to the launcher from pause. The Kids page loaded offline from the installed path. The QML button was checked offscreen with its launch command intercepted. A live click on an enabled desktop bar remains to be checked.

@@ -211,6 +211,8 @@ button.play {
 }
 .movebar button {
   height: 64px;
+}
+.movebar button:not(.gold) {
   background: #132f43ee;
 }
 .clue {

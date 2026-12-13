@@ -109,6 +109,7 @@ function roll(s, q, dt) {
         q.y = h
         q.vx = q.kind === 'drop' ? Math.max(0, q.vx) * 0.95 : 0
         q.vy = 0
+        s.lastContact = [q.x, q.y + q.r]
         cue(s, 'roll', q.x, q.kind === 'drop' ? 0.36 : 0.9)
         break
       }
@@ -126,6 +127,7 @@ function roll(s, q, dt) {
       q.vx = p.kick ? 378 : aim ? aim * 155 : q.vx * (s.b.n === 4 ? 0.15 : 0.53)
       q.vy = p.kick ? -695 : bouncePower(s, p)
       q.last = null
+      s.lastContact = [q.x, q.y + q.r]
       cue(s, 'drum', q.x)
     }
     if (
@@ -141,6 +143,7 @@ function roll(s, q, dt) {
       p.load = 1
       p.flash = 1
       q.rail = null
+      s.lastContact = [q.x, q.y + q.r]
       cue(s, 'catch', q.x)
     }
     if (
@@ -155,12 +158,14 @@ function roll(s, q, dt) {
       q.held = p
       p.load = ['heavy', 'orange'].includes(q.kind) ? 1 : 0.23
       p.flash = 1
+      s.lastContact = [q.x, q.y + q.r]
       cue(s, 'lever', q.x, p.load)
       q.rail = null
     }
     if (p.kind === 'toaster' && near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31) && !p.pluck) {
       p.pluck = s.t
       q.done = true
+      s.lastContact = [q.x, q.y + q.r]
       cue(s, 'toast', p.x)
     }
   }
