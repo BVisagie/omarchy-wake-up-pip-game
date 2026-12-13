@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { boards, stock, placement, fresh } from '../src/boards.js'
+import { boards, stock, placement, fresh, trayAngle, angles } from '../src/boards.js'
 import { solutions, arrange, run } from './examples.js'
 import { blank, validLayout, restore } from '../src/save.js'
 for (const example of solutions) {
@@ -30,6 +30,37 @@ for (const example of solutions) {
     }
   })
 }
+test('campaign trays introduce aiming without changing existing machines or sandbox parts', () => {
+  for (const [n, event, ...items] of solutions) {
+    const b = boards[n - 1]
+    const layout = fresh(b)
+    const unturned = items.map(([kind, x, y, a]) => {
+      if (!b.tray.includes(kind)) return [kind, x, y, a]
+      const start = trayAngle(b, layout, kind, false)
+      assert.equal(trayAngle(b, layout, kind, true), 0)
+      assert.ok(angles({ kind })[start] !== undefined)
+      layout.push(makePiece(kind, x, y))
+      return [kind, x, y, start]
+    })
+    const needsTurn = [3, 4, 5, 7, 8, 10].includes(n) || (n === 12 && event === 'scent')
+    assert.equal(run([n, event, ...unturned]).outcome, needsTurn ? 'miss' : event, n + ' ' + event)
+    const saved = blank()
+    saved.work[n] = arrange([n, event, ...items])
+    assert.deepEqual(restore(structuredClone(saved)), saved)
+  }
+})
+test('later trays leave usable spares and still fit on one page', () => {
+  for (const solution of solutions.filter(([n]) => n >= 6 && n !== 7)) {
+    const b = boards[solution[0] - 1]
+    const tray = stock(b, arrange(solution), false, {})
+    assert.ok(tray.length <= 4 && tray.some((p) => p.count > 0))
+  }
+  const bounce = run([6, 'miss', ['drum', 192, 352]])
+  assert.ok(bounce.events.some((e) => e.name === 'drum'))
+  assert.equal(bounce.outcome, 'miss')
+  const wrong = run([11, 'miss', ['basket', 800, 288], ['cord', 'basket', 'quilt']])
+  assert.equal(wrong.outcome, 'miss')
+})
 test('saved answers, sandbox stock and bad input', () => {
   const data = blank()
   for (const t of solutions) (data.wins[t[0]] ??= {})[t[1]] = arrange(t)

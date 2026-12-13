@@ -22,7 +22,7 @@ function icon(name) {
 }
 const btn = (action, label = '', symbol = '', cls = '', disabled = false, tip = label || action) =>
   `<button data-action="${action}" class="${cls}" aria-label="${tip}" title="${tip}" ${disabled ? 'disabled' : ''}>${icon(symbol)}${label}</button>`
-function art(k) {
+function art(k, a = 0) {
   const scale =
     {
       rail: 0.3,
@@ -37,7 +37,13 @@ function art(k) {
       mirror: 0.66,
     }[k] || 0.47
   const y = { rail: -6, basket: -16, feather: -31, drum: -20 }[k] || 0
-  return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, 0, scale)}${k === 'fan' ? use('blades', 0, 0, 0, scale) : ''}</svg>`
+  const angle = angles({ kind: k })[a]
+  const fan =
+    k === 'fan'
+      ? use('blades', 0, 0, 0, scale) +
+        path('M29 0h19l-8 -8m8 8l-8 8', '#bcffce', 5, `transform="rotate(${angle})"`)
+      : ''
+  return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, k === 'rail' ? angle : 0, scale)}${fan}</svg>`
 }
 const badge = { tickle: 'feather', light: 'mirror', scent: 'bun', breeze: 'wheel', cold: 'jug' }
 const nameFor = {
@@ -136,7 +142,7 @@ function ui() {
         .slice(page * 4, page * 4 + 4)
         .map(
           ({ kind, count }) =>
-            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind)}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
+            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, layout, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
         )
         .join('')
       const tools =
@@ -230,7 +236,7 @@ function showPanel() {
     panel(
       'How to play',
       `<p>${isBoard() ? b.hint : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
-    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks.</p>
+    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks. You can leave toys in the tray.</p>
     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
     ${row(btn('close', 'Got it', 'play', 'accent'))}`,
     )

@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { boards, hookPoint, outlet } from '../src/boards.js'
+import { boards, hookPoint, outlet, angles } from '../src/boards.js'
 import { solutions, arrange } from './examples.js'
 const path = resolve('.artifacts')
 mkdirSync(path, { recursive: true })
@@ -58,7 +58,13 @@ try {
         await at(...hookPoint(b, y))
       } else {
         await at(x, y)
-        if (a) await click('turn')
+        if (!on) {
+          const placed = (await read()).work[n].at(-1)
+          assert.equal(placed.kind, kind)
+          const stops = angles(placed).length
+          const turns = (a - placed.a + stops) % stops
+          for (let i = 0; i < turns; i++) await click('turn')
+        }
       }
     }
     await capture(n + event + '-ready')

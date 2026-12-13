@@ -58,10 +58,10 @@ const boardRows = [
   ],
   [
     'A Little Leverage',
-    'Lift the cap. A heavy ball gives a bigger push.',
+    'Turn the rail downhill. A heavy ball gives a bigger push.',
     ['heavy', 'light', 'rail'],
     [fixed('seesaw', 744, 552)],
-    { wind: true },
+    { wind: true, facing: { rail: 1 } },
   ],
   [
     'Double Trouble',
@@ -72,15 +72,15 @@ const boardRows = [
   ],
   [
     'Breakfast in Bed',
-    'Connect the basket to the lid. Send the cinnamon towards Pip.',
+    'Connect the basket to the lid. Turn the fan towards Pip.',
     ['cord', 'fan'],
     [ball(190, 158), basket(190, 436)],
-    { ...breakfast, hook: 'lid' },
+    { ...breakfast, hook: 'lid', facing: { fan: 7 } },
   ],
   [
     'Pop Goes the Toast',
     'Roll a ball onto the paddle. Pop the toast up to the latch.',
-    ['rail', 'toaster'],
+    ['rail', 'drum', 'toaster'],
     [ball(192, 162), fixed('fan', 212, 545)],
     { wind: true },
   ],
@@ -89,42 +89,42 @@ const boardRows = [
     'Use two gutters to guide cold drops onto Pip’s nose.',
     ['rail', 'rail'],
     [],
-    { water: true, spout: [196, 216], scale: 0.84 },
+    { water: true, spout: [196, 216], scale: 0.84, facing: { rail: [0, 1] } },
   ],
   [
     'A Recipe for Disaster',
     'Try cinnamon or cold water. The orange can power either.',
-    ['rail', 'fan', 'cord'],
+    ['rail', 'fan', 'drum', 'cord'],
     [fixed('orange', 202, 139), fixed('seesaw', 322, 489), basket(690, 535)],
-    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641] },
+    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641], facing: { rail: 1 } },
   ],
   [
     'Rise and Shine',
     'Turn the mirror. Let the snores lift the shutter.',
-    ['wheel'],
+    ['fan', 'wheel'],
     [mirror()],
     { ...sky, ray: true, hook: 'shutter', auto: true },
   ],
   [
     'A Patch of Blue',
     'Point one fan at both the wheel and the cloud.',
-    ['fan'],
+    ['fan', 'mirror'],
     [fixed('wheel', 467, 321), fixed('mirror', 704, 512, { a: 1 })],
-    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true },
+    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true, facing: { fan: 6 } },
   ],
   [
     'All Aboard!',
     'Link the lever to the quilt. Catch the bird’s door on the same end.',
-    ['seesaw', 'cord'],
+    ['basket', 'seesaw', 'cord'],
     [fixed('fan', 313, 473)],
     { wind: true, hook: 'quilt' },
   ],
   [
     'Five More Minutes',
     'One cord, two covers. Choose sunlight or cinnamon.',
-    ['rail', 'wheel', 'cord'],
+    ['rail', 'wheel', 'cord', 'drum'],
     [ball(181, 153), basket(578, 415), mirror(), fixed('fan', 416, 552, { a: 6, rotate: true })],
-    { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648] },
+    { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648], facing: { rail: 1 } },
   ],
 ]
 export const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
@@ -138,6 +138,13 @@ export const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
 }))
 export function angles(p) {
   return parts[p.kind]?.[1] || [0]
+}
+// Only new campaign pieces start facing a puzzle-specific direction.
+// Picking up a placed toy, replaying a win or loading a draft keeps its angle.
+export function trayAngle(b, layout, kind, tinker) {
+  const start = tinker ? 0 : (b.facing?.[kind] ?? 0)
+  if (!Array.isArray(start)) return start
+  return start[layout.filter((p) => p.kind === kind && !p.fixed).length] ?? 0
 }
 export function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []

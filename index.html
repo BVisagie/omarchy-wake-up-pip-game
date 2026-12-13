@@ -566,10 +566,10 @@ const boardRows = [
   ],
   [
     'A Little Leverage',
-    'Lift the cap. A heavy ball gives a bigger push.',
+    'Turn the rail downhill. A heavy ball gives a bigger push.',
     ['heavy', 'light', 'rail'],
     [fixed('seesaw', 744, 552)],
-    { wind: true },
+    { wind: true, facing: { rail: 1 } },
   ],
   [
     'Double Trouble',
@@ -580,15 +580,15 @@ const boardRows = [
   ],
   [
     'Breakfast in Bed',
-    'Connect the basket to the lid. Send the cinnamon towards Pip.',
+    'Connect the basket to the lid. Turn the fan towards Pip.',
     ['cord', 'fan'],
     [ball(190, 158), basket(190, 436)],
-    { ...breakfast, hook: 'lid' },
+    { ...breakfast, hook: 'lid', facing: { fan: 7 } },
   ],
   [
     'Pop Goes the Toast',
     'Roll a ball onto the paddle. Pop the toast up to the latch.',
-    ['rail', 'toaster'],
+    ['rail', 'drum', 'toaster'],
     [ball(192, 162), fixed('fan', 212, 545)],
     { wind: true },
   ],
@@ -597,42 +597,42 @@ const boardRows = [
     'Use two gutters to guide cold drops onto Pip’s nose.',
     ['rail', 'rail'],
     [],
-    { water: true, spout: [196, 216], scale: 0.84 },
+    { water: true, spout: [196, 216], scale: 0.84, facing: { rail: [0, 1] } },
   ],
   [
     'A Recipe for Disaster',
     'Try cinnamon or cold water. The orange can power either.',
-    ['rail', 'fan', 'cord'],
+    ['rail', 'fan', 'drum', 'cord'],
     [fixed('orange', 202, 139), fixed('seesaw', 322, 489), basket(690, 535)],
-    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641] },
+    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641], facing: { rail: 1 } },
   ],
   [
     'Rise and Shine',
     'Turn the mirror. Let the snores lift the shutter.',
-    ['wheel'],
+    ['fan', 'wheel'],
     [mirror()],
     { ...sky, ray: true, hook: 'shutter', auto: true },
   ],
   [
     'A Patch of Blue',
     'Point one fan at both the wheel and the cloud.',
-    ['fan'],
+    ['fan', 'mirror'],
     [fixed('wheel', 467, 321), fixed('mirror', 704, 512, { a: 1 })],
-    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true },
+    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true, facing: { fan: 6 } },
   ],
   [
     'All Aboard!',
     'Link the lever to the quilt. Catch the bird’s door on the same end.',
-    ['seesaw', 'cord'],
+    ['basket', 'seesaw', 'cord'],
     [fixed('fan', 313, 473)],
     { wind: true, hook: 'quilt' },
   ],
   [
     'Five More Minutes',
     'One cord, two covers. Choose sunlight or cinnamon.',
-    ['rail', 'wheel', 'cord'],
+    ['rail', 'wheel', 'cord', 'drum'],
     [ball(181, 153), basket(578, 415), mirror(), fixed('fan', 416, 552, { a: 6, rotate: true })],
-    { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648] },
+    { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648], facing: { rail: 1 } },
   ],
 ]
 const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
@@ -646,6 +646,13 @@ const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
 }))
 function angles(p) {
   return parts[p.kind]?.[1] || [0]
+}
+// Only new campaign pieces start facing a puzzle-specific direction.
+// Picking up a placed toy, replaying a win or loading a draft keeps its angle.
+function trayAngle(b, layout, kind, tinker) {
+  const start = tinker ? 0 : (b.facing?.[kind] ?? 0)
+  if (!Array.isArray(start)) return start
+  return start[layout.filter((p) => p.kind === kind && !p.fixed).length] ?? 0
 }
 function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
@@ -3584,7 +3591,7 @@ function icon(name) {
 }
 const btn = (action, label = '', symbol = '', cls = '', disabled = false, tip = label || action) =>
   `<button data-action="${action}" class="${cls}" aria-label="${tip}" title="${tip}" ${disabled ? 'disabled' : ''}>${icon(symbol)}${label}</button>`
-function art(k) {
+function art(k, a = 0) {
   const scale =
     {
       rail: 0.3,
@@ -3599,7 +3606,13 @@ function art(k) {
       mirror: 0.66,
     }[k] || 0.47
   const y = { rail: -6, basket: -16, feather: -31, drum: -20 }[k] || 0
-  return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, 0, scale)}${k === 'fan' ? use('blades', 0, 0, 0, scale) : ''}</svg>`
+  const angle = angles({ kind: k })[a]
+  const fan =
+    k === 'fan'
+      ? use('blades', 0, 0, 0, scale) +
+        path('M29 0h19l-8 -8m8 8l-8 8', '#bcffce', 5, `transform="rotate(${angle})"`)
+      : ''
+  return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, k === 'rail' ? angle : 0, scale)}${fan}</svg>`
 }
 const badge = { tickle: 'feather', light: 'mirror', scent: 'bun', breeze: 'wheel', cold: 'jug' }
 const nameFor = {
@@ -3698,7 +3711,7 @@ function ui() {
         .slice(page * 4, page * 4 + 4)
         .map(
           ({ kind, count }) =>
-            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind)}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
+            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, layout, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
         )
         .join('')
       const tools =
@@ -3792,7 +3805,7 @@ function showPanel() {
     panel(
       'How to play',
       `<p>${isBoard() ? b.hint : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
-    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks.</p>
+    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks. You can leave toys in the tray.</p>
     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
     ${row(btn('close', 'Got it', 'play', 'accent'))}`,
     )
@@ -4002,7 +4015,7 @@ function historyMove(from, to) {
 function pick(k) {
   if (!stock(b, layout, tinker, data.wins).some((p) => p.kind === k && p.count)) return
   cancel()
-  held = makePiece(k, ...pointer, idFor(k))
+  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
   if (k === 'cord' && !portsFor().length) {

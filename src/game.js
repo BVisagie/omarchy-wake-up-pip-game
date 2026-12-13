@@ -185,7 +185,7 @@ function historyMove(from, to) {
 function pick(k) {
   if (!stock(b, layout, tinker, data.wins).some((p) => p.kind === k && p.count)) return
   cancel()
-  held = makePiece(k, ...pointer, idFor(k))
+  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
   if (k === 'cord' && !portsFor().length) {

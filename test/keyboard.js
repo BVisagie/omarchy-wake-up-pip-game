@@ -56,6 +56,7 @@ try {
     if (event === 'cold') await move(10, 0)
     else if (event === 'light') await move(8, 5)
     else await move(0, n === 8 ? -4 : -3)
+    if (event !== 'light') await press('f')
     await press('Enter')
     if (event !== 'cold') {
       await activate('pick-cord')
