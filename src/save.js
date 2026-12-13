@@ -7,7 +7,7 @@ export function validLayout(b,l,tinker,wins){
   const built=fresh(b)
   for(const [i,p] of l.entries()){
     if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
-    if(!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
     const base=b.set[i]
     if(base){
       const expected={...base}
@@ -17,7 +17,10 @@ export function validLayout(b,l,tinker,wins){
       built[i]=p
       if(!base.move)continue
     }else{
-      if(Object.keys(p).some(k=>!['id','kind','x','y','a','from','to','parent'].includes(k)))return false
+      const fields=['id','kind','x','y','a']
+      if(p.kind==='cord')fields.push('from','to')
+      if(p.kind==='feather')fields.push('parent')
+      if(Object.keys(p).some(k=>!fields.includes(k)))return false
       if(built.some(v=>v.id===p.id)||!stock(b,built,tinker,wins).some(v=>v.kind===p.kind&&v.count>0))return false
       if(p.kind==='cord'){
         if(!hooks(b).includes(p.to)||!built.some(v=>sources.includes(v.kind)&&v.id===p.from)||
@@ -35,7 +38,7 @@ export function restore(raw){
   if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
   const result=blank()
   for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
-  for(const k of ['muted','reduce'])result[k]=raw[k]===true
+  for(const k of ['muted','reduce','ended'])if(raw[k]!==undefined)result[k]=raw[k]===true
   if(boards.some(b=>b.n===raw.last))result.last=raw.last
   for(const b of boards){
     const n=b.n,w=raw.wins?.[n]

@@ -161,7 +161,7 @@ const boardRows=[
   ['Breakfast in Bed','Connect the basket to the lid. Send the cinnamon towards Pip.', ['cord','fan'],[ball(190,158),basket(190,436)],{...breakfast,hook:'lid'}],
   ['Pop Goes the Toast','Roll a ball onto the paddle. Pop the toast up to the latch.', ['rail','toaster'],[ball(192,162),fixed('fan',212,545)],{wind:true}],
   ['The Great Tea Party','Use two gutters to guide cold drops onto Pip’s nose.', ['rail','rail'],[],{water:true,spout:[196,216],scale:.84}],
-  ['A Recipe for Disaster','Try cinnamon or cold water. The orange can power either.', ['rail','fan','cord'],[fixed('orange',202,139),fixed('seesaw',322,489),basket(690,535)],{...breakfast,water:true,hook:'lid',spout:[492,336],bun:[784,641]}],
+  ['A Recipe for Disaster','Try cinnamon or cold water. The orange can power either.', ['rail','fan','cord'],[fixed('orange',202,139),fixed('seesaw',322,489),basket(690,535)],{...breakfast,water:true,hook:'lid',spout:[492,336],bun:[837,641]}],
   ['Rise and Shine','Turn the mirror. Let the snores lift the shutter.', ['wheel'],[mirror()],{...sky,ray:true,hook:'shutter',auto:true}],
   ['A Patch of Blue','Point one fan at both the wheel and the cloud.', ['fan'],[fixed('wheel',467,321),fixed('mirror',704,512,{a:1})],{...sky,ray:true,hook:'shutter',cloud:true,auto:true}],
   ['All Aboard!', 'Link the lever to the quilt. Catch the bird’s door on the same end.', ['seesaw','cord'],[fixed('fan',313,473)],{wind:true,hook:'quilt'}],
@@ -175,7 +175,7 @@ function hooks(b) {
   return b.n===12?['mask','quilt']:b.hook?[b.hook]:[]
 }
 function hookPoint(b,id){
-  if(id==='lid') return [(b.bun||targets.bun)[0], (b.bun||targets.bun)[1]-92]
+  if(id==='lid') return [(b.bun||targets.bun)[0], (b.bun||targets.bun)[1]-56]
   return targets[id]
 }
 const sources=['basket','wheel','seesaw']
@@ -198,8 +198,8 @@ function stock(b,layout,tinker,wins){
   return [...new Set(tray)].map(kind=>{
     let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
        tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
-    if(ballKinds.includes(kind)) count=Math.min(count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
-    if((kind==='mirror'&&!b.ray)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
+    if(ballKinds.includes(kind)) count=Math.min(tinker?12-loose.length:count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
+    if((kind==='mirror'&&(!b.ray||b.set.some(p=>p.kind==='mirror')))|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
     return {kind,count:Math.max(0,count)}
   })
 }
@@ -218,6 +218,10 @@ function placement(b,layout,k,x,y){
     for(const [gx,gy] of [[320,288],[640,416]])if(Math.hypot(x-gx,y-gy)<=70){x=gx;y=gy}
   }
   if(k==='toaster')y=512
+  if(k==='basket'&&x>=864&&x<=928&&y>=288&&y<=384){
+    if(layout.some(p=>p.kind==='basket'&&p.x>840))return null
+    return [918,339]
+  }
   const w={rail:190,drum:112,seesaw:146,wheel:76,fan:70,mirror:80,basket:112,toaster:82}[k]||40
   if(b.n===11&&k==='seesaw'&&y===320&&x<=1024&&x>=704)return [x,y]
   if(x<w+16||y<96||y>640||x+w>1380|| (x+w>956&&y>344) || (x+w>1070&&y<350)) return null
@@ -317,7 +321,8 @@ function flow(s,dt){
   for(const p of s.toys)if(p.kind==='fan'){
     const c=Math.cos(rad(p.angle)),d=Math.sin(rad(p.angle))
     let len=840
-    if(b.n===6&&s.open<.8)len=Math.max(0,460-p.x)
+    if(c>.99)len=Math.min(len,987-p.x-49)
+    if(b.n===6&&s.open<.8&&p.x<460&&c>.99)len=Math.max(0,460-p.x-49)
     s.air.push({x:p.x+c*49,y:p.y+d*49,c,d,len,width:48})
   }
   const ex=s.breath>.5
@@ -334,9 +339,12 @@ function flow(s,dt){
     p.ex=ex
     p.down=approach(p.down,p.clicks/3,dt*1.65)
   }
-  if(b.cloud&&feeds(704,320))s.cloud=clamp(s.cloud+dt*.88)
+  if(b.cloud&&feeds(704,320)){
+    if(!s.cloud)cue(s,'cloud',704)
+    s.cloud=clamp(s.cloud+dt*.88)
+  }
   if(b.wind){
-    const strong=b.n===3||feeds(b.n===6?920:990,b.n===6?544:481)
+    const strong=b.n===3||feeds(b.n===6?920:967,b.n===6?544:481)
     const clear=b.n===3?s.cap:b.n===6?s.open:s.quilt
     if(clear>.88&&strong)wake(s,'breeze')
   }
@@ -380,7 +388,7 @@ function drive(s,dt){
       if(plume){
         p.swing=46*Math.sin(s.breath*2*Math.PI)
         p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
-        if(near(...p.tip,974,548,19))wake(s,'tickle')
+        if(near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
       }
     }
     if(p.kind==='seesaw'){
@@ -410,7 +418,10 @@ function drive(s,dt){
   }
   for(const line of s.layout.filter(p=>p.kind==='cord')){
     const p=s.toys.find(p=>p.id===line.from)
-    if(p&&!(p.kind==='seesaw'&&p.side!==-1))s[line.to]=clamp(p.down)
+    if(p&&!(p.kind==='seesaw'&&p.side!==-1)){
+      if(line.to==='lid'&&!s.lid&&p.down>0)cue(s,'lid',p.x)
+      s[line.to]=clamp(p.down)
+    }
   }
   if(b.auto)s.shutter=s.toys.find(p=>p.kind==='wheel')?.down||0
 }
@@ -428,8 +439,9 @@ function step(s){
   for(const q of s.balls)roll(s,q,dt)
   drive(s,dt);flow(s,dt);light(s)
   const busy=s.balls.some(q=>!q.done&&!q.held)
-  const active=s.toys.some(p=>p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
-  const end=s.b.n===11?5.1:s.b.sun?6.4:s.b.food?5:3
+  const active=s.toys.some(p=>p.kind==='seesaw'&&p.down<p.load||p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
+  const winding=s.toys.some(p=>p.kind==='wheel'&&p.clicks)
+  const end=s.b.n===11?5.1:s.b.sun&&winding?6.4:s.b.food?4.4:s.b.n===10?2.3:1.55
   if(!s.outcome&&!s.tinker&&((s.t>end&&!busy&&!active)||s.t>10)){
     s.outcome='miss';s.at=s.t;cue(s,'miss')
   }
@@ -444,7 +456,7 @@ function validLayout(b,l,tinker,wins){
   const built=fresh(b)
   for(const [i,p] of l.entries()){
     if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
-    if(!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
     const base=b.set[i]
     if(base){
       const expected={...base}
@@ -454,7 +466,10 @@ function validLayout(b,l,tinker,wins){
       built[i]=p
       if(!base.move)continue
     }else{
-      if(Object.keys(p).some(k=>!['id','kind','x','y','a','from','to','parent'].includes(k)))return false
+      const fields=['id','kind','x','y','a']
+      if(p.kind==='cord')fields.push('from','to')
+      if(p.kind==='feather')fields.push('parent')
+      if(Object.keys(p).some(k=>!fields.includes(k)))return false
       if(built.some(v=>v.id===p.id)||!stock(b,built,tinker,wins).some(v=>v.kind===p.kind&&v.count>0))return false
       if(p.kind==='cord'){
         if(!hooks(b).includes(p.to)||!built.some(v=>sources.includes(v.kind)&&v.id===p.from)||
@@ -472,7 +487,7 @@ function restore(raw){
   if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
   const result=blank()
   for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
-  for(const k of ['muted','reduce'])result[k]=raw[k]===true
+  for(const k of ['muted','reduce','ended'])if(raw[k]!==undefined)result[k]=raw[k]===true
   if(boards.some(b=>b.n===raw.last))result.last=raw.last
   for(const b of boards){
     const n=b.n,w=raw.wins?.[n]
@@ -2062,7 +2077,7 @@ const use=(kind,x=0,y=0,a=0,s=1)=>`<use href="#toy-${kind}" transform="translate
 const path=(d,c,w,attrs='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>`
 const circle=(x,y,r,c,stroke='none',w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
 const line=(pts,c,w,attrs)=>path('M'+pts.map(p=>p.join(' ')).join('L'),c,w,attrs)
-const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'url(#pr-maple)',w)
+const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'#d47739',w)+path(d,'#ffc471',w*.42)
 const shine=(x,y,r=1)=>`<path transform="translate(${x} ${y}) scale(${r})" fill="#fff2b0" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13"/>`
 const screw=(x,y)=>circle(x,y,10,'url(#pr-rivet)','#703231')+path(`M${x-5} ${y+3}l10 -6`,'#9b4626',3)
 const string=(d)=>path(d,'#33243a',7)+path(d,'#ffc471',4)
@@ -2137,7 +2152,8 @@ function spring(x,y){
 function cradle(p){
   const {x}=p,y=p.y+42*p.down
   const top=Math.max(52,y-100)
-  return spring(x,top)+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
+  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250).replaceAll('<path ','<path transform="translate(0 250)" '):spring(x,top)
+  return mount+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
 }
 function piece(p,t){
   const {kind:k,x,y,down=0,flash=0}=p
@@ -2185,7 +2201,7 @@ function scenery(s,t){
     const a=45+(b.n===7?30:s.tilt*30)
     g+=use('jug',x-70,y-38,a)
     if(b.n===8)g+=rod(`M436 ${482-s.tilt*28}V374`)
-    if(s.drops<3)g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
+    if(s.drops<3&&(b.n===7||s.tilt>.75))g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
     if(state!=='run'&&state!=='won')for(const [x,y] of [[320,288],[640,416]])g+=ring(x,y,16,'#95ecff')+circle(x,y,6,'#a4eaff')
     if(s.hits)g+=many(3,i=>circle(918+i*26,636,9,i<s.hits?'#93ecff':'#163849','#b1eeff'))
   }
@@ -2244,6 +2260,7 @@ function draw(){
   animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
     cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
   if(!isBoard()){
+    if(intro&&age>2.8){intro=false;enter(data.last);return}
     if(state==='ending'&&age>3&&!revealed){revealed=true;ui()}
     return
   }
@@ -2260,7 +2277,8 @@ function draw(){
     }
     if(p.kind==='fan'){
       const f=s.air.find(f=>Math.hypot(f.x-p.x,f.y-p.y)<52)
-      fx+=breeze(p.x,p.y,p.angle,f?.len??(b.n===6?247:Math.min(880,970-p.x)),t,editing)
+      const len=f?f.len+49:b.n===6?247:Math.min(880,970-p.x)
+      fx+=breeze(p.x,p.y,p.angle,len,t,editing)
     }
     if(p.kind==='basket')above+=img
     else toys+=img
@@ -2282,11 +2300,16 @@ function draw(){
     fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
     fx+=many(Math.floor(pts.length/10),i=>shine(...pts[i*10],.58))
   }
-  if(state==='miss'){
+  if(trace.length&&editing){
     fx+=many(trace.length,i=>i%2?'':circle(...trace[i],4,'#ffe38b99'))
-    if(age>1.3){state='edit';ui()}
+    if(state==='miss'&&age>1.3){state='edit';ui()}
   }
+  if(state==='miss'&&!trace.length&&age>1.3){state='edit';ui()}
   if(state==='won'){
+    if(b.n===1&&age>1&&age<1.6&&!data.reduce){
+      const x=946-1300*(age-1)
+      fx+=many(4,i=>path(`M${x+i*19} ${520+24*i}q60 22 150 0`,'#defaff92',5))
+    }
     if(!data.reduce&&age<2.1)fx+=many(21,i=>{
       const a=i*2.39,r=(104+i*7)*clamp(age)
       return shine(1090+r*Math.cos(a),477+.5*r*Math.sin(a)-70*age,Math.sin(age*1.49))
@@ -2326,6 +2349,7 @@ function markers(){
     }
   }
   if(held&&held.kind!=='cord'){
+    if(ballKinds.includes(held.kind))g+=many(b.n===3?10:25,i=>ring(96+i*32,160,8,'#85ffc9'))
     const pos=dropAt(...pointer)
     const [x,y]=pos||pointer
     g+=`<g opacity=".76">${piece({...held,x,y},0)}</g>`+ring(x,y,36,pos?'#bcffc9':'#ff7769')
@@ -2366,14 +2390,14 @@ const row=content=>`<div class="row">${content}</div>`
 const lineUI=content=>`<div class="line">${content}</div>`
 function brand(){
   // Rounded lettering cut as two layers of painted wood.
-  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M590 82l-6 69c-2 48 70 50 73 4l5-67M705 198l13-97c86 2 72 77-6 56M793 198l-11 20'
-  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M766 284l-23 111m-11 74v1'
+  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M621 82l-6 69c-2 48 70 50 73 4l5-67M736 198l13-97c86 2 72 77-6 56M824 198l-11 20'
+  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M788 284l-23 111m-11 74v1'
   const letters=(d,w,fill)=>`<g transform="translate(0 13)">${path(d,'#301d2c',w+24)}${path(d,'#b4502e',w+11)}</g>`+path(d,'#502933',w+21)+path(d,'#ffb74e',w+10)+path(d,fill,w)+path(d,'#ffffe443',w*.21,'transform="translate(-4 -6)"')
   return `<svg class="brand" role="img" aria-label="Wake Up, Pip!" viewBox="0 0 890 600">
     ${circle(448,324,267,'#153146','#70332d',26)}${circle(448,324,265,'none','url(#pr-brass)',16)}
     ${many(60,i=>path(`M448 70v${i%5?12:28}`,'#ffa958',i%5?3:8,`transform="rotate(${6*i} 448 324)"`))}
     ${letters(wake,28,'url(#pr-paper)') }
-    ${letters(pip,67,'url(#pr-lemon)')}
+    ${letters(pip,61,'url(#pr-lemon)')}
     ${shine(94,321,2.4)}${shine(137,392,1.1)}${shine(830,364,1.3)}
     <path d="M108 537Q429 445 784 537L752 571l9 27Q445 517 136 598l12-35Z" fill="url(#pr-red)" stroke="#652a2d" stroke-width="8"/>
     <defs><path id="curve" d="M140 583Q446 499 756 583"/></defs>
@@ -2391,7 +2415,7 @@ function ui(){
   let hud='',tray=''
   $('box').dataset.mode=state
   if(state==='title'){
-    hud=brand()+`<div class="launch row">${btn('continue',data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
+    hud=brand()+`<div class="launch row">${btn('continue',intro?'Skip':data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
     tray='<div class="tag">Build a machine to wake a sleepy mouse.</div>'+lineUI(common())
   }else if(state==='dial'){
     hud=dial()
@@ -2403,7 +2427,7 @@ function ui(){
     hud=`<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker?'Tinker':b.title}${icon('clock')}</button>`
     if(revealed&&state==='won'){
       hud+=`<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
-      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
+      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12||tinker?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
     }else{
       const inv=stock(b,layout,tinker,data.wins)
       const pages=Math.ceil(inv.length/4)
@@ -2460,11 +2484,11 @@ const hints=[
  [['cord','basket','lid'],['fan',448,512]],[['rail',320,320],['toaster',704,512]],
  [['rail',320,288],['rail',640,416]],[['rail',640,416]],[['wheel',448,544],['mirror',704,512,1]],
  [['fan',192,320]],[['seesaw',992,320],['cord','seesaw','quilt']],
- [['wheel',320,544],['cord','wheel','mask'],['mirror',704,512,1]]
+ [['wheel',576,576],['cord','wheel','mask'],['mirror',704,512,1]]
 ]
 let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
 let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
-let tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
+let intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
 const focusIndex={tray:0,hooks:0,toolbar:0}
 const editable=()=>state==='edit'||state==='miss'
 const movable=p=>!p.fixed||p.rotate||p.move
@@ -2494,7 +2518,7 @@ function mode(next){
   ui()
 }
 function home(next='dial'){
-  cancel();modal('');audio.stop()
+  intro=false;cancel();modal('');audio.stop()
   b=boards[0];sim=null
   mode(next);roomArt()
   for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
@@ -2622,7 +2646,7 @@ function turn(){
 function removePart(){
   const p=held||current()||hit(...pointer)
   if(!p||p.fixed)return
-  if(!current()){cancel();ui();return}
+  if(!layout.includes(p)&&!layout.some(v=>v.id===p.id)){cancel();ui();return}
   commit(layout.filter(v=>v.id!==p.id&&v.from!==p.id&&v.parent!==p.id),'undo')
 }
 function runMachine(){
@@ -2673,11 +2697,16 @@ function action(cmd){
     case 'leave':if(canLeave)history.back();else home();return
     case 'title':case 'dial':case 'ending':home(key);return
     case 'level':
+      intro=false;
       chosen=Number(arg)
       if(data.wins[chosen])modal('picture')
       else enter(chosen)
       return
-    case 'continue':enter(data.last);return
+    case 'continue':
+      if(state==='title'&&!intro&&!data.work[data.last]&&!data.reduce&&!FIXED_SEED){
+        intro=true;age=0;audio.cue('opening');ui()
+      }else{intro=false;enter(data.last)}
+      return
     case 'copy':enter(chosen,'work',Object.values(data.wins[chosen])[0]);return
     case 'sandbox':case 'fresh':enter(chosen,key);return
     case 'replay':enter(chosen,'replay',data.wins[chosen][arg]);return
@@ -2700,7 +2729,7 @@ function action(cmd){
       return
     }
     case 'load':$('file').click();return
-    case 'confirm':data=backup;persist();mix();home();return
+    case 'confirm':data=backup;finaleDue=countWins()===12&&!data.ended;persist();mix();home();return
   }
   if(!editable())return
   switch(key){
@@ -2755,6 +2784,7 @@ function keypress(e){
     return
   }
   if(k==='Escape'){
+    if(intro)return action('continue')
     if(held||selected)return action('cancel')
     if(['won','title','ending'].includes(state))return action('leave')
     if(state==='dial')return home('title')
@@ -2765,6 +2795,7 @@ function keypress(e){
   if(dir){
     if(!zone)zone=editable()?'board':'toolbar'
     if(zone==='board'){
+      if(!held&&selected){selected='';ui()}
       pointer=[clamp(snap(pointer[0])+dir[0]*32,32,1376),clamp(snap(pointer[1])+dir[1]*32,96,672)]
     }else{
       const n=zone==='hooks'?portsFor().length:buttons(zone).length
@@ -2776,7 +2807,10 @@ function keypress(e){
   if(k==='Enter'){
     if(zone==='board'){boardAction(...pointer);if(!zone)zone='board';return}
     if(zone==='hooks'){
-      const p=portsFor()[focusIndex.hooks]||portsFor()[0];if(p)boardAction(p.x,p.y)
+      const p=portsFor()[focusIndex.hooks]||portsFor()[0]
+      const last=pointer
+      if(p)boardAction(p.x,p.y)
+      pointer=last
       return
     }
     if(zone)return buttons(zone)[focusIndex[zone]]?.click()
@@ -2804,6 +2838,7 @@ function build(){
     const raw=saved.get('state',null)
     if(raw)try{data=restore(raw)}catch{notify('That save could not be opened.')}
   }
+  finaleDue=countWins()===12&&!data.ended
   mix();buildStage();roomArt();ui()
   addEventListener('keydown',keypress)
   addEventListener('click',e=>{

@@ -30,14 +30,14 @@ const row=content=>`<div class="row">${content}</div>`
 const lineUI=content=>`<div class="line">${content}</div>`
 function brand(){
   // Rounded lettering cut as two layers of painted wood.
-  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M590 82l-6 69c-2 48 70 50 73 4l5-67M705 198l13-97c86 2 72 77-6 56M793 198l-11 20'
-  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M766 284l-23 111m-11 74v1'
+  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M621 82l-6 69c-2 48 70 50 73 4l5-67M736 198l13-97c86 2 72 77-6 56M824 198l-11 20'
+  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M788 284l-23 111m-11 74v1'
   const letters=(d,w,fill)=>`<g transform="translate(0 13)">${path(d,'#301d2c',w+24)}${path(d,'#b4502e',w+11)}</g>`+path(d,'#502933',w+21)+path(d,'#ffb74e',w+10)+path(d,fill,w)+path(d,'#ffffe443',w*.21,'transform="translate(-4 -6)"')
   return `<svg class="brand" role="img" aria-label="Wake Up, Pip!" viewBox="0 0 890 600">
     ${circle(448,324,267,'#153146','#70332d',26)}${circle(448,324,265,'none','url(#pr-brass)',16)}
     ${many(60,i=>path(`M448 70v${i%5?12:28}`,'#ffa958',i%5?3:8,`transform="rotate(${6*i} 448 324)"`))}
     ${letters(wake,28,'url(#pr-paper)') }
-    ${letters(pip,67,'url(#pr-lemon)')}
+    ${letters(pip,61,'url(#pr-lemon)')}
     ${shine(94,321,2.4)}${shine(137,392,1.1)}${shine(830,364,1.3)}
     <path d="M108 537Q429 445 784 537L752 571l9 27Q445 517 136 598l12-35Z" fill="url(#pr-red)" stroke="#652a2d" stroke-width="8"/>
     <defs><path id="curve" d="M140 583Q446 499 756 583"/></defs>
@@ -55,7 +55,7 @@ function ui(){
   let hud='',tray=''
   $('box').dataset.mode=state
   if(state==='title'){
-    hud=brand()+`<div class="launch row">${btn('continue',data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
+    hud=brand()+`<div class="launch row">${btn('continue',intro?'Skip':data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
     tray='<div class="tag">Build a machine to wake a sleepy mouse.</div>'+lineUI(common())
   }else if(state==='dial'){
     hud=dial()
@@ -67,7 +67,7 @@ function ui(){
     hud=`<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker?'Tinker':b.title}${icon('clock')}</button>`
     if(revealed&&state==='won'){
       hud+=`<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
-      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
+      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12||tinker?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
     }else{
       const inv=stock(b,layout,tinker,data.wins)
       const pages=Math.ceil(inv.length/4)

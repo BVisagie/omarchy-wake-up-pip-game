@@ -90,7 +90,8 @@ function flow(s,dt){
   for(const p of s.toys)if(p.kind==='fan'){
     const c=Math.cos(rad(p.angle)),d=Math.sin(rad(p.angle))
     let len=840
-    if(b.n===6&&s.open<.8)len=Math.max(0,460-p.x)
+    if(c>.99)len=Math.min(len,987-p.x-49)
+    if(b.n===6&&s.open<.8&&p.x<460&&c>.99)len=Math.max(0,460-p.x-49)
     s.air.push({x:p.x+c*49,y:p.y+d*49,c,d,len,width:48})
   }
   const ex=s.breath>.5
@@ -107,9 +108,12 @@ function flow(s,dt){
     p.ex=ex
     p.down=approach(p.down,p.clicks/3,dt*1.65)
   }
-  if(b.cloud&&feeds(704,320))s.cloud=clamp(s.cloud+dt*.88)
+  if(b.cloud&&feeds(704,320)){
+    if(!s.cloud)cue(s,'cloud',704)
+    s.cloud=clamp(s.cloud+dt*.88)
+  }
   if(b.wind){
-    const strong=b.n===3||feeds(b.n===6?920:990,b.n===6?544:481)
+    const strong=b.n===3||feeds(b.n===6?920:967,b.n===6?544:481)
     const clear=b.n===3?s.cap:b.n===6?s.open:s.quilt
     if(clear>.88&&strong)wake(s,'breeze')
   }
@@ -153,7 +157,7 @@ function drive(s,dt){
       if(plume){
         p.swing=46*Math.sin(s.breath*2*Math.PI)
         p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
-        if(near(...p.tip,974,548,19))wake(s,'tickle')
+        if(near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
       }
     }
     if(p.kind==='seesaw'){
@@ -183,7 +187,10 @@ function drive(s,dt){
   }
   for(const line of s.layout.filter(p=>p.kind==='cord')){
     const p=s.toys.find(p=>p.id===line.from)
-    if(p&&!(p.kind==='seesaw'&&p.side!==-1))s[line.to]=clamp(p.down)
+    if(p&&!(p.kind==='seesaw'&&p.side!==-1)){
+      if(line.to==='lid'&&!s.lid&&p.down>0)cue(s,'lid',p.x)
+      s[line.to]=clamp(p.down)
+    }
   }
   if(b.auto)s.shutter=s.toys.find(p=>p.kind==='wheel')?.down||0
 }
@@ -201,8 +208,9 @@ export function step(s){
   for(const q of s.balls)roll(s,q,dt)
   drive(s,dt);flow(s,dt);light(s)
   const busy=s.balls.some(q=>!q.done&&!q.held)
-  const active=s.toys.some(p=>p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
-  const end=s.b.n===11?5.1:s.b.sun?6.4:s.b.food?5:3
+  const active=s.toys.some(p=>p.kind==='seesaw'&&p.down<p.load||p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
+  const winding=s.toys.some(p=>p.kind==='wheel'&&p.clicks)
+  const end=s.b.n===11?5.1:s.b.sun&&winding?6.4:s.b.food?4.4:s.b.n===10?2.3:1.55
   if(!s.outcome&&!s.tinker&&((s.t>end&&!busy&&!active)||s.t>10)){
     s.outcome='miss';s.at=s.t;cue(s,'miss')
   }

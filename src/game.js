@@ -5,11 +5,11 @@ const hints=[
  [['cord','basket','lid'],['fan',448,512]],[['rail',320,320],['toaster',704,512]],
  [['rail',320,288],['rail',640,416]],[['rail',640,416]],[['wheel',448,544],['mirror',704,512,1]],
  [['fan',192,320]],[['seesaw',992,320],['cord','seesaw','quilt']],
- [['wheel',320,544],['cord','wheel','mask'],['mirror',704,512,1]]
+ [['wheel',576,576],['cord','wheel','mask'],['mirror',704,512,1]]
 ]
 let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
 let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
-let tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
+let intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
 const focusIndex={tray:0,hooks:0,toolbar:0}
 const editable=()=>state==='edit'||state==='miss'
 const movable=p=>!p.fixed||p.rotate||p.move
@@ -39,7 +39,7 @@ function mode(next){
   ui()
 }
 function home(next='dial'){
-  cancel();modal('');audio.stop()
+  intro=false;cancel();modal('');audio.stop()
   b=boards[0];sim=null
   mode(next);roomArt()
   for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
@@ -167,7 +167,7 @@ function turn(){
 function removePart(){
   const p=held||current()||hit(...pointer)
   if(!p||p.fixed)return
-  if(!current()){cancel();ui();return}
+  if(!layout.includes(p)&&!layout.some(v=>v.id===p.id)){cancel();ui();return}
   commit(layout.filter(v=>v.id!==p.id&&v.from!==p.id&&v.parent!==p.id),'undo')
 }
 function runMachine(){
@@ -218,11 +218,16 @@ function action(cmd){
     case 'leave':if(canLeave)history.back();else home();return
     case 'title':case 'dial':case 'ending':home(key);return
     case 'level':
+      intro=false;
       chosen=Number(arg)
       if(data.wins[chosen])modal('picture')
       else enter(chosen)
       return
-    case 'continue':enter(data.last);return
+    case 'continue':
+      if(state==='title'&&!intro&&!data.work[data.last]&&!data.reduce&&!FIXED_SEED){
+        intro=true;age=0;audio.cue('opening');ui()
+      }else{intro=false;enter(data.last)}
+      return
     case 'copy':enter(chosen,'work',Object.values(data.wins[chosen])[0]);return
     case 'sandbox':case 'fresh':enter(chosen,key);return
     case 'replay':enter(chosen,'replay',data.wins[chosen][arg]);return
@@ -245,7 +250,7 @@ function action(cmd){
       return
     }
     case 'load':$('file').click();return
-    case 'confirm':data=backup;persist();mix();home();return
+    case 'confirm':data=backup;finaleDue=countWins()===12&&!data.ended;persist();mix();home();return
   }
   if(!editable())return
   switch(key){
@@ -300,6 +305,7 @@ function keypress(e){
     return
   }
   if(k==='Escape'){
+    if(intro)return action('continue')
     if(held||selected)return action('cancel')
     if(['won','title','ending'].includes(state))return action('leave')
     if(state==='dial')return home('title')
@@ -310,6 +316,7 @@ function keypress(e){
   if(dir){
     if(!zone)zone=editable()?'board':'toolbar'
     if(zone==='board'){
+      if(!held&&selected){selected='';ui()}
       pointer=[clamp(snap(pointer[0])+dir[0]*32,32,1376),clamp(snap(pointer[1])+dir[1]*32,96,672)]
     }else{
       const n=zone==='hooks'?portsFor().length:buttons(zone).length
@@ -321,7 +328,10 @@ function keypress(e){
   if(k==='Enter'){
     if(zone==='board'){boardAction(...pointer);if(!zone)zone='board';return}
     if(zone==='hooks'){
-      const p=portsFor()[focusIndex.hooks]||portsFor()[0];if(p)boardAction(p.x,p.y)
+      const p=portsFor()[focusIndex.hooks]||portsFor()[0]
+      const last=pointer
+      if(p)boardAction(p.x,p.y)
+      pointer=last
       return
     }
     if(zone)return buttons(zone)[focusIndex[zone]]?.click()
@@ -349,6 +359,7 @@ function build(){
     const raw=saved.get('state',null)
     if(raw)try{data=restore(raw)}catch{notify('That save could not be opened.')}
   }
+  finaleDue=countWins()===12&&!data.ended
   mix();buildStage();roomArt();ui()
   addEventListener('keydown',keypress)
   addEventListener('click',e=>{

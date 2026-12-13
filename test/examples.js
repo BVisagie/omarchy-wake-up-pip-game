@@ -9,11 +9,11 @@ export const solutions=[
  [6,'breeze',['rail',320,320],['toaster',704,512]],
  [7,'cold',['rail',320,288],['rail',640,416]],
  [8,'cold',['rail',640,416]],
- [8,'scent',['rail',320,288],['cord','basket','lid'],['fan',384,544]],
+ [8,'scent',['rail',320,288],['cord','basket','lid'],['fan',128,544]],
  [9,'light',['wheel',448,544],['mirror',704,512,1]],
  [10,'light',['fan',192,320]],
  [11,'breeze',['seesaw',992,320],['cord','seesaw','quilt']],
- [12,'light',['wheel',320,544],['cord','wheel','mask'],['mirror',704,512,1]],
+ [12,'light',['wheel',576,576],['cord','wheel','mask'],['mirror',704,512,1]],
  [12,'scent',['rail',320,320],['cord','basket','quilt'],['fan',416,552,0]]
 ]
 export function arrange([n,event,...parts]){

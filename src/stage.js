@@ -4,7 +4,7 @@ const use=(kind,x=0,y=0,a=0,s=1)=>`<use href="#toy-${kind}" transform="translate
 const path=(d,c,w,attrs='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>`
 const circle=(x,y,r,c,stroke='none',w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
 const line=(pts,c,w,attrs)=>path('M'+pts.map(p=>p.join(' ')).join('L'),c,w,attrs)
-const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'url(#pr-maple)',w)
+const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'#d47739',w)+path(d,'#ffc471',w*.42)
 const shine=(x,y,r=1)=>`<path transform="translate(${x} ${y}) scale(${r})" fill="#fff2b0" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13"/>`
 const screw=(x,y)=>circle(x,y,10,'url(#pr-rivet)','#703231')+path(`M${x-5} ${y+3}l10 -6`,'#9b4626',3)
 const string=(d)=>path(d,'#33243a',7)+path(d,'#ffc471',4)
@@ -79,7 +79,8 @@ function spring(x,y){
 function cradle(p){
   const {x}=p,y=p.y+42*p.down
   const top=Math.max(52,y-100)
-  return spring(x,top)+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
+  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250).replaceAll('<path ','<path transform="translate(0 250)" '):spring(x,top)
+  return mount+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
 }
 function piece(p,t){
   const {kind:k,x,y,down=0,flash=0}=p
@@ -127,7 +128,7 @@ function scenery(s,t){
     const a=45+(b.n===7?30:s.tilt*30)
     g+=use('jug',x-70,y-38,a)
     if(b.n===8)g+=rod(`M436 ${482-s.tilt*28}V374`)
-    if(s.drops<3)g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
+    if(s.drops<3&&(b.n===7||s.tilt>.75))g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
     if(state!=='run'&&state!=='won')for(const [x,y] of [[320,288],[640,416]])g+=ring(x,y,16,'#95ecff')+circle(x,y,6,'#a4eaff')
     if(s.hits)g+=many(3,i=>circle(918+i*26,636,9,i<s.hits?'#93ecff':'#163849','#b1eeff'))
   }
@@ -186,6 +187,7 @@ function draw(){
   animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
     cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
   if(!isBoard()){
+    if(intro&&age>2.8){intro=false;enter(data.last);return}
     if(state==='ending'&&age>3&&!revealed){revealed=true;ui()}
     return
   }
@@ -202,7 +204,8 @@ function draw(){
     }
     if(p.kind==='fan'){
       const f=s.air.find(f=>Math.hypot(f.x-p.x,f.y-p.y)<52)
-      fx+=breeze(p.x,p.y,p.angle,f?.len??(b.n===6?247:Math.min(880,970-p.x)),t,editing)
+      const len=f?f.len+49:b.n===6?247:Math.min(880,970-p.x)
+      fx+=breeze(p.x,p.y,p.angle,len,t,editing)
     }
     if(p.kind==='basket')above+=img
     else toys+=img
@@ -224,11 +227,16 @@ function draw(){
     fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
     fx+=many(Math.floor(pts.length/10),i=>shine(...pts[i*10],.58))
   }
-  if(state==='miss'){
+  if(trace.length&&editing){
     fx+=many(trace.length,i=>i%2?'':circle(...trace[i],4,'#ffe38b99'))
-    if(age>1.3){state='edit';ui()}
+    if(state==='miss'&&age>1.3){state='edit';ui()}
   }
+  if(state==='miss'&&!trace.length&&age>1.3){state='edit';ui()}
   if(state==='won'){
+    if(b.n===1&&age>1&&age<1.6&&!data.reduce){
+      const x=946-1300*(age-1)
+      fx+=many(4,i=>path(`M${x+i*19} ${520+24*i}q60 22 150 0`,'#defaff92',5))
+    }
     if(!data.reduce&&age<2.1)fx+=many(21,i=>{
       const a=i*2.39,r=(104+i*7)*clamp(age)
       return shine(1090+r*Math.cos(a),477+.5*r*Math.sin(a)-70*age,Math.sin(age*1.49))
@@ -268,6 +276,7 @@ function markers(){
     }
   }
   if(held&&held.kind!=='cord'){
+    if(ballKinds.includes(held.kind))g+=many(b.n===3?10:25,i=>ring(96+i*32,160,8,'#85ffc9'))
     const pos=dropAt(...pointer)
     const [x,y]=pos||pointer
     g+=`<g opacity=".76">${piece({...held,x,y},0)}</g>`+ring(x,y,36,pos?'#bcffc9':'#ff7769')
