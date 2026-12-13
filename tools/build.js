@@ -1,15 +1,33 @@
-import { readFileSync,writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
-const read=name=>readFileSync('src/'+name,'utf8')
-const frame=read('template.html')
-const part=(start,end)=>frame.slice(frame.indexOf(start),frame.indexOf(end,frame.indexOf(start)))
-const head=part('<!doctype','<style>').replace('Dodge the falling blocks for as long as you can','Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.').replace('Dodge','Wake Up, Pip!')
-const settings=part('const NAME','const BEST_IS').replace("'dodge'","'wake-up-pip'")+part('function launchParam','// Without WebGL').replace('JSON.stringify(value)); } catch {}','JSON.stringify(value)); return true } catch { return false }')
+const read = (name) => readFileSync('src/' + name, 'utf8')
+const frame = read('template.html')
+const part = (start, end) => frame.slice(frame.indexOf(start), frame.indexOf(end, frame.indexOf(start)))
+const head = part('<!doctype', '<style>')
+  .replace(
+    'Dodge the falling blocks for as long as you can',
+    'Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.',
+  )
+  .replace('Dodge', 'Wake Up, Pip!')
+const settings =
+  part('const NAME', 'const BEST_IS').replace("'dodge'", "'wake-up-pip'") +
+  part('function launchParam', '// Without WebGL').replace(
+    'JSON.stringify(value)); } catch {}',
+    'JSON.stringify(value)); return true } catch { return false }',
+  )
 // Inline plain modules so local launches need neither fetch nor a web server.
-const bundle=['boards','sim','save','props','actors','audio','stage','interface','game']
-  .map(name=>read(name+'.js').replace(/^import [^;]*? from ['"][^'"]+['"];?/gm,'').replace(/^export /gm,'')).join('\n')
-const loop=part('const STEP =','  if (wasPressed(\'mute\')').replace('new THREE.Clock()','window.THREE ? new THREE.Clock() : fallbackClock()')
-const js=`async function startPip(){
+const bundle = ['boards', 'sim', 'save', 'props', 'actors', 'audio', 'stage', 'interface', 'game']
+  .map((name) =>
+    read(name + '.js')
+      .replace(/^import [^;]*? from ['"][^'"]+['"];?/gm, '')
+      .replace(/^export /gm, ''),
+  )
+  .join('\n')
+const loop = part('const STEP =', "  if (wasPressed('mute')").replace(
+  'new THREE.Clock()',
+  'window.THREE ? new THREE.Clock() : fallbackClock()',
+)
+const js = `async function startPip(){
 ${settings}
 ${bundle}
 ${loop}
@@ -36,8 +54,9 @@ engine.src=local || new URLSearchParams(location.hash.slice(1)).get('host')==='k
 engine.onload=engine.onerror=()=>startPip()
 document.head.append(engine)`
 new Script(js)
-const page=`${head}<style>\n${read('style.css')}\n</style>\n</head>\n<body>\n${read('ui.html')}\n<script>\n${js}\n</script>\n</body>\n</html>\n`
-const size=Buffer.byteLength(page)
-if(size>14*1024**2||!page.slice(0,1024).includes('clockwork puzzles.'))throw Error('Studio packaging budget')
-writeFileSync('index.html',page)
-console.log('Offline page built · '+size+' bytes')
+const page = `${head}<style>\n${read('style.css')}\n</style>\n</head>\n<body>\n${read('ui.html')}\n<script>\n${js}\n</script>\n</body>\n</html>\n`
+const size = Buffer.byteLength(page)
+if (size > 14 * 1024 ** 2 || !page.slice(0, 1024).includes('clockwork puzzles.'))
+  throw Error('Studio packaging budget')
+writeFileSync('index.html', page)
+console.log('Offline page built · ' + size + ' bytes')

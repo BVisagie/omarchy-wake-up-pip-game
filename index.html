@@ -6,73 +6,442 @@
 <title>Wake Up, Pip!</title>
 <meta name="description" content="Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.">
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#091b2b;color:#fff0c1;font:700 25px/1.2 system-ui,sans-serif;user-select:none;touch-action:none}
-#box{width:1440px;height:860px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale));overflow:hidden}
-#room{height:728px;position:relative;background:radial-gradient(ellipse at 86% 27%,#ffc56455,transparent 31%),linear-gradient(173deg,color-mix(in srgb,#1c3251 85%,var(--accent)),#104159 50%,#1e6569)}
-#room.room1{background:radial-gradient(ellipse at 81% 26%,#ffb26170,transparent 35%),linear-gradient(155deg,#663946,#264453 48%,color-mix(in srgb,#166266 86%,var(--orange)))}
-#room.room2{background:radial-gradient(ellipse at 81% 18%,#ffb26145,transparent 38%),linear-gradient(160deg,#292644,#3d3a66 58%,color-mix(in srgb,#28475c 90%,var(--magenta)))}
-#stage,#works,#hud,#overlay{position:absolute;inset:0;width:100%;height:100%}
-#works{opacity:.42}
-#hud,#overlay{pointer-events:none}
-#hud button,#overlay>*{pointer-events:auto}
-#tray,.line,.row{display:flex;align-items:center;gap:14px}
-#tray{height:132px;padding:12px 30px;background:linear-gradient(#173346,#0f2433);border-top:5px solid #375262;justify-content:space-between}
-button,input{cursor:pointer;font:inherit;color:inherit}
-button{border:none;display:inline-flex;gap:11px;justify-content:center;align-items:center;min-width:76px;height:76px;padding:0 18px;font-size:26px;font-weight:850;border-radius:24px;background:#28495a;box-shadow:inset 0 3px #ffffff18,0 6px #0a1d2b;transition:filter .12s,transform .12s}
-button:hover:enabled{filter:brightness(1.17);transform:translateY(-3px)}
-button:active:enabled{transform:translateY(4px)}
-button:disabled{opacity:.35;cursor:default}
-button.active,button:focus-visible,input:focus-visible,button.focus{outline:5px solid #ffe27a;outline-offset:3px}
-button svg{width:40px;height:40px;flex-shrink:0;pointer-events:none}
-button.accent,.hour.done{color:#103044;background:linear-gradient(#acffbd,#68dca7 44%,#34a599);box-shadow:inset 0 4px #dbffc6,0 8px #176367,0 13px #102838}
-button.gold{color:#592d2c;background:linear-gradient(#ffe69e,#ffb757);box-shadow:inset 0 3px #fff6bf,0 7px #aa572d,0 12px #112636}
-button.play{font-size:41px;border-radius:52px;min-width:234px;height:90px;padding:0 38px}
-.row{justify-content:center;flex-wrap:wrap}
-.line{gap:12px}
-#tray>.line:only-child{width:100%;justify-content:center}
-.tool{position:absolute;left:34px;top:22px;border-radius:46px;padding:5px 25px 5px 7px;height:72px;background:#10293af2;border:3px solid #517887;font-size:31px;box-shadow:0 5px #11223242}
-.tool b{border-radius:50%;background:#ffcb6e;width:53px;height:53px;display:grid;place-items:center;color:#53292a}
-.tool svg{width:31px}
-.slot{position:relative;flex-direction:column;gap:0;min-width:98px;height:98px;padding:3px 8px;font-size:19px;border-radius:20px}
-.slot svg{width:86px;height:60px;overflow:visible}
-.slot small{position:absolute;right:4px;top:1px;color:#ffe089}
-.movebar{display:flex;gap:12px;position:absolute;bottom:15px;left:30px}
-.movebar button{height:64px;background:#132f43ee}
-.clue{position:absolute;bottom:103px;left:29px;max-width:755px;background:#0e263bed;padding:17px 23px;border-radius:26px}
-.clue:only-child{bottom:22px}
-#message{position:absolute;bottom:157px;left:50%;transform:translateX(-50%);background:#102539f5;border:3px solid #689795;color:#fff4bb;border-radius:26px;padding:14px 26px;pointer-events:none}
-#message:empty{display:none}
-.brand{position:absolute;left:54px;top:10px;width:810px;height:565px;filter:drop-shadow(0 13px 0 #0718275c)}
-.launch{position:absolute;left:80px;width:760px;top:586px;gap:28px}
-.launch button{min-width:273px}
-.launch button.gold{height:85px;font-size:33px;border-radius:50px}
-.tag{font-size:27px;color:#fce5b1;padding-left:28px}
-.tag span{color:#8ad6be;font-size:23px;margin-left:28px}
-.shade{width:100%;height:100%;background:#04192ac9;display:grid;place-items:center}
-.panel{max-width:960px;min-width:575px;border:6px solid #fabb6c;background:linear-gradient(#254558,#132e41);text-align:center;box-shadow:0 15px #592d32,0 23px 42px #04182799;border-radius:50px;padding:32px 48px 45px}
-h1,h2,p{margin:0 0 20px}
-h1{font-size:57px;letter-spacing:-2px;color:#ffdc84;font-weight:950}
-h2{font-size:30px}
-p{font-size:25px;line-height:1.45;font-weight:570}
-.panel .row+.row{margin-top:24px}
-.panel label{display:flex;align-items:center;gap:25px;margin:17px 0 22px;justify-content:space-between}
-input[type=range]{width:70%;accent-color:#7ee9bc;height:36px}
-.dial{position:absolute;left:103px;top:17px;width:697px;height:697px;border-radius:50%;background:repeating-conic-gradient(#f5c46e 0deg .7deg,transparent .7deg 6deg),#214453;border:12px solid #ffca78;box-shadow:inset 0 0 0 5px #77352d,0 0 0 7px #8b432a,0 13px #582929,0 23px #12263999}
-.dial:before{content:"";position:absolute;inset:22px;background:radial-gradient(#28495a,#0e283b);border-radius:50%}
-.face{position:absolute;inset:137px;border:4px solid #416e73;border-radius:50%;display:grid;place-content:center;text-align:center}
-.face h1{font-size:44px}
-.face .row{margin-top:14px}
-.hour{position:absolute;width:97px;height:97px;border-radius:50%;font-size:40px;background:#31586a;color:#fff1b1;border:3px solid #79a4a1}
-.hour svg{position:absolute;right:-5px;bottom:-6px;background:#204355;border-radius:24px;padding:4px}
-.hour small{position:absolute;top:-8px;right:-9px;color:#502429;background:#ffd477;border-radius:20px;font-size:20px;padding:4px}
-.finale{position:absolute;left:80px;top:195px;width:640px;text-align:center}
-.finale h1{font-size:83px;text-shadow:0 7px #703237}
-.success{position:absolute;left:30px;top:110px;padding:16px 27px;background:#ffdc82;color:#542a2f;border-radius:37px;font-size:34px;box-shadow:0 6px #b05f37}
-@media(prefers-reduced-motion){button{transition:none}}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #091b2b;
+  color: #fff0c1;
+  font:
+    700 25px/1.2 system-ui,
+    sans-serif;
+  user-select: none;
+  touch-action: none;
+}
+#box {
+  width: 1440px;
+  height: 860px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  overflow: hidden;
+}
+#room {
+  height: 728px;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 86% 27%, #ffc56455, transparent 31%),
+    linear-gradient(173deg, color-mix(in srgb, #1c3251 85%, var(--accent)), #104159 50%, #1e6569);
+}
+#room.room1 {
+  background:
+    radial-gradient(ellipse at 81% 26%, #ffb26170, transparent 35%),
+    linear-gradient(155deg, #663946, #264453 48%, color-mix(in srgb, #166266 86%, var(--orange)));
+}
+#room.room2 {
+  background:
+    radial-gradient(ellipse at 81% 18%, #ffb26145, transparent 38%),
+    linear-gradient(160deg, #292644, #3d3a66 58%, color-mix(in srgb, #28475c 90%, var(--magenta)));
+}
+#stage,
+#works,
+#hud,
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#works {
+  opacity: 0.42;
+}
+#hud,
+#overlay {
+  pointer-events: none;
+}
+#hud button,
+#overlay > * {
+  pointer-events: auto;
+}
+#tray,
+.line,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#tray {
+  height: 132px;
+  padding: 12px 30px;
+  background: linear-gradient(#173346, #0f2433);
+  border-top: 5px solid #375262;
+  justify-content: space-between;
+}
+button,
+input {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  display: inline-flex;
+  gap: 11px;
+  justify-content: center;
+  align-items: center;
+  min-width: 76px;
+  height: 76px;
+  padding: 0 18px;
+  font-size: 26px;
+  font-weight: 850;
+  border-radius: 24px;
+  background: #28495a;
+  box-shadow:
+    inset 0 3px #ffffff18,
+    0 6px #0a1d2b;
+  transition:
+    filter 0.12s,
+    transform 0.12s;
+}
+button:hover:enabled {
+  filter: brightness(1.17);
+  transform: translateY(-3px);
+}
+button:active:enabled {
+  transform: translateY(4px);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+button.active,
+button:focus-visible,
+input:focus-visible,
+button.focus {
+  outline: 5px solid #ffe27a;
+  outline-offset: 3px;
+}
+button svg {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+button.accent,
+.hour.done {
+  color: #103044;
+  background: linear-gradient(#acffbd, #68dca7 44%, #34a599);
+  box-shadow:
+    inset 0 4px #dbffc6,
+    0 8px #176367,
+    0 13px #102838;
+}
+button.gold {
+  color: #592d2c;
+  background: linear-gradient(#ffe69e, #ffb757);
+  box-shadow:
+    inset 0 3px #fff6bf,
+    0 7px #aa572d,
+    0 12px #112636;
+}
+button.play {
+  font-size: 41px;
+  border-radius: 52px;
+  min-width: 234px;
+  height: 90px;
+  padding: 0 38px;
+}
+.row {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.line {
+  gap: 12px;
+}
+#tray > .line:only-child {
+  width: 100%;
+  justify-content: center;
+}
+.tool {
+  position: absolute;
+  left: 34px;
+  top: 22px;
+  border-radius: 46px;
+  padding: 5px 25px 5px 7px;
+  height: 72px;
+  background: #10293af2;
+  border: 3px solid #517887;
+  font-size: 31px;
+  box-shadow: 0 5px #11223242;
+}
+.tool b {
+  border-radius: 50%;
+  background: #ffcb6e;
+  width: 53px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  color: #53292a;
+}
+.tool svg {
+  width: 31px;
+}
+.slot {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  min-width: 98px;
+  height: 98px;
+  padding: 3px 8px;
+  font-size: 19px;
+  border-radius: 20px;
+}
+.slot svg {
+  width: 86px;
+  height: 60px;
+  overflow: visible;
+}
+.slot small {
+  position: absolute;
+  right: 4px;
+  top: 1px;
+  color: #ffe089;
+}
+.movebar {
+  display: flex;
+  gap: 12px;
+  position: absolute;
+  bottom: 15px;
+  left: 30px;
+}
+.movebar button {
+  height: 64px;
+  background: #132f43ee;
+}
+.clue {
+  position: absolute;
+  bottom: 103px;
+  left: 29px;
+  max-width: 755px;
+  background: #0e263bed;
+  padding: 17px 23px;
+  border-radius: 26px;
+}
+.clue:only-child {
+  bottom: 22px;
+}
+#message {
+  position: absolute;
+  bottom: 157px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102539f5;
+  border: 3px solid #689795;
+  color: #fff4bb;
+  border-radius: 26px;
+  padding: 14px 26px;
+  pointer-events: none;
+}
+#message:empty {
+  display: none;
+}
+.brand {
+  position: absolute;
+  left: 54px;
+  top: 10px;
+  width: 810px;
+  height: 565px;
+  filter: drop-shadow(0 13px 0 #0718275c);
+}
+.launch {
+  position: absolute;
+  left: 80px;
+  width: 760px;
+  top: 586px;
+  gap: 28px;
+}
+.launch button {
+  min-width: 273px;
+}
+.launch button.gold {
+  height: 85px;
+  font-size: 33px;
+  border-radius: 50px;
+}
+.tag {
+  font-size: 27px;
+  color: #fce5b1;
+  padding-left: 28px;
+}
+.tag span {
+  color: #8ad6be;
+  font-size: 23px;
+  margin-left: 28px;
+}
+.shade {
+  width: 100%;
+  height: 100%;
+  background: #04192ac9;
+  display: grid;
+  place-items: center;
+}
+.panel {
+  max-width: 960px;
+  min-width: 575px;
+  border: 6px solid #fabb6c;
+  background: linear-gradient(#254558, #132e41);
+  text-align: center;
+  box-shadow:
+    0 15px #592d32,
+    0 23px 42px #04182799;
+  border-radius: 50px;
+  padding: 32px 48px 45px;
+}
+h1,
+h2,
+p {
+  margin: 0 0 20px;
+}
+h1 {
+  font-size: 57px;
+  letter-spacing: -2px;
+  color: #ffdc84;
+  font-weight: 950;
+}
+h2 {
+  font-size: 30px;
+}
+p {
+  font-size: 25px;
+  line-height: 1.45;
+  font-weight: 570;
+}
+.panel .row + .row {
+  margin-top: 24px;
+}
+.panel label {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin: 17px 0 22px;
+  justify-content: space-between;
+}
+input[type='range'] {
+  width: 70%;
+  accent-color: #7ee9bc;
+  height: 36px;
+}
+.dial {
+  position: absolute;
+  left: 103px;
+  top: 17px;
+  width: 697px;
+  height: 697px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#f5c46e 0deg 0.7deg, transparent 0.7deg 6deg), #214453;
+  border: 12px solid #ffca78;
+  box-shadow:
+    inset 0 0 0 5px #77352d,
+    0 0 0 7px #8b432a,
+    0 13px #582929,
+    0 23px #12263999;
+}
+.dial:before {
+  content: '';
+  position: absolute;
+  inset: 22px;
+  background: radial-gradient(#28495a, #0e283b);
+  border-radius: 50%;
+}
+.face {
+  position: absolute;
+  inset: 137px;
+  border: 4px solid #416e73;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.face h1 {
+  font-size: 44px;
+}
+.face .row {
+  margin-top: 14px;
+}
+.hour {
+  position: absolute;
+  width: 97px;
+  height: 97px;
+  border-radius: 50%;
+  font-size: 40px;
+  background: #31586a;
+  color: #fff1b1;
+  border: 3px solid #79a4a1;
+}
+.hour svg {
+  position: absolute;
+  right: -5px;
+  bottom: -6px;
+  background: #204355;
+  border-radius: 24px;
+  padding: 4px;
+}
+.hour small {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  color: #502429;
+  background: #ffd477;
+  border-radius: 20px;
+  font-size: 20px;
+  padding: 4px;
+}
+.finale {
+  position: absolute;
+  left: 80px;
+  top: 195px;
+  width: 640px;
+  text-align: center;
+}
+.finale h1 {
+  font-size: 83px;
+  text-shadow: 0 7px #703237;
+}
+.success {
+  position: absolute;
+  left: 30px;
+  top: 110px;
+  padding: 16px 27px;
+  background: #ffdc82;
+  color: #542a2f;
+  border-radius: 37px;
+  font-size: 34px;
+  box-shadow: 0 6px #b05f37;
+}
+@media (prefers-reduced-motion) {
+  button {
+    transition: none;
+  }
+}
 
-@keyframes paintHour{0%{transform:scale(.6) rotate(-30deg);opacity:.2}65%{transform:scale(1.13) rotate(6deg)}100%{transform:none}}
-.stamp{animation:paintHour .58s ease-out}
+@keyframes paintHour {
+  0% {
+    transform: scale(0.6) rotate(-30deg);
+    opacity: 0.2;
+  }
+  65% {
+    transform: scale(1.13) rotate(6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.stamp {
+  animation: paintHour 0.58s ease-out;
+}
 
 </style>
 </head>
@@ -143,111 +512,245 @@ function random() {
  */
 // Part entries give the label, available orientations and maximum loose count.
 const parts = {
-  rail: ['Rail', [21.8,-21.8],4], drum:['Drum',[0,1,-1],2],
-  ball:['Ball'], heavy:['Heavy'], light:['Light'], basket:['Basket'], feather:['Feather'],
-  wheel:['Wheel'], fan:['Fan',[0,45,90,135,180,225,270,315]], cord:['Cord',[0],2],
-  seesaw:['Lever'], mirror:['Mirror',[0,45,90,135]], toaster:['Toaster']
+  rail: ['Rail', [21.8, -21.8], 4],
+  drum: ['Drum', [0, 1, -1], 2],
+  ball: ['Ball'],
+  heavy: ['Heavy'],
+  light: ['Light'],
+  basket: ['Basket'],
+  feather: ['Feather'],
+  wheel: ['Wheel'],
+  fan: ['Fan', [0, 45, 90, 135, 180, 225, 270, 315]],
+  cord: ['Cord', [0], 2],
+  seesaw: ['Lever'],
+  mirror: ['Mirror', [0, 45, 90, 135]],
+  toaster: ['Toaster'],
 }
-const roomNames = ['The Sleepy Workshop','The Morning Kitchen','The Clock Tower']
+const roomNames = ['The Sleepy Workshop', 'The Morning Kitchen', 'The Clock Tower']
 const targets = {
-  blind:[624,232], cap:[1046,407], lid:[674,542], quilt:[1190,560], mask:[1062,488],
-  shutter:[694,186], bun:[674,634], jug:[442,376], latch:[690,234]
+  blind: [624, 232],
+  cap: [1046, 407],
+  lid: [674, 542],
+  quilt: [1190, 560],
+  mask: [1062, 488],
+  shutter: [694, 186],
+  bun: [674, 634],
+  jug: [442, 376],
+  latch: [690, 234],
 }
-const makePiece = (kind,x,y,id=kind,extra={}) => ({kind,x,y,id,a:0,...extra})
-const fixed=(kind,x,y,extra)=>makePiece(kind,x,y,kind,{fixed:true,...extra})
-const basket=(x,y)=>fixed('basket',x,y)
-const rail=(x,y,s=1)=>fixed('rail',x,y,{s})
-const ball=(x,y)=>fixed('ball',x,y)
-const mirror=()=>fixed('mirror',704,512,{rotate:true})
-const sky={sun:true}
-const feather={plume:true}
-const breakfast={food:true}
-const boardRows=[
-  ['Achoo!', 'Get the ball into the basket to lower the feather.', ['rail'],[ball(212,202),fixed('drum',616,611),basket(918,339)],feather],
-  ['Three Snores','Put the wheel in the path of a snore. Watch the blind.', [],[fixed('wheel',448,352,{move:true}),fixed('cord',0,0,{from:'wheel',to:'blind'})],{...sky,hook:'blind'}],
-  ['A Little Leverage','Lift the cap. A heavy ball gives a bigger push.', ['heavy','light','rail'],[fixed('seesaw',744,552)],{wind:true}],
-  ['Double Trouble','Catch the second bounce. Turn the drum to aim.', ['drum'],[ball(192,168),fixed('drum',192,508,{kick:1}),basket(918,339),rail(403,456,.42)],feather],
-  ['Breakfast in Bed','Connect the basket to the lid. Send the cinnamon towards Pip.', ['cord','fan'],[ball(190,158),basket(190,436)],{...breakfast,hook:'lid'}],
-  ['Pop Goes the Toast','Roll a ball onto the paddle. Pop the toast up to the latch.', ['rail','toaster'],[ball(192,162),fixed('fan',212,545)],{wind:true}],
-  ['The Great Tea Party','Use two gutters to guide cold drops onto Pip’s nose.', ['rail','rail'],[],{water:true,spout:[196,216],scale:.84}],
-  ['A Recipe for Disaster','Try cinnamon or cold water. The orange can power either.', ['rail','fan','cord'],[fixed('orange',202,139),fixed('seesaw',322,489),basket(690,535)],{...breakfast,water:true,hook:'lid',spout:[492,336],bun:[837,641]}],
-  ['Rise and Shine','Turn the mirror. Let the snores lift the shutter.', ['wheel'],[mirror()],{...sky,ray:true,hook:'shutter',auto:true}],
-  ['A Patch of Blue','Point one fan at both the wheel and the cloud.', ['fan'],[fixed('wheel',467,321),fixed('mirror',704,512,{a:1})],{...sky,ray:true,hook:'shutter',cloud:true,auto:true}],
-  ['All Aboard!', 'Link the lever to the quilt. Catch the bird’s door on the same end.', ['seesaw','cord'],[fixed('fan',313,473)],{wind:true,hook:'quilt'}],
-  ['Five More Minutes','One cord, two covers. Choose sunlight or cinnamon.', ['rail','wheel','cord'],[ball(181,153),basket(578,415),mirror(),fixed('fan',416,552,{a:6,rotate:true})],{...sky,ray:true,food:true,hook:'mask',bun:[795,648]}]
+const makePiece = (kind, x, y, id = kind, extra = {}) => ({ kind, x, y, id, a: 0, ...extra })
+const fixed = (kind, x, y, extra) => makePiece(kind, x, y, kind, { fixed: true, ...extra })
+const basket = (x, y) => fixed('basket', x, y)
+const rail = (x, y, s = 1) => fixed('rail', x, y, { s })
+const ball = (x, y) => fixed('ball', x, y)
+const mirror = () => fixed('mirror', 704, 512, { rotate: true })
+const sky = { sun: true }
+const feather = { plume: true }
+const breakfast = { food: true }
+const boardRows = [
+  [
+    'Achoo!',
+    'Get the ball into the basket to lower the feather.',
+    ['rail'],
+    [ball(212, 202), fixed('drum', 616, 611), basket(918, 339)],
+    feather,
+  ],
+  [
+    'Three Snores',
+    'Put the wheel in the path of a snore. Watch the blind.',
+    [],
+    [fixed('wheel', 448, 352, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'blind' })],
+    { ...sky, hook: 'blind' },
+  ],
+  [
+    'A Little Leverage',
+    'Lift the cap. A heavy ball gives a bigger push.',
+    ['heavy', 'light', 'rail'],
+    [fixed('seesaw', 744, 552)],
+    { wind: true },
+  ],
+  [
+    'Double Trouble',
+    'Catch the second bounce. Turn the drum to aim.',
+    ['drum'],
+    [ball(192, 168), fixed('drum', 192, 508, { kick: 1 }), basket(918, 339), rail(403, 456, 0.42)],
+    feather,
+  ],
+  [
+    'Breakfast in Bed',
+    'Connect the basket to the lid. Send the cinnamon towards Pip.',
+    ['cord', 'fan'],
+    [ball(190, 158), basket(190, 436)],
+    { ...breakfast, hook: 'lid' },
+  ],
+  [
+    'Pop Goes the Toast',
+    'Roll a ball onto the paddle. Pop the toast up to the latch.',
+    ['rail', 'toaster'],
+    [ball(192, 162), fixed('fan', 212, 545)],
+    { wind: true },
+  ],
+  [
+    'The Great Tea Party',
+    'Use two gutters to guide cold drops onto Pip’s nose.',
+    ['rail', 'rail'],
+    [],
+    { water: true, spout: [196, 216], scale: 0.84 },
+  ],
+  [
+    'A Recipe for Disaster',
+    'Try cinnamon or cold water. The orange can power either.',
+    ['rail', 'fan', 'cord'],
+    [fixed('orange', 202, 139), fixed('seesaw', 322, 489), basket(690, 535)],
+    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641] },
+  ],
+  [
+    'Rise and Shine',
+    'Turn the mirror. Let the snores lift the shutter.',
+    ['wheel'],
+    [mirror()],
+    { ...sky, ray: true, hook: 'shutter', auto: true },
+  ],
+  [
+    'A Patch of Blue',
+    'Point one fan at both the wheel and the cloud.',
+    ['fan'],
+    [fixed('wheel', 467, 321), fixed('mirror', 704, 512, { a: 1 })],
+    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true },
+  ],
+  [
+    'All Aboard!',
+    'Link the lever to the quilt. Catch the bird’s door on the same end.',
+    ['seesaw', 'cord'],
+    [fixed('fan', 313, 473)],
+    { wind: true, hook: 'quilt' },
+  ],
+  [
+    'Five More Minutes',
+    'One cord, two covers. Choose sunlight or cinnamon.',
+    ['rail', 'wheel', 'cord'],
+    [ball(181, 153), basket(578, 415), mirror(), fixed('fan', 416, 552, { a: 6, rotate: true })],
+    { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648] },
+  ],
 ]
-const boards = boardRows.map(([title,hint,tray,set,options],i)=>({
-  title,hint,tray,set,n:i+1,room:Math.floor(i/4),...options
+const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
+  title,
+  hint,
+  tray,
+  set,
+  n: i + 1,
+  room: Math.floor(i / 4),
+  ...options,
 }))
-function angles(p){return parts[p.kind]?.[1]||[0]}
-function hooks(b) {
-  return b.n===12?['mask','quilt']:b.hook?[b.hook]:[]
+function angles(p) {
+  return parts[p.kind]?.[1] || [0]
 }
-function hookPoint(b,id){
-  if(id==='lid') return [(b.bun||targets.bun)[0], (b.bun||targets.bun)[1]-56]
+function hooks(b) {
+  return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
+}
+function hookPoint(b, id) {
+  if (id === 'lid') return [(b.bun || targets.bun)[0], (b.bun || targets.bun)[1] - 56]
   return targets[id]
 }
-const sources=['basket','wheel','seesaw']
-function outlet(p){
-  return p.kind==='seesaw'?[p.x-120,p.y-22]:p.kind==='basket'?[p.x-80,p.y+22]:[p.x,p.y]
+const sources = ['basket', 'wheel', 'seesaw']
+function outlet(p) {
+  return p.kind === 'seesaw' ? [p.x - 120, p.y - 22] : p.kind === 'basket' ? [p.x - 80, p.y + 22] : [p.x, p.y]
 }
-const ballKinds=['ball','heavy','light','orange']
-const trayFor=(b,tinker,wins)=>{
-  if(!tinker)return b.tray
+const ballKinds = ['ball', 'heavy', 'light', 'orange']
+const trayFor = (b, tinker, wins) => {
+  if (!tinker) return b.tray
   const unlocked = new Set(b.tray)
-  for(const other of boards) if(wins[other.n]){
-    for(const k of [...other.tray,...other.set.map(p=>p.kind)]) if(parts[k]&&k!=="toaster") unlocked.add(k)
-    if(other.plume)unlocked.add('feather')
-  }
+  for (const other of boards)
+    if (wins[other.n]) {
+      for (const k of [...other.tray, ...other.set.map((p) => p.kind)])
+        if (parts[k] && k !== 'toaster') unlocked.add(k)
+      if (other.plume) unlocked.add('feather')
+    }
   return [...unlocked]
 }
-function stock(b,layout,tinker,wins){
-  const tray=trayFor(b,tinker,wins)
-  const loose=layout.filter(p=>!p.fixed)
-  return [...new Set(tray)].map(kind=>{
-    let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
-       tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
-    if(ballKinds.includes(kind)) count=Math.min(tinker?12-loose.length:count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
-    if((kind==='mirror'&&!b.ray)|| (kind==='cord'&&b.auto)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
-    return {kind,count:Math.max(0,count)}
+function stock(b, layout, tinker, wins) {
+  const tray = trayFor(b, tinker, wins)
+  const loose = layout.filter((p) => !p.fixed)
+  return [...new Set(tray)].map((kind) => {
+    let count = tinker
+      ? Math.min(12 - loose.length, (parts[kind][2] || 1) - loose.filter((p) => p.kind === kind).length)
+      : tray.filter((k) => k === kind).length - loose.filter((p) => p.kind === kind).length
+    if (ballKinds.includes(kind))
+      count = Math.min(
+        tinker ? 12 - loose.length : count,
+        (tinker ? 2 : 1) - loose.filter((p) => ballKinds.includes(p.kind)).length,
+      )
+    if (
+      (kind === 'mirror' && !b.ray) ||
+      (kind === 'cord' && b.auto) ||
+      (kind === 'cord' && !hooks(b).length) ||
+      (kind === 'feather' && !layout.some((p) => p.kind === 'basket'))
+    )
+      count = 0
+    return { kind, count: Math.max(0, count) }
   })
 }
-function fresh(b){return b.set.map(p=>({...p}))}
-function scaleOf(b,p){return p.s|| (p.kind==='rail'?b.scale||1:1)}
-const snap=v=>Math.round(v/32)*32
-const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi))
-function placement(b,layout,k,x,y){
-  if(k==='feather'){
-    const basket=layout.find(p=>p.kind==='basket'&&Math.hypot(p.x-x,p.y+75-y)<115)
-    return basket?[basket.x,basket.y+75,basket.id]:null
+function fresh(b) {
+  return b.set.map((p) => ({ ...p }))
+}
+function scaleOf(b, p) {
+  return p.s || (p.kind === 'rail' ? b.scale || 1 : 1)
+}
+const snap = (v) => Math.round(v / 32) * 32
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(v, hi))
+function placement(b, layout, k, x, y) {
+  if (k === 'feather') {
+    const basket = layout.find((p) => p.kind === 'basket' && Math.hypot(p.x - x, p.y + 75 - y) < 115)
+    return basket ? [basket.x, basket.y + 75, basket.id] : null
   }
-  x=snap(x); y=snap(y)
-  if(ballKinds.includes(k)){y=160;if(b.n===3&&x>384)return null}
-  if(k==="rail"&&b.water){
-    for(const [gx,gy] of [[320,288],[640,416]])if(Math.hypot(x-gx,y-gy)<=70){x=gx;y=gy}
+  x = snap(x)
+  y = snap(y)
+  if (ballKinds.includes(k)) {
+    y = 160
+    if (b.n === 3 && x > 384) return null
   }
-  if(k==='toaster')y=512
-  if(k==='basket'&&x>=864&&x<=928&&y>=288&&y<=384){
-    if(layout.some(p=>p.kind==='basket'&&p.x>840))return null
-    return [918,339]
+  if (k === 'rail' && b.water) {
+    for (const [gx, gy] of [
+      [320, 288],
+      [640, 416],
+    ])
+      if (Math.hypot(x - gx, y - gy) <= 70) {
+        x = gx
+        y = gy
+      }
   }
-  const w={rail:190,drum:112,seesaw:146,wheel:76,fan:70,mirror:80,basket:112,toaster:82}[k]||40
-  if(b.n===11&&k==='seesaw'&&y===320&&x<=1024&&x>=704)return [x,y]
-  if(x<w+16||y<96||y>640||x+w>1380|| (x+w>956&&y>344) || (x+w>1070&&y<350)) return null
-  if(layout.some(p=>!['cord','feather'].includes(p.kind)&&Math.hypot(p.x-x,p.y-y)<65))return null
-  return [x,y]
+  if (k === 'toaster') y = 512
+  if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
+    if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
+    return [918, 339]
+  }
+  const w =
+    { rail: 190, drum: 112, seesaw: 146, wheel: 76, fan: 70, mirror: 80, basket: 112, toaster: 82 }[k] || 40
+  if (b.n === 11 && k === 'seesaw' && y === 320 && x <= 1024 && x >= 704) return [x, y]
+  if (
+    x < w + 16 ||
+    y < 96 ||
+    y > 640 ||
+    x + w > 1380 ||
+    (x + w > 956 && y > 344) ||
+    (x + w > 1070 && y < 350)
+  )
+    return null
+  if (layout.some((p) => !['cord', 'feather'].includes(p.kind) && Math.hypot(p.x - x, p.y - y) < 65))
+    return null
+  return [x, y]
 }
 
 // Fixed-step tabletop simulation. Input is a snapshot, output is state and sound events.
 // Rolling and free flight use the same units as the drawings. Hinged toys have stops.
 
-const stepTime=1/120
-const gravity=930
-const near=(x,y,X,Y,r)=>Math.hypot(x-X,y-Y)<=r
-const rad=a=>a*Math.PI/180
-const approach=(value,dest,rate)=>value+clamp(dest-value,-rate,rate)
-function spawn(p,r=30){
-  return {x:p.x,y:p.y,vx:0,vy:0,r,kind:p.kind,spin:0,id:p.id,held:false,done:false}
+const stepTime = 1 / 120
+const gravity = 930
+const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
+const rad = (a) => (a * Math.PI) / 180
+const approach = (value, dest, rate) => value + clamp(dest - value, -rate, rate)
+function spawn(p, r = 30) {
+  return { x: p.x, y: p.y, vx: 0, vy: 0, r, kind: p.kind, spin: 0, id: p.id, held: false, done: false }
 }
 /**
  * Build a run from an immutable editor snapshot. Distances are in stage pixels.
@@ -255,295 +758,497 @@ function spawn(p,r=30){
  * @param {import('./boards.js').Piece[]} layout
  * @param {number} phase Breath cycle fraction at the moment Run starts.
  */
-function machine(b,layout,phase=0){
-  const toys=layout.filter(p=>p.kind!=='cord').map(p=>({...p}))
-  const balls=toys.filter(p=>ballKinds.includes(p.kind)).map(p=>spawn(p,p.kind==='heavy'?34:p.kind==='light'?24:30))
-  const s={b,layout,toys,balls,tick:0,t:0,phase,breath:phase,hits:0,events:[],trace:[],outcome:'',at:0,air:[],ribbon:[],ray:[],spots:[],drops:0,cloud:0,
-    door:0,quilt:0,mask:0,cap:0,open:0,blind:0,shutter:0,lid:b.n===12?1:0,tilt:0,lever:0,flung:0}
-  for(const p of toys)Object.assign(p,{load:0,down:0,flash:0,turn:0,clicks:0,drive:0,angle:angles(p)[p.a]||0,pluck:0})
-  s.segs=toys.filter(p=>p.kind==='rail').map(p=>{
-    const a=rad(p.angle)
-    return {...p,m:Math.tan(a),half:190*Math.cos(a)*scaleOf(b,p)}
-  })
+function machine(b, layout, phase = 0) {
+  const toys = layout.filter((p) => p.kind !== 'cord').map((p) => ({ ...p }))
+  const balls = toys
+    .filter((p) => ballKinds.includes(p.kind))
+    .map((p) => spawn(p, p.kind === 'heavy' ? 34 : p.kind === 'light' ? 24 : 30))
+  const s = {
+    b,
+    layout,
+    toys,
+    balls,
+    tick: 0,
+    t: 0,
+    phase,
+    breath: phase,
+    hits: 0,
+    events: [],
+    trace: [],
+    outcome: '',
+    at: 0,
+    air: [],
+    ribbon: [],
+    ray: [],
+    spots: [],
+    drops: 0,
+    cloud: 0,
+    door: 0,
+    quilt: 0,
+    mask: 0,
+    cap: 0,
+    open: 0,
+    blind: 0,
+    shutter: 0,
+    lid: b.n === 12 ? 1 : 0,
+    tilt: 0,
+    lever: 0,
+    flung: 0,
+  }
+  for (const p of toys)
+    Object.assign(p, {
+      load: 0,
+      down: 0,
+      flash: 0,
+      turn: 0,
+      clicks: 0,
+      drive: 0,
+      angle: angles(p)[p.a] || 0,
+      pluck: 0,
+    })
+  s.segs = toys
+    .filter((p) => p.kind === 'rail')
+    .map((p) => {
+      const a = rad(p.angle)
+      return { ...p, m: Math.tan(a), half: 190 * Math.cos(a) * scaleOf(b, p) }
+    })
   return s
 }
-function cue(s,name,x=720,strength=1){s.events.push({name,x,strength,tick:s.tick})}
-function wake(s,kind){
-  if(s.outcome)return
-  s.outcome=kind;s.at=s.t;cue(s,kind,980)
+function cue(s, name, x = 720, strength = 1) {
+  s.events.push({ name, x, strength, tick: s.tick })
 }
-function bouncePower(s,p){return s.b.n===4?-664:-840}
-function roll(s,q,dt){
-  if(q.done||q.held)return
-  const prev=q.y
-  if(q.rail){
-    const p=q.rail
-    const a=gravity*p.m/(1+p.m*p.m)/1.4
-    q.vx+=a*dt
-    q.x+=q.vx*dt
-    q.vy=q.vx*p.m
-    q.y=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
-    if(Math.abs(q.x-p.x)>p.half+q.r*Math.sin(Math.abs(rad(p.angle)))){q.rail=null;q.last=p.id}
-  }else{
-    q.vy+=gravity*dt
-    q.x+=q.vx*dt;q.y+=q.vy*dt
-    for(const p of s.segs) {
-      if(q.last===p.id||Math.abs(q.x-p.x)>p.half+2)continue
-      const h=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
-      if(prev<=h+1&&q.y>=h&&q.vy>p.m*q.vx){
-        q.rail=p;q.y=h;q.vx=q.kind==="drop"?Math.max(0,q.vx)*.95:0;q.vy=0
-        cue(s,'roll',q.x,q.kind==='drop'?.36:.9);break
+function wake(s, kind) {
+  if (s.outcome) return
+  s.outcome = kind
+  s.at = s.t
+  cue(s, kind, 980)
+}
+function bouncePower(s, p) {
+  return s.b.n === 4 ? -664 : -840
+}
+function roll(s, q, dt) {
+  if (q.done || q.held) return
+  const prev = q.y
+  if (q.rail) {
+    const p = q.rail
+    const a = (gravity * p.m) / (1 + p.m * p.m) / 1.4
+    q.vx += a * dt
+    q.x += q.vx * dt
+    q.vy = q.vx * p.m
+    q.y = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
+    if (Math.abs(q.x - p.x) > p.half + q.r * Math.sin(Math.abs(rad(p.angle)))) {
+      q.rail = null
+      q.last = p.id
+    }
+  } else {
+    q.vy += gravity * dt
+    q.x += q.vx * dt
+    q.y += q.vy * dt
+    for (const p of s.segs) {
+      if (q.last === p.id || Math.abs(q.x - p.x) > p.half + 2) continue
+      const h = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
+      if (prev <= h + 1 && q.y >= h && q.vy > p.m * q.vx) {
+        q.rail = p
+        q.y = h
+        q.vx = q.kind === 'drop' ? Math.max(0, q.vx) * 0.95 : 0
+        q.vy = 0
+        cue(s, 'roll', q.x, q.kind === 'drop' ? 0.36 : 0.9)
+        break
       }
     }
   }
-  q.spin+=q.vx*dt/q.r
-  if(s.tick%6===0&&s.trace.length<250)s.trace.push([q.x,q.y])
-  for(const p of s.toys){
-    const x=q.x-p.x
-    if(p.kind==='drum'&&Math.abs(x)<105&&q.vy>0&&prev+q.r<=p.y+1&&q.y+q.r>=p.y){
-      p.flash=1;q.rail=null;q.y=p.y-q.r
-      const aim=p.kick||p.angle
-      q.vx=p.kick?378:aim?aim*155:q.vx*(s.b.n===4?.15:.53)
-      q.vy=p.kick?-695:bouncePower(s,p);q.last=null;cue(s,'drum',q.x)
+  q.spin += (q.vx * dt) / q.r
+  if (s.tick % 6 === 0 && s.trace.length < 250) s.trace.push([q.x, q.y])
+  for (const p of s.toys) {
+    const x = q.x - p.x
+    if (p.kind === 'drum' && Math.abs(x) < 105 && q.vy > 0 && prev + q.r <= p.y + 1 && q.y + q.r >= p.y) {
+      p.flash = 1
+      q.rail = null
+      q.y = p.y - q.r
+      const aim = p.kick || p.angle
+      q.vx = p.kick ? 378 : aim ? aim * 155 : q.vx * (s.b.n === 4 ? 0.15 : 0.53)
+      q.vy = p.kick ? -695 : bouncePower(s, p)
+      q.last = null
+      cue(s, 'drum', q.x)
     }
-    if(p.kind==='basket'&&q.kind!=='drop'&&!p.load&&Math.abs(x)<89&&prev<=p.y&&q.y>=p.y&&q.vy>0){
-      q.held=p;p.load=1;p.flash=1;q.rail=null;cue(s,'catch',q.x)
+    if (
+      p.kind === 'basket' &&
+      q.kind !== 'drop' &&
+      !p.load &&
+      Math.abs(x) < 89 &&
+      prev <= p.y &&
+      q.y >= p.y &&
+      q.vy > 0
+    ) {
+      q.held = p
+      p.load = 1
+      p.flash = 1
+      q.rail = null
+      cue(s, 'catch', q.x)
     }
-    if(p.kind==='seesaw'&&!p.load&&Math.abs(x)<154&&Math.abs(x)>46&&prev+q.r<=p.y-9&&q.y+q.r>=p.y-9){
-      p.side=Math.sign(x);q.held=p;p.load=['heavy','orange'].includes(q.kind)?1:.23;p.flash=1
-      cue(s,'lever',q.x,p.load);q.rail=null
+    if (
+      p.kind === 'seesaw' &&
+      !p.load &&
+      Math.abs(x) < 154 &&
+      Math.abs(x) > 46 &&
+      prev + q.r <= p.y - 9 &&
+      q.y + q.r >= p.y - 9
+    ) {
+      p.side = Math.sign(x)
+      q.held = p
+      p.load = ['heavy', 'orange'].includes(q.kind) ? 1 : 0.23
+      p.flash = 1
+      cue(s, 'lever', q.x, p.load)
+      q.rail = null
     }
-    if(p.kind==='toaster'&&near(q.x,q.y,p.x-112,p.y-12,q.r+31)&&!p.pluck){
-      p.pluck=s.t;q.done=true;cue(s,'toast',p.x)
+    if (p.kind === 'toaster' && near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31) && !p.pluck) {
+      p.pluck = s.t
+      q.done = true
+      cue(s, 'toast', p.x)
     }
   }
-  if(q.kind==='drop'&&near(q.x,q.y,974,548,42)){
-    q.done=true;s.hits++;s.lastDrop=s.t;cue(s,'drip',q.x)
-    if(s.hits>=(s.b.n===7?3:1))wake(s,'cold')
+  if (q.kind === 'drop' && near(q.x, q.y, 974, 548, 42)) {
+    q.done = true
+    s.hits++
+    s.lastDrop = s.t
+    cue(s, 'drip', q.x)
+    if (s.hits >= (s.b.n === 7 ? 3 : 1)) wake(s, 'cold')
   }
-  if(q.x>1440||q.x<0||q.y+q.r>721){
-    q.done=true;s.spots.push([q.x,715]);cue(s,q.kind==='drop'?'drip':'drop',q.x,.45)
+  if (q.x > 1440 || q.x < 0 || q.y + q.r > 721) {
+    q.done = true
+    s.spots.push([q.x, 715])
+    cue(s, q.kind === 'drop' ? 'drip' : 'drop', q.x, 0.45)
   }
 }
-function airHit(stream,x,y){
-  const dx=x-stream.x,dy=y-stream.y
-  const l=dx*stream.c+dy*stream.d
-  return l>=0&&l<stream.len&&Math.abs(dx*stream.d-dy*stream.c)<stream.width
+function airHit(stream, x, y) {
+  const dx = x - stream.x,
+    dy = y - stream.y
+  const l = dx * stream.c + dy * stream.d
+  return l >= 0 && l < stream.len && Math.abs(dx * stream.d - dy * stream.c) < stream.width
 }
-function flow(s,dt){
-  const b=s.b
-  s.air=[]
-  for(const p of s.toys)if(p.kind==='fan'){
-    const c=Math.cos(rad(p.angle)),d=Math.sin(rad(p.angle))
-    let len=840
-    if(c>.99)len=Math.min(len,987-p.x-49)
-    if(b.n===6&&s.open<.8&&p.x<460&&c>.99)len=Math.max(0,460-p.x-49)
-    s.air.push({x:p.x+c*49,y:p.y+d*49,c,d,len,width:48})
-  }
-  const ex=s.breath>.5
-  const snore={x:955,y:544,c:-1,d:0,len:648,width:66}
-  const feeds=(x,y)=>s.air.some(f=>airHit(f,x,y))
-  for(const p of s.toys) if(p.kind==='wheel'){
-    const breath=airHit(snore,p.x,p.y)
-    const wind=feeds(p.x,p.y)
-    if((breath&&ex)||wind)p.turn+=dt*310
-    if(wind)p.drive+=dt
-    if((p.drive>=1.76||breath&&ex&&!p.ex)&&p.clicks<3){
-      p.clicks++;p.drive=0;cue(s,'gear',p.x)
+function flow(s, dt) {
+  const b = s.b
+  s.air = []
+  for (const p of s.toys)
+    if (p.kind === 'fan') {
+      const c = Math.cos(rad(p.angle)),
+        d = Math.sin(rad(p.angle))
+      let len = 840
+      if (c > 0.99) len = Math.min(len, 987 - p.x - 49)
+      if (b.n === 6 && s.open < 0.8 && p.x < 460 && c > 0.99) len = Math.max(0, 460 - p.x - 49)
+      s.air.push({ x: p.x + c * 49, y: p.y + d * 49, c, d, len, width: 48 })
     }
-    p.ex=ex
-    p.down=approach(p.down,p.clicks/3,dt*1.65)
+  const ex = s.breath > 0.5
+  const snore = { x: 955, y: 544, c: -1, d: 0, len: 648, width: 66 }
+  const feeds = (x, y) => s.air.some((f) => airHit(f, x, y))
+  for (const p of s.toys)
+    if (p.kind === 'wheel') {
+      const breath = airHit(snore, p.x, p.y)
+      const wind = feeds(p.x, p.y)
+      if ((breath && ex) || wind) p.turn += dt * 310
+      if (wind) p.drive += dt
+      if ((p.drive >= 1.76 || (breath && ex && !p.ex)) && p.clicks < 3) {
+        p.clicks++
+        p.drive = 0
+        cue(s, 'gear', p.x)
+      }
+      p.ex = ex
+      p.down = approach(p.down, p.clicks / 3, dt * 1.65)
+    }
+  if (b.cloud && feeds(704, 320)) {
+    if (!s.cloud) cue(s, 'cloud', 704)
+    s.cloud = clamp(s.cloud + dt * 0.88)
   }
-  if(b.cloud&&feeds(704,320)){
-    if(!s.cloud)cue(s,'cloud',704)
-    s.cloud=clamp(s.cloud+dt*.88)
+  if (b.wind) {
+    const strong = b.n === 3 || feeds(b.n === 6 ? 920 : 967, b.n === 6 ? 544 : 481)
+    const clear = b.n === 3 ? s.cap : b.n === 6 ? s.open : s.quilt
+    if (clear > 0.88 && strong) wake(s, 'breeze')
   }
-  if(b.wind){
-    const strong=b.n===3||feeds(b.n===6?920:967,b.n===6?544:481)
-    const clear=b.n===3?s.cap:b.n===6?s.open:s.quilt
-    if(clear>.88&&strong)wake(s,'breeze')
-  }
-  if(b.food&&s.lid>.84){
-    const [x,y]=b.bun||targets.bun
-    let px=x,py=y-54
-    s.scentAt??=s.t
-    s.ribbon=[[px,py]]
-    for(let i=0;i<Math.min(90,Math.floor((s.t-s.scentAt)*48));i++){
-      const jet=s.air.find(f=>airHit(f,px,py))
-      px+=jet?jet.c*8:0;py+=jet?jet.d*8-.45:-7
-      if(py<75||px<30||px>1380||px>987)break
-      if(s.segs.some(p=>Math.abs(px-p.x)<p.half&&Math.abs(py-p.y-(px-p.x)*p.m)<7))break
-      s.ribbon.push([px,py])
-      if(near(px,py,974,548,39)&&(b.n!==12||s.quilt>.8)){wake(s,'scent');break}
+  if (b.food && s.lid > 0.84) {
+    const [x, y] = b.bun || targets.bun
+    let px = x,
+      py = y - 54
+    s.scentAt ??= s.t
+    s.ribbon = [[px, py]]
+    for (let i = 0; i < Math.min(90, Math.floor((s.t - s.scentAt) * 48)); i++) {
+      const jet = s.air.find((f) => airHit(f, px, py))
+      px += jet ? jet.c * 8 : 0
+      py += jet ? jet.d * 8 - 0.45 : -7
+      if (py < 75 || px < 30 || px > 1380 || px > 987) break
+      if (s.segs.some((p) => Math.abs(px - p.x) < p.half && Math.abs(py - p.y - (px - p.x) * p.m) < 7)) break
+      s.ribbon.push([px, py])
+      if (near(px, py, 974, 548, 39) && (b.n !== 12 || s.quilt > 0.8)) {
+        wake(s, 'scent')
+        break
+      }
     }
   }
 }
 // A ray can meet the mounted mirror and a loose Tinker mirror in either order.
 // Use exactly the same finite segments for the chalk preview and the moving light.
-function sunbeam(s){
-  const mirrors=s.toys.filter(p=>p.kind==='mirror')
-  let x=704,y=125,dx=0,dy=1
-  const points=[[x,y]]
-  if(s.b.cloud&&s.cloud<.7)return {points:[...points,[704,320]],hit:false}
-  for(let turn=0;turn<=mirrors.length;turn++){
-    let dist=turn?355:600,hit
-    for(const m of mirrors){
-      const a=rad(m.angle),c=Math.cos(a),d=Math.sin(a)
-      const cross=dx*d-dy*c
+function sunbeam(s) {
+  const mirrors = s.toys.filter((p) => p.kind === 'mirror')
+  let x = 704,
+    y = 125,
+    dx = 0,
+    dy = 1
+  const points = [[x, y]]
+  if (s.b.cloud && s.cloud < 0.7) return { points: [...points, [704, 320]], hit: false }
+  for (let turn = 0; turn <= mirrors.length; turn++) {
+    let dist = turn ? 355 : 600,
+      hit
+    for (const m of mirrors) {
+      const a = rad(m.angle),
+        c = Math.cos(a),
+        d = Math.sin(a)
+      const cross = dx * d - dy * c
       // At a parallel detent the silvered edge lets the beam pass through.
-      if(Math.abs(cross)<1e-6)continue
-      const t=((m.x-x)*d-(m.y-y)*c)/cross
-      const u=((m.x-x)*dy-(m.y-y)*dx)/cross
-      if(t>.01&&t<dist&&Math.abs(u)<=75){dist=t;hit=a}
-    }
-    const contact=clamp((1044-x)*dx+(522-y)*dy,0,dist)
-    if(near(x+contact*dx,y+contact*dy,1044,522,38)){
-      points.push([x+contact*dx,y+contact*dy]);return {points,hit:true}
-    }
-    x+=dx*dist;y+=dy*dist;points.push([x,y])
-    if(hit===undefined)break
-    const a=2*hit-Math.atan2(dy,dx)
-    dx=Math.cos(a);dy=Math.sin(a)
-  }
-  return {points,hit:false}
-}
-function light(s){
-  const b=s.b
-  if(!b.sun)return
-  if(!b.ray){if(s.blind>.98)wake(s,'light');return}
-  const ray=sunbeam(s)
-  s.ray=ray.points
-  if(ray.hit&&(b.n===12?s.mask>.88:s.shutter>.9))wake(s,'light')
-}
-function drive(s,dt){
-  const b=s.b
-  if(b.n===11)s.door=clamp((s.t-1)*2)*clamp((5-s.t)*2)
-  for(const p of s.toys){
-    p.flash=Math.max(0,p.flash-dt*3)
-    if(p.kind==='basket'){
-      if(p.load)p.down=1-Math.exp(-6*(1-p.flash)/3)*Math.cos(13*(1-p.flash)/3)*p.flash
-      const plume=(p.fixed&&b.plume)||s.toys.some(f=>f.kind==='feather'&&f.parent===p.id)
-      if(plume){
-        p.swing=46*Math.sin(s.breath*2*Math.PI)
-        p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
-        if((!p.load||p.down>.95)&&near(...p.tip,974,548,19)&&!(b.n===12&&s.quilt<.8))wake(s,'tickle')
+      if (Math.abs(cross) < 1e-6) continue
+      const t = ((m.x - x) * d - (m.y - y) * c) / cross
+      const u = ((m.x - x) * dy - (m.y - y) * dx) / cross
+      if (t > 0.01 && t < dist && Math.abs(u) <= 75) {
+        dist = t
+        hit = a
       }
     }
-    if(p.kind==='seesaw'){
-      if(b.n===11){
-        let offset=870-p.x
+    const contact = clamp((1044 - x) * dx + (522 - y) * dy, 0, dist)
+    if (near(x + contact * dx, y + contact * dy, 1044, 522, 38)) {
+      points.push([x + contact * dx, y + contact * dy])
+      return { points, hit: true }
+    }
+    x += dx * dist
+    y += dy * dist
+    points.push([x, y])
+    if (hit === undefined) break
+    const a = 2 * hit - Math.atan2(dy, dx)
+    dx = Math.cos(a)
+    dy = Math.sin(a)
+  }
+  return { points, hit: false }
+}
+function light(s) {
+  const b = s.b
+  if (!b.sun) return
+  if (!b.ray) {
+    if (s.blind > 0.98) wake(s, 'light')
+    return
+  }
+  const ray = sunbeam(s)
+  s.ray = ray.points
+  if (ray.hit && (b.n === 12 ? s.mask > 0.88 : s.shutter > 0.9)) wake(s, 'light')
+}
+function drive(s, dt) {
+  const b = s.b
+  if (b.n === 11) s.door = clamp((s.t - 1) * 2) * clamp((5 - s.t) * 2)
+  for (const p of s.toys) {
+    p.flash = Math.max(0, p.flash - dt * 3)
+    if (p.kind === 'basket') {
+      if (p.load)
+        p.down = 1 - Math.exp((-6 * (1 - p.flash)) / 3) * Math.cos((13 * (1 - p.flash)) / 3) * p.flash
+      const plume = (p.fixed && b.plume) || s.toys.some((f) => f.kind === 'feather' && f.parent === p.id)
+      if (plume) {
+        p.swing = 46 * Math.sin(s.breath * 2 * Math.PI)
+        p.tip = [
+          p.x - 12 + 90 * Math.sin(rad(p.swing)),
+          p.y + 104 + 42 * p.down + 90 * Math.cos(rad(p.swing)),
+        ]
+        if ((!p.load || p.down > 0.95) && near(...p.tip, 974, 548, 19) && !(b.n === 12 && s.quilt < 0.8))
+          wake(s, 'tickle')
+      }
+    }
+    if (p.kind === 'seesaw') {
+      if (b.n === 11) {
+        let offset = 870 - p.x
         // The door descends onto either end, pulling only the left-hand hook.
-        if(Math.abs(offset)>55&&Math.abs(offset)<158&&Math.abs(p.y-320)<55){
-          p.side=Math.sign(offset);p.load=s.door
+        if (Math.abs(offset) > 55 && Math.abs(offset) < 158 && Math.abs(p.y - 320) < 55) {
+          p.side = Math.sign(offset)
+          p.load = s.door
         }
       }
-      p.down=approach(p.down,p.load,dt*3)
-      if(p.side===-1){
-        if(b.n===3){if(!s.cap&&p.down)cue(s,'cap');s.cap=p.down}
-        if(b.n===8)s.tilt=p.down
+      p.down = approach(p.down, p.load, dt * 3)
+      if (p.side === -1) {
+        if (b.n === 3) {
+          if (!s.cap && p.down) cue(s, 'cap')
+          s.cap = p.down
+        }
+        if (b.n === 8) s.tilt = p.down
       }
     }
-    if(p.kind==='toaster'&&p.pluck){
-      const u=s.t-p.pluck
-      p.toast=[p.x,p.y-25-730*u+510*u*u]
-      if(near(...p.toast,...targets.latch,53)){if(!s.open)cue(s,'click');s.open=1}
+    if (p.kind === 'toaster' && p.pluck) {
+      const u = s.t - p.pluck
+      p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
+      if (near(...p.toast, ...targets.latch, 53)) {
+        if (!s.open) cue(s, 'click')
+        s.open = 1
+      }
     }
   }
-  for(const q of s.balls)if(q.held){
-    const p=q.held
-    q.x=p.kind==='basket'?p.x:p.x+p.side*114
-    q.y=p.kind==='basket'?p.y+42*p.down:p.y-q.r-13+27*p.down
-  }
-  for(const line of s.layout.filter(p=>p.kind==='cord')){
-    const p=s.toys.find(p=>p.id===line.from)
-    if(p&&!(p.kind==='seesaw'&&p.side!==-1)){
-      if(line.to==='lid'&&!s.lid&&p.down>0)cue(s,'lid',p.x)
-      s[line.to]=clamp(p.down)
+  for (const q of s.balls)
+    if (q.held) {
+      const p = q.held
+      q.x = p.kind === 'basket' ? p.x : p.x + p.side * 114
+      q.y = p.kind === 'basket' ? p.y + 42 * p.down : p.y - q.r - 13 + 27 * p.down
+    }
+  for (const line of s.layout.filter((p) => p.kind === 'cord')) {
+    const p = s.toys.find((p) => p.id === line.from)
+    if (p && !(p.kind === 'seesaw' && p.side !== -1)) {
+      if (line.to === 'lid' && !s.lid && p.down > 0) cue(s, 'lid', p.x)
+      s[line.to] = clamp(p.down)
     }
   }
-  if(b.auto)s.shutter=s.toys.find(p=>p.kind==='wheel')?.down||0
+  if (b.auto) s.shutter = s.toys.find((p) => p.kind === 'wheel')?.down || 0
 }
-function step(s){
-  if(s.outcome)return
-  const dt=stepTime
-  s.tick++;s.t=s.tick*dt
-  const old=s.breath;s.breath=(s.phase+s.t/1.76)%1
-  if(s.breath<old||s.tick===1)cue(s,'snore',980,.58)
-  if(s.b.water&&(s.b.n===7||s.tilt>.75)&&s.drops<3&&s.t>=(s.nextDrop||.32)){
-    const [x,y]=s.b.spout
-    s.balls.push(spawn({x,y,id:'drop'+s.drops,kind:'drop'},14))
-    s.drops++;s.nextDrop=s.t+.44;cue(s,'water',x)
+function step(s) {
+  if (s.outcome) return
+  const dt = stepTime
+  s.tick++
+  s.t = s.tick * dt
+  const old = s.breath
+  s.breath = (s.phase + s.t / 1.76) % 1
+  if (s.breath < old || s.tick === 1) cue(s, 'snore', 980, 0.58)
+  if (s.b.water && (s.b.n === 7 || s.tilt > 0.75) && s.drops < 3 && s.t >= (s.nextDrop || 0.32)) {
+    const [x, y] = s.b.spout
+    s.balls.push(spawn({ x, y, id: 'drop' + s.drops, kind: 'drop' }, 14))
+    s.drops++
+    s.nextDrop = s.t + 0.44
+    cue(s, 'water', x)
   }
-  for(const q of s.balls)roll(s,q,dt)
-  drive(s,dt);flow(s,dt);light(s)
-  const busy=s.balls.some(q=>!q.done&&!q.held)
-  const active=s.toys.some(p=>p.kind==='seesaw'&&p.down<p.load||p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
-  const winding=s.toys.some(p=>p.kind==='wheel'&&p.clicks)
-  const end=s.b.n===11?5.1:s.b.sun&&winding?6.4:s.b.food?4.4:s.b.n===10?2.3:1.55
-  if(!s.outcome&&!s.tinker&&((s.t>end&&!busy&&!active)||s.t>10)){
-    s.outcome='miss';s.at=s.t;cue(s,'miss')
+  for (const q of s.balls) roll(s, q, dt)
+  drive(s, dt)
+  flow(s, dt)
+  light(s)
+  const busy = s.balls.some((q) => !q.done && !q.held)
+  const active = s.toys.some(
+    (p) =>
+      (p.kind === 'seesaw' && p.down < p.load) ||
+      (p.kind === 'wheel' && p.clicks > 0 && p.clicks < 3) ||
+      (p.pluck && s.t < p.pluck + 1.6) ||
+      (p.tip && p.load),
+  )
+  const winding = s.toys.some((p) => p.kind === 'wheel' && p.clicks)
+  const end = s.b.n === 11 ? 5.1 : s.b.sun && winding ? 6.4 : s.b.food ? 4.4 : s.b.n === 10 ? 2.3 : 1.55
+  if (!s.outcome && !s.tinker && ((s.t > end && !busy && !active) || s.t > 10)) {
+    s.outcome = 'miss'
+    s.at = s.t
+    cue(s, 'miss')
   }
 }
 
 
-const rules=1
-const wakeNames=['tickle','light','scent','breeze','cold']
-const blank=()=>({rules,phase:0,wins:{},work:{},inventions:{},last:1,music:.68,effects:.82,muted:false,reduce:false})
-function validLayout(b,l,tinker,wins){
-  if(!Array.isArray(l)||l.length<b.set.length||l.length>b.set.length+12)return false
-  const built=fresh(b)
-  for(const [i,p] of l.entries()){
-    if(!p||typeof p.kind!=='string'||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
-    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
-    const base=b.set[i]
-    if(base){
-      const expected={...base}
-      if(base.move)Object.assign(expected,{x:p.x,y:p.y})
-      if(base.rotate)expected.a=p.a
-      if(Object.keys(p).length!==Object.keys(expected).length||Object.keys(expected).some(k=>p[k]!==expected[k]))return false
-      built[i]=p
-      if(!base.move)continue
-    }else{
-      const fields=['id','kind','x','y','a']
-      if(p.kind==='cord')fields.push('from','to')
-      if(p.kind==='feather')fields.push('parent')
-      if(Object.keys(p).some(k=>!fields.includes(k)))return false
-      if(built.some(v=>v.id===p.id)||!stock(b,built,tinker,wins).some(v=>v.kind===p.kind&&v.count>0))return false
-      if(p.kind==='cord'){
-        if(!hooks(b).includes(p.to)||!built.some(v=>sources.includes(v.kind)&&v.id===p.from)||
-          built.some(v=>v.from===p.from||v.to===p.to)||p.x!==0||p.y!==0)return false
-        built.push(p);continue
+const rules = 1
+const wakeNames = ['tickle', 'light', 'scent', 'breeze', 'cold']
+const blank = () => ({
+  rules,
+  phase: 0,
+  wins: {},
+  work: {},
+  inventions: {},
+  last: 1,
+  music: 0.68,
+  effects: 0.82,
+  muted: false,
+  reduce: false,
+})
+function validLayout(b, l, tinker, wins) {
+  if (!Array.isArray(l) || l.length < b.set.length || l.length > b.set.length + 12) return false
+  const built = fresh(b)
+  for (const [i, p] of l.entries()) {
+    if (
+      !p ||
+      typeof p.kind !== 'string' ||
+      typeof p.id !== 'string' ||
+      !/^[a-z0-9]+$/i.test(p.id) ||
+      (!Object.hasOwn(parts, p.kind) && p.kind !== 'orange')
+    )
+      return false
+    if (
+      !Number.isFinite(p.x) ||
+      !Number.isFinite(p.y) ||
+      !Number.isInteger(p.a) ||
+      p.a < 0 ||
+      p.a >= angles(p).length
+    )
+      return false
+    const base = b.set[i]
+    if (base) {
+      const expected = { ...base }
+      if (base.move) Object.assign(expected, { x: p.x, y: p.y })
+      if (base.rotate) expected.a = p.a
+      if (
+        Object.keys(p).length !== Object.keys(expected).length ||
+        Object.keys(expected).some((k) => p[k] !== expected[k])
+      )
+        return false
+      built[i] = p
+      if (!base.move) continue
+    } else {
+      const fields = ['id', 'kind', 'x', 'y', 'a']
+      if (p.kind === 'cord') fields.push('from', 'to')
+      if (p.kind === 'feather') fields.push('parent')
+      if (Object.keys(p).some((k) => !fields.includes(k))) return false
+      if (
+        built.some((v) => v.id === p.id) ||
+        !stock(b, built, tinker, wins).some((v) => v.kind === p.kind && v.count > 0)
+      )
+        return false
+      if (p.kind === 'cord') {
+        if (
+          !hooks(b).includes(p.to) ||
+          !built.some((v) => sources.includes(v.kind) && v.id === p.from) ||
+          built.some((v) => v.from === p.from || v.to === p.to) ||
+          p.x !== 0 ||
+          p.y !== 0
+        )
+          return false
+        built.push(p)
+        continue
       }
       built.push(p)
     }
-    const pos=placement(b,built.filter(v=>v!==p),p.kind,p.x,p.y)
-    if(!pos||pos[0]!==p.x||pos[1]!==p.y||pos[2]!==p.parent)return false
+    const pos = placement(
+      b,
+      built.filter((v) => v !== p),
+      p.kind,
+      p.x,
+      p.y,
+    )
+    if (!pos || pos[0] !== p.x || pos[1] !== p.y || pos[2] !== p.parent) return false
   }
   return true
 }
-function restore(raw){
-  if(!raw||raw.rules!==rules||raw.phase!==0||['wins','work','inventions'].some(k=>!raw[k]||Object.getPrototypeOf(raw[k])!==Object.prototype))throw Error('Different game version')
-  const result=blank()
-  for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
-  for(const k of ['muted','reduce','ended'])if(raw[k]!==undefined)result[k]=raw[k]===true
-  if(boards.some(b=>b.n===raw.last))result.last=raw.last
-  for(const b of boards){
-    const n=b.n,w=raw.wins?.[n]
-    if(w){
-      result.wins[n]={}
-      if(!Object.keys(w).length)throw Error('Empty picture')
-      for(const [kind,l] of Object.entries(w)){
-        if(!wakeNames.includes(kind)||!validLayout(b,l,false,{}))throw Error('Unknown picture')
-        result.wins[n][kind]=l
+function restore(raw) {
+  if (
+    !raw ||
+    raw.rules !== rules ||
+    raw.phase !== 0 ||
+    ['wins', 'work', 'inventions'].some((k) => !raw[k] || Object.getPrototypeOf(raw[k]) !== Object.prototype)
+  )
+    throw Error('Different game version')
+  const result = blank()
+  for (const k of ['music', 'effects'])
+    if (Number.isFinite(raw[k]) && raw[k] >= 0 && raw[k] <= 1) result[k] = raw[k]
+  for (const k of ['muted', 'reduce', 'ended']) if (raw[k] !== undefined) result[k] = raw[k] === true
+  if (boards.some((b) => b.n === raw.last)) result.last = raw.last
+  for (const b of boards) {
+    const n = b.n,
+      w = raw.wins?.[n]
+    if (w) {
+      result.wins[n] = {}
+      if (!Object.keys(w).length) throw Error('Empty picture')
+      for (const [kind, l] of Object.entries(w)) {
+        if (!wakeNames.includes(kind) || !validLayout(b, l, false, {})) throw Error('Unknown picture')
+        result.wins[n][kind] = l
       }
     }
   }
-  for(const b of boards)for(const k of ['work','inventions']){
-    const l=raw[k]?.[b.n]
-    if(!l)continue
-    if((k==='inventions'&&!result.wins[b.n])||!validLayout(b,l,k==='inventions',result.wins))throw Error('Invalid machine')
-    result[k][b.n]=l
-  }
+  for (const b of boards)
+    for (const k of ['work', 'inventions']) {
+      const l = raw[k]?.[b.n]
+      if (!l) continue
+      if ((k === 'inventions' && !result.wins[b.n]) || !validLayout(b, l, k === 'inventions', result.wins))
+        throw Error('Invalid machine')
+      result[k][b.n] = l
+    }
   return result
 }
 
@@ -831,13 +1536,18 @@ function createActors(group, level) {
   const kitchen = n >= 5 && n <= 8
   const tower = n >= 9
   const ink = '#532b32'
-  const wool = tower ? ['#b2a1ed','#7358a1','#443463'] :
-    kitchen ? ['#87e2cc','#3fa49f','#23526d'] : ['#86bad5','#5178b5','#2a4278']
-  const grad = (id, stops, horizontal = false) => `<linearGradient id="act-${id}" ${horizontal ? '' : 'x2="0" y2="1"'}>${
-    stops.map((c,i) => `<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')
-  }</linearGradient>`
-  const star = (x,y,s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14" fill="#fff1ba" stroke="none"/>`
-  const bolt = x => `<g transform="translate(${x} 687)">
+  const wool = tower
+    ? ['#b2a1ed', '#7358a1', '#443463']
+    : kitchen
+      ? ['#87e2cc', '#3fa49f', '#23526d']
+      : ['#86bad5', '#5178b5', '#2a4278']
+  const grad = (id, stops, horizontal = false) =>
+    `<linearGradient id="act-${id}" ${horizontal ? '' : 'x2="0" y2="1"'}>${stops
+      .map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`)
+      .join('')}</linearGradient>`
+  const star = (x, y, s) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14" fill="#fff1ba" stroke="none"/>`
+  const bolt = (x) => `<g transform="translate(${x} 687)">
     <circle r="11" fill="url(#act-brass)" stroke="#652f29" stroke-width="3"/><path d="M-5 3L6 -4" stroke="#8c4026" stroke-width="3"/>
   </g>`
   const windowFrame = `
@@ -895,14 +1605,18 @@ function createActors(group, level) {
         </g>
         ${n === 9 ? `<g data-act="shades"><path d="M-49 -27Q-36 -30 -11 -25Q-13 -6 -30 -7Q-44 -8 -49 -27Z" fill="#262b4e"/><path d="M-13 -23L6 -24"/><path d="M-37 -15l8 -8m0 9l8 -8" stroke="#77d7e6" stroke-width="3"/></g>` : ''}
         ${n === 8 ? `<g data-act="napkin"><path d="M0 0Q13 14 43 12L37 51Q7 41 -5 41Z" fill="#fff3cd"/><path d="M2 32l34 9" stroke="#d86558" stroke-width="4"/></g>` : ''}
-        ${n === 10 ? `<g data-act="umbrella">
+        ${
+          n === 10
+            ? `<g data-act="umbrella">
           <path d="M44 16v-108" stroke="#713748"/><path data-act="parasol" fill="url(#act-hat)"/>
           <circle cx="44" cy="-94" r="5" fill="#ffdb72" stroke-width="3"/>
-        </g>` : ''}
+        </g>`
+            : ''
+        }
       </g>
     </g>`
 
-  const eye = side => `<g data-act="${side}">
+  const eye = (side) => `<g data-act="${side}">
     <g data-act="${side}Open">
       <ellipse rx="15" ry="19" fill="#fff5c9" stroke-width="4"/>
       <g data-act="${side}Pupil" stroke="none">
@@ -915,13 +1629,13 @@ function createActors(group, level) {
     <path data-act="${side}Lid" fill="none" stroke-width="7.5"/>
     <path data-act="${side}Brow" d="M-13 -26Q-1 -35 10 -30" fill="none" stroke-width="5"/>
   </g>`
-  const arm = side => `
+  const arm = (side) => `
     <g stroke-width="39" fill="none">
       <path data-act="${side}ArmOutline"/>
       <path data-act="${side}Arm" stroke-width="28" stroke="#dc733c"/>
     </g>
     `
-  const paw = side => `<g data-act="${side}Paw">
+  const paw = (side) => `<g data-act="${side}Paw">
       <path d="M-28 1Q-7 -26 22 -10Q43 14 -5 19Q-42 20 -28 1Z" fill="url(#act-paw)"/>
       <path d="M-13 15l4 -11M3 16l5 -12" stroke-width="4" fill="none"/>
       <path d="M-15 -4q9 -7 18 -6" stroke="#ffe4a4" stroke-width="4" fill="none"/>
@@ -953,11 +1667,15 @@ function createActors(group, level) {
       <path data-act="face" fill="url(#act-fur)"/>
       <path data-act="muzzle" stroke="none" fill="url(#act-cream)"/>
       ${cap}${ear}
-      ${n === 3 ? `<g data-act="flap">
+      ${
+        n === 3
+          ? `<g data-act="flap">
         <path d="M1087 433Q1164 362 1211 433Q1255 492 1213 549Q1170 563 1112 550Z" fill="url(#act-hat)"/>
         <path d="M1096 492Q1140 518 1222 503Q1238 513 1221 541Q1161 565 1101 539Z" fill="url(#act-cream)"/>
         <path d="M1113 513Q1166 531 1219 519" stroke-dasharray="4 10" stroke="#fff9db" stroke-width="6" fill="none"/>
-      </g>` : ''}
+      </g>`
+          : ''
+      }
       <ellipse data-act="blush" rx="23" ry="11" stroke="none" fill="#f46c5b"/>
       <g data-act="freckles" fill="#b9483a" stroke="none">
         <circle cx="-6" cy="-2" r="2.3"/><circle cx="3" cy="2" r="2"/><circle cx="9" cy="-4" r="2"/>
@@ -973,12 +1691,16 @@ function createActors(group, level) {
       <g data-act="farWhiskers" fill="none" stroke-width="4" stroke="#ffe4aa">
         <path d="M1080 570l50 6m-49 4l46 17"/>
       </g>
-      ${n === 12 ? `<g data-act="mask">
+      ${
+        n === 12
+          ? `<g data-act="mask">
         <path d="M1092 512l53 -11" fill="none" stroke="#323265" stroke-width="16"/>
         <path d="M997 499Q1020 482 1051 493Q1117 482 1101 530Q1091 564 1054 539Q1046 532 1038 541Q996 561 997 499Z" fill="url(#act-cloth)" stroke="#29274b"/>
         <path d="M1014 521q9 12 20 1m27 0q11 13 23 -1" stroke="#ffedb9" stroke-width="5" fill="none"/>
-        ${star(1044,507,.62)}
-      </g>` : ''}
+        ${star(1044, 507, 0.62)}
+      </g>`
+          : ''
+      }
       <g data-act="nose">
         <path d="M-17 -3Q-18 -18 6 -14Q32 -2 5 13Q-9 16 -17 -3Z" fill="url(#act-nose)" stroke-width="5"/>
         <ellipse cx="-5" cy="-7" rx="6" ry="3" transform="rotate(-12)" fill="#ffbc96" stroke="none"/>
@@ -991,7 +1713,7 @@ function createActors(group, level) {
   const foot = `<g data-act="foot">
     <path d="M1103 532Q1042 561 1008 536C963 506 943 587 992 608Q1027 621 1107 585Z" fill="url(#act-paw)"/>
     <ellipse cx="1002" cy="581" rx="21" ry="14" fill="#f48066" stroke="none"/>
-    ${[0,1,2].map(i=>`<g data-act="toe${i}"><ellipse rx="${14-i}" ry="${16-i}" fill="#ffcd91" stroke-width="5"/><ellipse cy="2" rx="7" ry="7" stroke="none" fill="#ef8067"/></g>`).join('')}
+    ${[0, 1, 2].map((i) => `<g data-act="toe${i}"><ellipse rx="${14 - i}" ry="${16 - i}" fill="#ffcd91" stroke-width="5"/><ellipse cy="2" rx="7" ry="7" stroke="none" fill="#ef8067"/></g>`).join('')}
   </g>`
 
   const plaid = `<g data-act="blanket" stroke="#1b2f48">
@@ -999,13 +1721,13 @@ function createActors(group, level) {
     <path d="M1227 443Q1170 524 1218 620M1295 468Q1258 550 1296 620M1150 499Q1242 480 1342 521M1140 572Q1240 549 1361 575" fill="none" stroke="#172c53" stroke-width="6" opacity=".34"/>
     <path d="M1223 443Q1166 524 1214 620M1291 468Q1254 550 1292 620M1150 495Q1242 476 1342 517M1140 568Q1240 545 1361 571" fill="none" stroke="#bce3ee" stroke-width="3" opacity=".34"/>
     <path d="M1191 444Q1125 516 1174 611" stroke="#d3edf2" stroke-width="5" stroke-dasharray="6 10" fill="none"/>
-    ${star(1250,525,.96)}${star(1322,591,.68)}${star(1260,590,.52)}
+    ${star(1250, 525, 0.96)}${star(1322, 591, 0.68)}${star(1260, 590, 0.52)}
   </g>`
   const cover = `<g data-act="cover" stroke="#1b2944">
     <path data-act="fold" fill="url(#act-cloth)"/>
     <path data-act="hem" stroke="#b2ecf0" stroke-width="12" fill="none"/>
     <path data-act="seam" stroke="#f8ffff" stroke-width="3" stroke-dasharray="6 10" fill="none"/>
-    <g data-act="patch">${star(0,0,1.05)}${star(23,18,.5)}</g>
+    <g data-act="patch">${star(0, 0, 1.05)}${star(23, 18, 0.5)}</g>
   </g>`
   const paper = `<g data-act="paper" stroke-width="5">
     <path d="M-68 -53q60 5 132 -3l3 106q-66 -4 -135 4Z" fill="#fff1bc"/>
@@ -1023,18 +1745,18 @@ function createActors(group, level) {
   </g>`
   const tail = 'M1262 485C1381 475 1403 607 1316 617C1246 627 1240 549 1289 543Q1337 538 1327 582'
   group.innerHTML = `<defs>
-    ${grad('sky',tower ? ['#6c83c5','#fda994','#ffe395'] : ['#ff907a','#ffca73','#fff6ae'])}
-    ${grad('wood',['#ffd787','#da7838','#953824'])}
-    ${grad('brass',['#b05325','#ffbf44','#fff7a4','#ffbf3e','#d76226'],true)}
-    ${grad('cloth',wool)}
-    ${grad('jade',['#9af2ae','#54c99b','#1f8786'])}
-    ${grad('hat',['#ff9866','#f55340','#b32639'])}
-    ${grad('cream',['#fff5c3','#ffdb93'])}
-    ${grad('fur',['#ffc86a','#f89745','#c75328'])}
-    ${grad('ear',['#ffbf63','#ee8a45'])}
-    ${grad('inner',['#d7554c','#f78873','#ffac76'])}
-    ${grad('paw',['#ffdb9a','#f1985b'])}
-    ${grad('nose',['#8e3b46','#4d2638','#352132'])}
+    ${grad('sky', tower ? ['#6c83c5', '#fda994', '#ffe395'] : ['#ff907a', '#ffca73', '#fff6ae'])}
+    ${grad('wood', ['#ffd787', '#da7838', '#953824'])}
+    ${grad('brass', ['#b05325', '#ffbf44', '#fff7a4', '#ffbf3e', '#d76226'], true)}
+    ${grad('cloth', wool)}
+    ${grad('jade', ['#9af2ae', '#54c99b', '#1f8786'])}
+    ${grad('hat', ['#ff9866', '#f55340', '#b32639'])}
+    ${grad('cream', ['#fff5c3', '#ffdb93'])}
+    ${grad('fur', ['#ffc86a', '#f89745', '#c75328'])}
+    ${grad('ear', ['#ffbf63', '#ee8a45'])}
+    ${grad('inner', ['#d7554c', '#f78873', '#ffac76'])}
+    ${grad('paw', ['#ffdb9a', '#f1985b'])}
+    ${grad('nose', ['#8e3b46', '#4d2638', '#352132'])}
   </defs>
   <g stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
     ${windowFrame}${bed}
@@ -1052,15 +1774,17 @@ function createActors(group, level) {
       ${arm('left')}
       ${head}
       ${n === 4 ? foot : ''}
-      ${[11,12].includes(n) ? cover : ''}
+      ${[11, 12].includes(n) ? cover : ''}
       ${arm('right')}${paper}${plume}${paw('left')}${paw('right')}
     </g>
     ${bird}
-    ${n===4 ? cover : ''}
+    ${n === 4 ? cover : ''}
   </g>`
 
   // Only write changes, and keep the paths and groups mounted between frames.
-  const nodes = Object.fromEntries(Array.from(group.querySelectorAll('[data-act]'), el => [el.getAttribute('data-act'),el]))
+  const nodes = Object.fromEntries(
+    Array.from(group.querySelectorAll('[data-act]'), (el) => [el.getAttribute('data-act'), el]),
+  )
   const set = (key, attr, value) => {
     const node = nodes[key]
     if (node.getAttribute(attr) !== value) node.setAttribute(attr, value)
@@ -1068,246 +1792,386 @@ function createActors(group, level) {
   const move = (key, transform) => set(key, 'transform', transform)
   const opacity = (key, alpha) => set(key, 'opacity', String(round(clamp(alpha))))
   const path = (key, d) => set(key, 'd', d)
-  const clamp = x => Math.max(0, Math.min(1, x))
-  const round = x => Math.round(x*1000)/1000
-  const tr = (x,y=0) => `translate(${round(x)} ${round(y)})`
-  const rot = (a,x=0,y=0) => `rotate(${round(a)} ${x} ${y})`
-  const scale = (x,y=x) => `scale(${round(x)} ${round(y)})`
-  const pivot = (x,y,sx,sy=sx) => tr(x,y)+scale(sx,sy)+tr(-x,-y)
+  const clamp = (x) => Math.max(0, Math.min(1, x))
+  const round = (x) => Math.round(x * 1000) / 1000
+  const tr = (x, y = 0) => `translate(${round(x)} ${round(y)})`
+  const rot = (a, x = 0, y = 0) => `rotate(${round(a)} ${x} ${y})`
+  const scale = (x, y = x) => `scale(${round(x)} ${round(y)})`
+  const pivot = (x, y, sx, sy = sx) => tr(x, y) + scale(sx, sy) + tr(-x, -y)
   function smooth(x) {
     const t = clamp(x)
-    return t*t*(3-2*t)
+    return t * t * (3 - 2 * t)
   }
-  const bell = x => x<=0 || x>=1 ? 0 : Math.sin(Math.PI*x)
-  function update({time=0, breath=0, mode='edit', event='', age=0, cap=0, quilt=0,
-                   mask=0, door=0, reduce=false}) {
-    const title = mode==='title', end = mode==='ending', won = mode==='won'
+  const bell = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x))
+  function update({
+    time = 0,
+    breath = 0,
+    mode = 'edit',
+    event = '',
+    age = 0,
+    cap = 0,
+    quilt = 0,
+    mask = 0,
+    door = 0,
+    reduce = false,
+  }) {
+    const title = mode === 'title',
+      end = mode === 'ending',
+      won = mode === 'won'
     const play = !title && !end
-    const toe = play && n===4
-    const miss = mode==='miss', run = mode==='run'
+    const toe = play && n === 4
+    const miss = mode === 'miss',
+      run = mode === 'run'
     const now = reduce ? 0 : time
     const motion = reduce ? 0 : 1
-    const ease = (start,duration) => smooth((age-start)/duration)
-    const pulse = (start,duration) => bell((age-start)/duration)
-    const beat = (start,stop,fade=.17) => ease(start,fade)-ease(stop,fade)
-    const oops = miss ? beat(0,1.28,.29) : 0
-    const sniff = won && event==='scent'
-    const sun = won && event==='light'
-    const chill = won && event==='cold'
-    const tickle = won && event==='tickle'
+    const ease = (start, duration) => smooth((age - start) / duration)
+    const pulse = (start, duration) => bell((age - start) / duration)
+    const beat = (start, stop, fade = 0.17) => ease(start, fade) - ease(stop, fade)
+    const oops = miss ? beat(0, 1.28, 0.29) : 0
+    const sniff = won && event === 'scent'
+    const sun = won && event === 'light'
+    const chill = won && event === 'cold'
+    const tickle = won && event === 'tickle'
     const sneeze = tickle && !toe
-    const wind = won && event==='breeze'
-    const clock = now*2*Math.PI
-    const inhale = reduce ? 0 : .5-.5*Math.cos(breath*2*Math.PI)
-    const sigh = reduce ? 0 : bell(2*breath-1)
-    const surprise = chill ? beat(.03,.85,.085) : 0
-    const wrinkle = sniff ? pulse(0,.27)+pulse(.34,.32) : 0
-    const ah = sneeze ? .6*pulse(.135,.245)+pulse(.471,.495) : 0
-    const achoo = sneeze ? pulse(1.006,.32) : 0
-    const kick = toe && tickle ? pulse(.65,.46) : 0
-    const twitch = wind ? pulse(.19,.21)-.44*pulse(.4,.1)+.85*pulse(.5,.2) : 0
-    const drawing = title ? 1-ease(.91,.55) : 0
-    const start = toe ? .82 : sneeze ? 1.24 : chill ? .13 : sniff ? .37 : sun ? .62 : .53
-    const duration = chill ? .27 : sniff ? .85 : .49
-    const sit = end ? 1 : title ? drawing : won ? ease(start,duration) : 0
-    const bounce = won ? pulse(start+duration*.52,.49)*motion : 0
-    const stretch = end ? pulse(.04,.77) : 0
-    const glance = end ? beat(.48,1.98,.33) : 0
-    const pickUp = end ? ease(1.63,.67) : 0
-    const shade = sun && n===2 ? ease(.95,.35) : 0
-    const blink = reduce ? 0 : bell(((time+1.41)%4.18)/.16)
-    const peek = sun ? .55*beat(.13,.5,.15) + ease(.73,.38)-.85*pulse(1.22,.16) : 0
-    const awake = end ? 1 : title ? drawing : sun ? peek : chill ? ease(.04,.09) :
-      sniff ? ease(.96,.43) : won ? ease(start+.12,.21) : 0
-    const smile = title || end ? sit : won ? ease(start+.18,.39) : 0
-    const first = play && !won ? pulse(0,.68)*motion : 0
-    const snore = title ? pulse(1.492,.401)+pulse(1.986,.611) : 0
-    const rest = 1-sit
-    const lift = motion*(28*ah-15*achoo+9*wrinkle+14*bounce+10*stretch+3*inhale*rest)
+    const wind = won && event === 'breeze'
+    const clock = now * 2 * Math.PI
+    const inhale = reduce ? 0 : 0.5 - 0.5 * Math.cos(breath * 2 * Math.PI)
+    const sigh = reduce ? 0 : bell(2 * breath - 1)
+    const surprise = chill ? beat(0.03, 0.85, 0.085) : 0
+    const wrinkle = sniff ? pulse(0, 0.27) + pulse(0.34, 0.32) : 0
+    const ah = sneeze ? 0.6 * pulse(0.135, 0.245) + pulse(0.471, 0.495) : 0
+    const achoo = sneeze ? pulse(1.006, 0.32) : 0
+    const kick = toe && tickle ? pulse(0.65, 0.46) : 0
+    const twitch = wind ? pulse(0.19, 0.21) - 0.44 * pulse(0.4, 0.1) + 0.85 * pulse(0.5, 0.2) : 0
+    const drawing = title ? 1 - ease(0.91, 0.55) : 0
+    const start = toe ? 0.82 : sneeze ? 1.24 : chill ? 0.13 : sniff ? 0.37 : sun ? 0.62 : 0.53
+    const duration = chill ? 0.27 : sniff ? 0.85 : 0.49
+    const sit = end ? 1 : title ? drawing : won ? ease(start, duration) : 0
+    const bounce = won ? pulse(start + duration * 0.52, 0.49) * motion : 0
+    const stretch = end ? pulse(0.04, 0.77) : 0
+    const glance = end ? beat(0.48, 1.98, 0.33) : 0
+    const pickUp = end ? ease(1.63, 0.67) : 0
+    const shade = sun && n === 2 ? ease(0.95, 0.35) : 0
+    const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
+    const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
+    const awake = end
+      ? 1
+      : title
+        ? drawing
+        : sun
+          ? peek
+          : chill
+            ? ease(0.04, 0.09)
+            : sniff
+              ? ease(0.96, 0.43)
+              : won
+                ? ease(start + 0.12, 0.21)
+                : 0
+    const smile = title || end ? sit : won ? ease(start + 0.18, 0.39) : 0
+    const first = play && !won ? pulse(0, 0.68) * motion : 0
+    const snore = title ? pulse(1.492, 0.401) + pulse(1.986, 0.611) : 0
+    const rest = 1 - sit
+    const lift =
+      motion * (28 * ah - 15 * achoo + 9 * wrinkle + 14 * bounce + 10 * stretch + 3 * inhale * rest)
     const tucked = toe ? rest : 0
-    const rise = sit*(reduce ? 54 : 74)
-    const faceX = (end ? -31 : toe ? 106 : 60)*sit + 179*tucked
-    const faceY = -rise-lift+6*tucked-motion*9*surprise
-    const tilt = sit*(n===9 ? 10 : 4) + motion*(8*ah-11*achoo+3*wrinkle+2*snore-10*glance+3*bounce)
-    const rock = motion*rest*(first*(n%2?1:-1)+Math.sin(clock*.31)*.42)
-    move('head',tr(faceX,faceY)+rot(tilt,1090,537)+pivot(1080,597,1-.19*tucked,1-.19*tucked)+rot(rock,974,548))
-    move('shadow',tr(0,3*inhale)+pivot(1176,609,1-.14*sit,1-.28*bounce))
-    move('body',tr(-24*sit-49*tucked-(end?80:0),0)+pivot(1221,618,1-.05*sit,1+.21*sit+.048*inhale*rest+.03*ah))
-    move('tail',tr((end?-57:0),0)+rot(motion*(2.5*Math.sin(clock*.27)+7*ah-6*achoo-10*bounce),1300,578))
-    opacity('tail',end ? 0 : 1-tucked)
+    const rise = sit * (reduce ? 54 : 74)
+    const faceX = (end ? -31 : toe ? 106 : 60) * sit + 179 * tucked
+    const faceY = -rise - lift + 6 * tucked - motion * 9 * surprise
+    const tilt =
+      sit * (n === 9 ? 10 : 4) +
+      motion * (8 * ah - 11 * achoo + 3 * wrinkle + 2 * snore - 10 * glance + 3 * bounce)
+    const rock = motion * rest * (first * (n % 2 ? 1 : -1) + Math.sin(clock * 0.31) * 0.42)
+    move(
+      'head',
+      tr(faceX, faceY) +
+        rot(tilt, 1090, 537) +
+        pivot(1080, 597, 1 - 0.19 * tucked, 1 - 0.19 * tucked) +
+        rot(rock, 974, 548),
+    )
+    move('shadow', tr(0, 3 * inhale) + pivot(1176, 609, 1 - 0.14 * sit, 1 - 0.28 * bounce))
+    move(
+      'body',
+      tr(-24 * sit - 49 * tucked - (end ? 80 : 0), 0) +
+        pivot(1221, 618, 1 - 0.05 * sit, 1 + 0.21 * sit + 0.048 * inhale * rest + 0.03 * ah),
+    )
+    move(
+      'tail',
+      tr(end ? -57 : 0, 0) +
+        rot(motion * (2.5 * Math.sin(clock * 0.27) + 7 * ah - 6 * achoo - 10 * bounce), 1300, 578),
+    )
+    opacity('tail', end ? 0 : 1 - tucked)
     // Keep the study's exposed back on morning one. The other mornings
     // change how much blanket is kicked off and how the sleeper nestles in.
-    const tuck = [0,0,20,7,0,32,8,15,28,17,28,3,33][n] || 0
-    move('blanket',tr(42-tuck-20*sit-(end?90:0),3+8*sit)+pivot(1155,618,.84+.004*tuck,1+.03*inhale*rest))
-    opacity('blanket',n===1 || toe || end ? 0 : 1)
-    const flap = play && n===3 ? Math.max(clamp(cap),sit) : 0
-    const woolLift = motion*(ah*9+achoo*19+pulse(start+.2,.43)*sit*10)
-    const lag = motion*(sneeze ? 13*pulse(1.13,.37)-6*pulse(1.5,.29) : 9*bounce)
-    move('cap',tr(0,-woolLift-15*flap)+rot(11*sit-3*flap+motion*(ah*4+achoo*6+first),1065,447))
-    move('pom',tr(.4*lag,-.5*lag)+pivot(1245,356,1+.01*lag,1-.01*lag))
-    if (n===3) {
-      move('flap',tr(0,-132*flap)+rot(-9*flap,1170,449))
-      opacity('flap',play ? 1-smooth((flap-.55)/.43) : 0)
+    const tuck = [0, 0, 20, 7, 0, 32, 8, 15, 28, 17, 28, 3, 33][n] || 0
+    move(
+      'blanket',
+      tr(42 - tuck - 20 * sit - (end ? 90 : 0), 3 + 8 * sit) +
+        pivot(1155, 618, 0.84 + 0.004 * tuck, 1 + 0.03 * inhale * rest),
+    )
+    opacity('blanket', n === 1 || toe || end ? 0 : 1)
+    const flap = play && n === 3 ? Math.max(clamp(cap), sit) : 0
+    const woolLift = motion * (ah * 9 + achoo * 19 + pulse(start + 0.2, 0.43) * sit * 10)
+    const lag = motion * (sneeze ? 13 * pulse(1.13, 0.37) - 6 * pulse(1.5, 0.29) : 9 * bounce)
+    move(
+      'cap',
+      tr(0, -woolLift - 15 * flap) +
+        rot(11 * sit - 3 * flap + motion * (ah * 4 + achoo * 6 + first), 1065, 447),
+    )
+    move('pom', tr(0.4 * lag, -0.5 * lag) + pivot(1245, 356, 1 + 0.01 * lag, 1 - 0.01 * lag))
+    if (n === 3) {
+      move('flap', tr(0, -132 * flap) + rot(-9 * flap, 1170, 449))
+      opacity('flap', play ? 1 - smooth((flap - 0.55) / 0.43) : 0)
     }
-    const hideEar = n===12 && play ? 1 : (n===3 && play ? 1-smooth((flap-.32)/.64) : tucked)
-    const foldEar = .48*ah+.58*achoo+.6*hideEar
-    move('ear',tr(16*foldEar+8*sit,-7*sit)+rot(22*foldEar+22*twitch,1126,539)+pivot(1130,530,1-.42*foldEar,1-.66*foldEar+.16*twitch))
-    opacity('ear',1-hideEar)
-    move('otherEar',tr(-22*sit,-16*sit)+pivot(1047,476,1-.23*foldEar,1-.23*foldEar))
-    opacity('otherEar',1-hideEar)
-    if (n===12) {
-      opacity('mask',play ? 1 : 0)
-      move('mask',tr(0,-73*clamp(mask))+rot(-8*mask,1055,508))
+    const hideEar = n === 12 && play ? 1 : n === 3 && play ? 1 - smooth((flap - 0.32) / 0.64) : tucked
+    const foldEar = 0.48 * ah + 0.58 * achoo + 0.6 * hideEar
+    move(
+      'ear',
+      tr(16 * foldEar + 8 * sit, -7 * sit) +
+        rot(22 * foldEar + 22 * twitch, 1126, 539) +
+        pivot(1130, 530, 1 - 0.42 * foldEar, 1 - 0.66 * foldEar + 0.16 * twitch),
+    )
+    opacity('ear', 1 - hideEar)
+    move('otherEar', tr(-22 * sit, -16 * sit) + pivot(1047, 476, 1 - 0.23 * foldEar, 1 - 0.23 * foldEar))
+    opacity('otherEar', 1 - hideEar)
+    if (n === 12) {
+      opacity('mask', play ? 1 : 0)
+      move('mask', tr(0, -73 * clamp(mask)) + rot(-8 * mask, 1055, 508))
     }
     // The sleeping profile turns into a three-quarter view. The curve of the
     // snout stays attached to the eye ridge throughout the turn.
     const turn = sit
-    path('face',`M${1002-20*turn} 522Q${1020-17*turn} 448 1103 454C1232 462 1210 600 1122 612Q1014 632 ${968+16*turn} 556Z`)
-    path('muzzle',`M${982+5*turn} 555Q${1015+7*turn} ${536-16*turn} ${1054+16*turn} ${557-4*turn}Q1096 580 1145 568Q1132 610 1066 609Q1016 604 ${982+5*turn} 555Z`)
-    const nosePulse = 1+.115*wrinkle+.17*surprise+motion*(.03*inhale+.1*Math.sin(age*38)*ah)
-    move('nose',tr(974+60*turn-5*wrinkle,548-6*wrinkle+3*snore)+scale(nosePulse))
-    opacity('bead',chill ? beat(.01,1.1,.19) : 0)
-    const reach = miss && n===1 ? pulse(0,.71)-.6*pulse(.75,.73) : 0
-    move('whiskers',tr(17*turn,0)+rot(motion*(29*reach+6*inhale-9*sigh+20*surprise-28*achoo),994,568))
-    move('farWhiskers',rot(-13*surprise,1080,570))
-    opacity('farWhiskers',turn)
-    move('blush',tr(1059+35*turn,558-4*smile)+scale(1+.12*ah,1+.3*smile))
-    move('freckles',tr(1059+35*turn,558-4*smile))
-    const squeeze = clamp(ah*1.7+achoo*3+kick+snore)
-    const gazeX = end ? 3*glance : title ? 3*beat(.44,1.2) : sniff ? -3 : -1.5
-    const gazeY = end ? 3*glance : title ? 3-6*beat(.44,1.2) : sun ? -4 : sniff ? 2 : -1
+    path(
+      'face',
+      `M${1002 - 20 * turn} 522Q${1020 - 17 * turn} 448 1103 454C1232 462 1210 600 1122 612Q1014 632 ${968 + 16 * turn} 556Z`,
+    )
+    path(
+      'muzzle',
+      `M${982 + 5 * turn} 555Q${1015 + 7 * turn} ${536 - 16 * turn} ${1054 + 16 * turn} ${557 - 4 * turn}Q1096 580 1145 568Q1132 610 1066 609Q1016 604 ${982 + 5 * turn} 555Z`,
+    )
+    const nosePulse =
+      1 + 0.115 * wrinkle + 0.17 * surprise + motion * (0.03 * inhale + 0.1 * Math.sin(age * 38) * ah)
+    move('nose', tr(974 + 60 * turn - 5 * wrinkle, 548 - 6 * wrinkle + 3 * snore) + scale(nosePulse))
+    opacity('bead', chill ? beat(0.01, 1.1, 0.19) : 0)
+    const reach = miss && n === 1 ? pulse(0, 0.71) - 0.6 * pulse(0.75, 0.73) : 0
+    move(
+      'whiskers',
+      tr(17 * turn, 0) +
+        rot(motion * (29 * reach + 6 * inhale - 9 * sigh + 20 * surprise - 28 * achoo), 994, 568),
+    )
+    move('farWhiskers', rot(-13 * surprise, 1080, 570))
+    opacity('farWhiskers', turn)
+    move('blush', tr(1059 + 35 * turn, 558 - 4 * smile) + scale(1 + 0.12 * ah, 1 + 0.3 * smile))
+    move('freckles', tr(1059 + 35 * turn, 558 - 4 * smile))
+    const squeeze = clamp(ah * 1.7 + achoo * 3 + kick + snore)
+    const gazeX = end ? 3 * glance : title ? 3 * beat(0.44, 1.2) : sniff ? -3 : -1.5
+    const gazeY = end ? 3 * glance : title ? 3 - 6 * beat(0.44, 1.2) : sun ? -4 : sniff ? 2 : -1
     function look(side, x, y, open, cross) {
-      open = clamp(open*(1-blink))
-      move(side,tr(x,y)+scale(side==='near'?1:.85,1+.17*surprise))
-      move(side+'Open',scale(1,Math.max(.03,open)))
-      opacity(side+'Open',open*5)
-      move(side+'Pupil',tr(gazeX+cross*surprise,gazeY+6*surprise))
-      const lid = side+'Lid'
-      path(lid,squeeze>.05 ? `M-16 ${3-15*squeeze}L${15*squeeze} 3L-16 ${6+5*squeeze}` : 'M-17 3Q-2 20 17 0')
-      opacity(lid,1-open*5)
-      opacity(side+'Brow',.22+.78*awake)
-      move(side+'Brow',tr(0,-6*surprise+4*squeeze)+rot(-10*glance+14*squeeze,0,-29))
+      open = clamp(open * (1 - blink))
+      move(side, tr(x, y) + scale(side === 'near' ? 1 : 0.85, 1 + 0.17 * surprise))
+      move(side + 'Open', scale(1, Math.max(0.03, open)))
+      opacity(side + 'Open', open * 5)
+      move(side + 'Pupil', tr(gazeX + cross * surprise, gazeY + 6 * surprise))
+      const lid = side + 'Lid'
+      path(
+        lid,
+        squeeze > 0.05
+          ? `M-16 ${3 - 15 * squeeze}L${15 * squeeze} 3L-16 ${6 + 5 * squeeze}`
+          : 'M-17 3Q-2 20 17 0',
+      )
+      opacity(lid, 1 - open * 5)
+      opacity(side + 'Brow', 0.22 + 0.78 * awake)
+      move(side + 'Brow', tr(0, -6 * surprise + 4 * squeeze) + rot(-10 * glance + 14 * squeeze, 0, -29))
     }
-    look('near',1044+39*turn,522-3*smile,awake,-4)
-    look('far',1008,521,awake*(1-shade),4)
-    opacity('far',smooth((turn-.44)/.54))
-    const laugh = smile*(.55+.45*motion*pulse(start+.5,.43))
-    const gasp = clamp(ah+achoo+surprise+snore+.35*sigh*rest)
-    move('mouth',tr(1031+14*turn-5*wrinkle,573+2*rest)+scale(1-.42*gasp+.23*smile,1))
-    path('smile',`M-14 -3Q0 ${9-31*gasp-7*laugh} 14 -3Q1 ${10+21*smile+21*gasp} -14 -3Z`)
-    path('tongue','M-8 7Q0 3 8 7Q0 14 -8 7')
-    opacity('tongue',clamp(2*laugh-1.6*gasp))
-    if (n===4) {
-      opacity('foot',tucked)
-      move('foot',rot(motion*(29*kick+7*oops),1080,575)+tr(12*sit,0))
-      for (let i=0;i<3;i++) {
-        const curl = tickle ? pulse(.10+i*.131,.22) : 0
-        move('toe'+i,tr(974+22*i,548-(i===1?10:4*i)+9*curl)+rot(-19+22*curl)+scale(1,1-.28*curl))
+    look('near', 1044 + 39 * turn, 522 - 3 * smile, awake, -4)
+    look('far', 1008, 521, awake * (1 - shade), 4)
+    opacity('far', smooth((turn - 0.44) / 0.54))
+    const laugh = smile * (0.55 + 0.45 * motion * pulse(start + 0.5, 0.43))
+    const gasp = clamp(ah + achoo + surprise + snore + 0.35 * sigh * rest)
+    move(
+      'mouth',
+      tr(1031 + 14 * turn - 5 * wrinkle, 573 + 2 * rest) + scale(1 - 0.42 * gasp + 0.23 * smile, 1),
+    )
+    path('smile', `M-14 -3Q0 ${9 - 31 * gasp - 7 * laugh} 14 -3Q1 ${10 + 21 * smile + 21 * gasp} -14 -3Z`)
+    path('tongue', 'M-8 7Q0 3 8 7Q0 14 -8 7')
+    opacity('tongue', clamp(2 * laugh - 1.6 * gasp))
+    if (n === 4) {
+      opacity('foot', tucked)
+      move('foot', rot(motion * (29 * kick + 7 * oops), 1080, 575) + tr(12 * sit, 0))
+      for (let i = 0; i < 3; i++) {
+        const curl = tickle ? pulse(0.1 + i * 0.131, 0.22) : 0
+        move(
+          'toe' + i,
+          tr(974 + 22 * i, 548 - (i === 1 ? 10 : 4 * i) + 9 * curl) +
+            rot(-19 + 22 * curl) +
+            scale(1, 1 - 0.28 * curl),
+        )
       }
     }
-    const sail = toe && tickle ? ease(.82,.655) : 0
+    const sail = toe && tickle ? ease(0.82, 0.655) : 0
     if (nodes.cover) {
       // The quilt is hinged at the foot of the bed. The corner moves with
       // the cord while the hem and hand stitching follow its changing curve.
       const pull = clamp(quilt)
-      const x = toe ? 1040 : n===11 ? 1098+134*pull : 970+227*pull
-      const y = toe ? 498 : n===11 ? 449-34*pull : 565-65*pull-3*inhale
-      const mid = (x+1340)/2, sag = n===11 ? 34 : 24
-      const tuckFace = toe ? 1-sail : 0
-      const edge = toe ? `M1040 498C${1170-44*tuckFace} ${482-65*tuckFace} 1138 ${482+134*tuckFace} 1243 ${488+123*tuckFace}Q1325 ${495+104*tuckFace} 1340 514` : `M${x} ${y}Q${mid} ${y-sag} 1340 ${y+16}`
-      path('fold',`${edge}Q1396 630 1278 ${625+19*tuckFace}L${x+48} 623Q${x-4} 609 ${x} ${y}Z`)
-      path('hem',edge)
-      path('seam',edge)
-      move('seam',tr(0,17))
-      move('patch',tr(mid-104*tuckFace,Math.min(y+59,588)))
-      move('cover',toe ? tr(37*sail,-373*sail-55*motion*pulse(.82,.655))+
-        rot(360*motion*sail,1200,552)+pivot(1200,552,1-.55*sail,1-.21*sail) : tr(0,9*sit))
-      opacity('cover',play ? (toe && reduce ? 1-sail : 1) : 0)
+      const x = toe ? 1040 : n === 11 ? 1098 + 134 * pull : 970 + 227 * pull
+      const y = toe ? 498 : n === 11 ? 449 - 34 * pull : 565 - 65 * pull - 3 * inhale
+      const mid = (x + 1340) / 2,
+        sag = n === 11 ? 34 : 24
+      const tuckFace = toe ? 1 - sail : 0
+      const edge = toe
+        ? `M1040 498C${1170 - 44 * tuckFace} ${482 - 65 * tuckFace} 1138 ${482 + 134 * tuckFace} 1243 ${488 + 123 * tuckFace}Q1325 ${495 + 104 * tuckFace} 1340 514`
+        : `M${x} ${y}Q${mid} ${y - sag} 1340 ${y + 16}`
+      path('fold', `${edge}Q1396 630 1278 ${625 + 19 * tuckFace}L${x + 48} 623Q${x - 4} 609 ${x} ${y}Z`)
+      path('hem', edge)
+      path('seam', edge)
+      move('seam', tr(0, 17))
+      move('patch', tr(mid - 104 * tuckFace, Math.min(y + 59, 588)))
+      move(
+        'cover',
+        toe
+          ? tr(37 * sail, -373 * sail - 55 * motion * pulse(0.82, 0.655)) +
+              rot(360 * motion * sail, 1200, 552) +
+              pivot(1200, 552, 1 - 0.55 * sail, 1 - 0.21 * sail)
+          : tr(0, 9 * sit),
+      )
+      opacity('cover', play ? (toe && reduce ? 1 - sail : 1) : 0)
     }
     // Paw positions are in stage coordinates so the arms can reach beyond
     // the head and return to the same contact patch on the cushion.
-    const book = title ? 1-ease(.78,.32) : 0
-    const turnPage = title ? ease(.22,.38) : 0
-    move('paper',tr(1072,588+13*(1-book))+rot(180*motion*(1-turnPage)-7+12*turnPage)+scale(.93))
-    opacity('paper',book)
-    const stretchOut = motion*stretch
-    const wave = won ? pulse(1.51,.71)*motion : 0
-    const leftX = 1029+(end?-49:toe?94:20)*sit-40*stretchOut-18*book-(sniff ? 27*sit : 0)
-    const leftY = 610-18*sit-14*book-126*stretchOut-63*pickUp-(sniff ? 27*sit : 0)
-    const rightX = 1105+(end?17:toe?113:73)*sit-48*book-39*shade+70*stretchOut
-    const rightY = 612-44*sit-164*shade-47*wave*(1-shade)-145*stretchOut+18*book+4*inhale*rest
-    move('down',tr(leftX,leftY)+rot(-68+39*pickUp))
-    opacity('down',end ? ease(1.55,.18) : 0)
-    function reachWith(side,x,y,a,b,angle,alpha) {
-      const elbow = side==='left' ? x+64 : x+37+33*shade
-      const curve = `M${a} ${b}Q${elbow} ${y+15} ${x} ${y}`
-      const arm = side+'Arm'
-      path(arm,curve)
-      path(arm+'Outline',curve)
-      move(side+'Paw',tr(x,y)+rot(angle))
-      for (const key of [side+'Paw',arm,arm+'Outline']) opacity(key,alpha)
+    const book = title ? 1 - ease(0.78, 0.32) : 0
+    const turnPage = title ? ease(0.22, 0.38) : 0
+    move(
+      'paper',
+      tr(1072, 588 + 13 * (1 - book)) + rot(180 * motion * (1 - turnPage) - 7 + 12 * turnPage) + scale(0.93),
+    )
+    opacity('paper', book)
+    const stretchOut = motion * stretch
+    const wave = won ? pulse(1.51, 0.71) * motion : 0
+    const leftX =
+      1029 + (end ? -49 : toe ? 94 : 20) * sit - 40 * stretchOut - 18 * book - (sniff ? 27 * sit : 0)
+    const leftY = 610 - 18 * sit - 14 * book - 126 * stretchOut - 63 * pickUp - (sniff ? 27 * sit : 0)
+    const rightX = 1105 + (end ? 17 : toe ? 113 : 73) * sit - 48 * book - 39 * shade + 70 * stretchOut
+    const rightY =
+      612 -
+      44 * sit -
+      164 * shade -
+      47 * wave * (1 - shade) -
+      145 * stretchOut +
+      18 * book +
+      4 * inhale * rest
+    move('down', tr(leftX, leftY) + rot(-68 + 39 * pickUp))
+    opacity('down', end ? ease(1.55, 0.18) : 0)
+    function reachWith(side, x, y, a, b, angle, alpha) {
+      const elbow = side === 'left' ? x + 64 : x + 37 + 33 * shade
+      const curve = `M${a} ${b}Q${elbow} ${y + 15} ${x} ${y}`
+      const arm = side + 'Arm'
+      path(arm, curve)
+      path(arm + 'Outline', curve)
+      move(side + 'Paw', tr(x, y) + rot(angle))
+      for (const key of [side + 'Paw', arm, arm + 'Outline']) opacity(key, alpha)
     }
-    const under = toe ? sit : play && [2,5,7,9,10].includes(n) ? 1 : 0
-    reachWith('left',leftX,leftY,1100+(end?-53:toe?87:30)*sit,568-16*sit,-6+62*book-20*pickUp,Math.max(under,sit))
-    reachWith('right',rightX,rightY,1166+(end?-37:toe?75:33)*sit-5*shade,568-29*sit-44*shade,
-      -7+15*wave*(1-shade)-60*book,play && [11,12].includes(n) ? sit : 1-tucked)
+    const under = toe ? sit : play && [2, 5, 7, 9, 10].includes(n) ? 1 : 0
+    reachWith(
+      'left',
+      leftX,
+      leftY,
+      1100 + (end ? -53 : toe ? 87 : 30) * sit,
+      568 - 16 * sit,
+      -6 + 62 * book - 20 * pickUp,
+      Math.max(under, sit),
+    )
+    reachWith(
+      'right',
+      rightX,
+      rightY,
+      1166 + (end ? -37 : toe ? 75 : 33) * sit - 5 * shade,
+      568 - 29 * sit - 44 * shade,
+      -7 + 15 * wave * (1 - shade) - 60 * book,
+      play && [11, 12].includes(n) ? sit : 1 - tucked,
+    )
     // Feet stay pinned to the sill until the body leaves it. On eleven the
     // external hinged bar drives both feet and the counterbalancing wings.
-    const callAt = t => pulse(t,.226)+pulse(t+.297,.342)
-    const call = title ? callAt(.467) : miss ? pulse(.169,.224) :
-      won ? callAt(toe ? 1.536 : n===11 ? 1.506 : 1.67) : 0
-    const doze = end ? pulse(.58,.377)+pulse(1.028,.572)+.48*ease(2,.6)*bell((now%1.76)/.72) : 0
-    const onDoor = n===11 && play ? clamp(door) : 0
+    const callAt = (t) => pulse(t, 0.226) + pulse(t + 0.297, 0.342)
+    const call = title
+      ? callAt(0.467)
+      : miss
+        ? pulse(0.169, 0.224)
+        : won
+          ? callAt(toe ? 1.536 : n === 11 ? 1.506 : 1.67)
+          : 0
+    const doze = end
+      ? pulse(0.58, 0.377) + pulse(1.028, 0.572) + 0.48 * ease(2, 0.6) * bell((now % 1.76) / 0.72)
+      : 0
+    const onDoor = n === 11 && play ? clamp(door) : 0
     const step = onDoor
-    const crane = run && [2,9,10,12].includes(n) ? Math.min(1,age/4)*sigh : 0
-    const follow = (n===5 || n===12) && miss ? pulse(0,1.36) : 0
-    const underToast = n===6 && miss ? beat(.25,1.24,.26) : 0
-    const squish = motion*((toe || n===6) && miss ? pulse(0,.39) : toe && won ? pulse(1.32,.37) : 0)
-    const flit = motion*(call*(toe ? .17 : .72)+.86*achoo+.45*surprise)
-    const bow = n===11 && won ? pulse(1.15,.39) : 0
-    const lean = motion*(oops*(n===10?1.6:1)+.67*crane+.51*bow)
-    const birdX = end ? 1293 : 1227-246*step
-    const birdY = end ? 553 : 191-31*flit+30*onDoor
-    const turnHead = end ? -28 : -8+motion*(1.9*Math.sin(clock*.53)-14*lean+35*follow+
-      29*underToast+17*achoo-10*call+11*step+(title?21*pulse(.01,.71):0))
-    move('bird',tr(birdX,birdY)+scale(end?1.23:1))
-    move('perch',tr(-246*step,30*onDoor)+pivot(1227,258,1-.26*flit,1))
-    opacity('perch',end ? 0 : .35)
-    move('birdBody',tr(-13*lean,9*lean+12*squish+2*doze)+rot(turnHead)+
-      scale(1+.07*squish,1-.22*squish+.05*doze+.04*call))
-    const toeTap = (n===11 && run ? pulse(.64,.36) : 0)*motion
-    path('legA',`M${-13-11*lean} 34L-13 ${62-12*toeTap}l-14 4m14 -4l6 3`)
-    path('legB',`M${12-11*lean} 34L14 62l-14 4m14 -4l6 3`)
-    opacity('legA',end ? 0 : 1)
-    opacity('legB',end ? 0 : 1)
-    const spread = Math.max(step,flit,.45*oops)
-    move('wing',rot(-54*spread+motion*(2*Math.sin(clock*.41)-18*doze),1,4))
-    move('farWing',rot(59*spread,-25,9))
-    opacity('farWing',smooth((spread-.22)/.46))
-    move('crest',rot(18*squish-13*flit+8*lean,-6,-49))
-    move('tailFeathers',rot(-12*flit+8*lean+2*Math.sin(clock*.33),36,2))
-    move('beakTop',rot(15*call+9*doze,-46,-6))
-    move('beakBottom',rot(-21*call-14*doze,-45,-5))
-    const shut = end ? 1 : motion*Math.max(bell(((now+.24)%3.23)/.17),squish,miss?pulse(.65,.16):0)
-    move('birdEye',tr(-28,-22)+scale(1,Math.max(.03,1-shut)))
-    opacity('birdEye',1-shut)
-    opacity('birdLid',shut)
-    move('birdPupil',tr(-2+2*oops,2+1.5*lean-6*underToast-4*follow))
-    move('birdBrow',rot(-19*oops,-29,-38)+tr(0,-4*oops+4*shut))
-    if (n===9) {
-      opacity('shades',oops)
-      move('shades',tr(0,-27*(1-oops)-9*(miss ? pulse(.88,.4) : 0)))
+    const crane = run && [2, 9, 10, 12].includes(n) ? Math.min(1, age / 4) * sigh : 0
+    const follow = (n === 5 || n === 12) && miss ? pulse(0, 1.36) : 0
+    const underToast = n === 6 && miss ? beat(0.25, 1.24, 0.26) : 0
+    const squish = motion * ((toe || n === 6) && miss ? pulse(0, 0.39) : toe && won ? pulse(1.32, 0.37) : 0)
+    const flit = motion * (call * (toe ? 0.17 : 0.72) + 0.86 * achoo + 0.45 * surprise)
+    const bow = n === 11 && won ? pulse(1.15, 0.39) : 0
+    const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
+    const birdX = end ? 1293 : 1227 - 246 * step
+    const birdY = end ? 553 : 191 - 31 * flit + 30 * onDoor
+    const turnHead = end
+      ? -28
+      : -8 +
+        motion *
+          (1.9 * Math.sin(clock * 0.53) -
+            14 * lean +
+            35 * follow +
+            29 * underToast +
+            17 * achoo -
+            10 * call +
+            11 * step +
+            (title ? 21 * pulse(0.01, 0.71) : 0))
+    move('bird', tr(birdX, birdY) + scale(end ? 1.23 : 1))
+    move('perch', tr(-246 * step, 30 * onDoor) + pivot(1227, 258, 1 - 0.26 * flit, 1))
+    opacity('perch', end ? 0 : 0.35)
+    move(
+      'birdBody',
+      tr(-13 * lean, 9 * lean + 12 * squish + 2 * doze) +
+        rot(turnHead) +
+        scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
+    )
+    const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
+    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 - 12 * toeTap}l-14 4m14 -4l6 3`)
+    path('legB', `M${12 - 11 * lean} 34L14 62l-14 4m14 -4l6 3`)
+    opacity('legA', end ? 0 : 1)
+    opacity('legB', end ? 0 : 1)
+    const spread = Math.max(step, flit, 0.45 * oops)
+    move('wing', rot(-54 * spread + motion * (2 * Math.sin(clock * 0.41) - 18 * doze), 1, 4))
+    move('farWing', rot(59 * spread, -25, 9))
+    opacity('farWing', smooth((spread - 0.22) / 0.46))
+    move('crest', rot(18 * squish - 13 * flit + 8 * lean, -6, -49))
+    move('tailFeathers', rot(-12 * flit + 8 * lean + 2 * Math.sin(clock * 0.33), 36, 2))
+    move('beakTop', rot(15 * call + 9 * doze, -46, -6))
+    move('beakBottom', rot(-21 * call - 14 * doze, -45, -5))
+    const shut = end
+      ? 1
+      : motion * Math.max(bell(((now + 0.24) % 3.23) / 0.17), squish, miss ? pulse(0.65, 0.16) : 0)
+    move('birdEye', tr(-28, -22) + scale(1, Math.max(0.03, 1 - shut)))
+    opacity('birdEye', 1 - shut)
+    opacity('birdLid', shut)
+    move('birdPupil', tr(-2 + 2 * oops, 2 + 1.5 * lean - 6 * underToast - 4 * follow))
+    move('birdBrow', rot(-19 * oops, -29, -38) + tr(0, -4 * oops + 4 * shut))
+    if (n === 9) {
+      opacity('shades', oops)
+      move('shades', tr(0, -27 * (1 - oops) - 9 * (miss ? pulse(0.88, 0.4) : 0)))
     }
-    if (n===8) {
-      const offer = miss ? beat(.16,1.22,.19) : won ? ease(chill?1.68:1.75,.2) : 0
-      move('napkin',tr(17,17)+rot(9)+scale(1,Math.max(.01,offer)))
-      opacity('napkin',offer)
+    if (n === 8) {
+      const offer = miss ? beat(0.16, 1.22, 0.19) : won ? ease(chill ? 1.68 : 1.75, 0.2) : 0
+      move('napkin', tr(17, 17) + rot(9) + scale(1, Math.max(0.01, offer)))
+      opacity('napkin', offer)
     }
-    if (n===10) {
-      const close = sun ? ease(1.3,.44) : 0
-      const w = 66-54*close, h = 35+22*close
-      path('parasol',`M44 -93Q${44-w} -90 ${44-w} ${h-93}q${w/2} -16 ${w} 0q${w/2} -16 ${w} 0Q${44+w} -90 44 -93Z`)
-      opacity('umbrella',play ? 1 : 0)
+    if (n === 10) {
+      const close = sun ? ease(1.3, 0.44) : 0
+      const w = 66 - 54 * close,
+        h = 35 + 22 * close
+      path(
+        'parasol',
+        `M44 -93Q${44 - w} -90 ${44 - w} ${h - 93}q${w / 2} -16 ${w} 0q${w / 2} -16 ${w} 0Q${44 + w} -90 44 -93Z`,
+      )
+      opacity('umbrella', play ? 1 : 0)
     }
   }
   update({})
@@ -2109,851 +2973,1484 @@ function createPipAudio() {
   return { unlock, scene, cue, mix, pause, stop };
 }
 
-const $=id=>document.getElementById(id)
-const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
-const use=(kind,x=0,y=0,a=0,s=1)=>`<use href="#toy-${kind}" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"/>`
-const path=(d,c,w,attrs='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>`
-const circle=(x,y,r,c,stroke='none',w=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
-const line=(pts,c,w,attrs)=>path('M'+pts.map(p=>p.join(' ')).join('L'),c,w,attrs)
-const rod=(d,w=9)=>path(d,'#522c36',w+7)+path(d,'#d47739',w)+path(d,'#ffc471',w*.42)
-const shine=(x,y,r=1)=>`<path transform="translate(${x} ${y}) scale(${r})" fill="#fff2b0" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13"/>`
-const screw=(x,y)=>circle(x,y,10,'url(#pr-rivet)','#703231')+path(`M${x-5} ${y+3}l10 -6`,'#9b4626',3)
-const string=(d)=>path(d,'#33243a',7)+path(d,'#ffc471',4)
-const ring=(x,y,r=35,c='#fff1aa')=>circle(x,y,r,'#aadfff16',c,4)
-let renderer,scene,camera,gears=[],animateActors,prevClock=-1
-function fallbackClock(){
-  let last=performance.now()
-  return {getDelta(){const now=performance.now(),dt=(now-last)/1000;last=now;return dt}}
+const $ = (id) => document.getElementById(id)
+const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
+const use = (kind, x = 0, y = 0, a = 0, s = 1) =>
+  `<use href="#toy-${kind}" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"/>`
+const path = (d, c, w, attrs = '') =>
+  `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${attrs}/>`
+const circle = (x, y, r, c, stroke = 'none', w = 3) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
+const line = (pts, c, w, attrs) => path('M' + pts.map((p) => p.join(' ')).join('L'), c, w, attrs)
+const rod = (d, w = 9) => path(d, '#522c36', w + 7) + path(d, '#d47739', w) + path(d, '#ffc471', w * 0.42)
+const shine = (x, y, r = 1) =>
+  `<path transform="translate(${x} ${y}) scale(${r})" fill="#fff2b0" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13"/>`
+const screw = (x, y) =>
+  circle(x, y, 10, 'url(#pr-rivet)', '#703231') + path(`M${x - 5} ${y + 3}l10 -6`, '#9b4626', 3)
+const string = (d) => path(d, '#33243a', 7) + path(d, '#ffc471', 4)
+const ring = (x, y, r = 35, c = '#fff1aa') => circle(x, y, r, '#aadfff16', c, 4)
+let renderer,
+  scene,
+  camera,
+  gears = [],
+  animateActors,
+  prevClock = -1
+function fallbackClock() {
+  let last = performance.now()
+  return {
+    getDelta() {
+      const now = performance.now(),
+        dt = (now - last) / 1000
+      last = now
+      return dt
+    },
+  }
 }
-function buildStage(){
-  $('symbols').innerHTML=propDefs()+`<defs>
-    <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4,5,3,'#87d7cc', 'none')}${circle(4,3.8,3,'#051c2d')}</pattern>
-    ${[...Object.keys(parts),'orange','jug','lid','bun','drop','blades','toast','cloud','pulley','hook'].map(k=>`<g id="toy-${k}">${prop(k)}</g>`).join('')}
+function buildStage() {
+  $('symbols').innerHTML =
+    propDefs() +
+    `<defs>
+    <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4, 5, 3, '#87d7cc', 'none')}${circle(4, 3.8, 3, '#051c2d')}</pattern>
+    ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k)}</g>`).join('')}
   </defs>`
-  if(!window.THREE)return
-  const canvas=$('works'),context=canvas.getContext('webgl2',{alpha:true,antialias:true})
-  if(!context)return
-  renderer=new THREE.WebGLRenderer({canvas,context,alpha:true,antialias:true})
-  renderer.setSize(1440,728,false)
-  scene=new THREE.Scene()
-  camera=new THREE.OrthographicCamera(0,1440,728,0,.1,600)
-  camera.position.z=300
-  scene.add(new THREE.HemisphereLight(PALETTE.cyan,PALETTE.background,1.35))
-  const sun=new THREE.DirectionalLight(PALETTE.yellow,2.1)
-  sun.position.set(-100,300,220)
+  if (!window.THREE) return
+  const canvas = $('works'),
+    context = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  if (!context) return
+  renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
+  renderer.setSize(1440, 728, false)
+  scene = new THREE.Scene()
+  camera = new THREE.OrthographicCamera(0, 1440, 728, 0, 0.1, 600)
+  camera.position.z = 300
+  scene.add(new THREE.HemisphereLight(PALETTE.cyan, PALETTE.background, 1.35))
+  const sun = new THREE.DirectionalLight(PALETTE.yellow, 2.1)
+  sun.position.set(-100, 300, 220)
   scene.add(sun)
-  const metal=new THREE.MeshStandardMaterial({color:new THREE.Color(PALETTE.muted).lerp(new THREE.Color('#092437'),.8),roughness:.7})
-  const box=new THREE.BoxGeometry(1,1,1)
-  const rim=new THREE.TorusGeometry(93,7,8,90)
-  const boss=new THREE.CylinderGeometry(21,24,16,24).rotateX(Math.PI/2)
-  for(const [x,y,size] of [[68,550,2],[307,740,1.02],[440,-59,1.75],[733,0,1.04],[848,816,2.65],[1477,480,2.12]]){
-    const g=new THREE.Group()
-    g.position.set(x,728-y,0);g.scale.setScalar(size)
-    for(let i=0;i<24;i++){
-      const m=new THREE.Mesh(box,metal)
-      m.rotation.z=i*Math.PI/12
-      m.position.set(Math.sin(-m.rotation.z)*103,Math.cos(m.rotation.z)*103,0)
-      m.scale.set(10,18,10);g.add(m)
+  const metal = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(PALETTE.muted).lerp(new THREE.Color('#092437'), 0.8),
+    roughness: 0.7,
+  })
+  const box = new THREE.BoxGeometry(1, 1, 1)
+  const rim = new THREE.TorusGeometry(93, 7, 8, 90)
+  const boss = new THREE.CylinderGeometry(21, 24, 16, 24).rotateX(Math.PI / 2)
+  for (const [x, y, size] of [
+    [68, 550, 2],
+    [307, 740, 1.02],
+    [440, -59, 1.75],
+    [733, 0, 1.04],
+    [848, 816, 2.65],
+    [1477, 480, 2.12],
+  ]) {
+    const g = new THREE.Group()
+    g.position.set(x, 728 - y, 0)
+    g.scale.setScalar(size)
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(box, metal)
+      m.rotation.z = (i * Math.PI) / 12
+      m.position.set(Math.sin(-m.rotation.z) * 103, Math.cos(m.rotation.z) * 103, 0)
+      m.scale.set(10, 18, 10)
+      g.add(m)
     }
-    for(let i=0;i<3;i++){
-      const m=new THREE.Mesh(box,metal);m.rotation.z=i*Math.PI/3
-      m.scale.set(185,8,8);g.add(m)
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(box, metal)
+      m.rotation.z = (i * Math.PI) / 3
+      m.scale.set(185, 8, 8)
+      g.add(m)
     }
-    g.add(new THREE.Mesh(rim,metal),new THREE.Mesh(boss,metal))
-    scene.add(g);gears.push(g)
+    g.add(new THREE.Mesh(rim, metal), new THREE.Mesh(boss, metal))
+    scene.add(g)
+    gears.push(g)
   }
 }
-function roomArt(){
-  $('room').className='room'+b.room
-  let wall=''
-  if(b.room===1){
-    wall+=many(7,i=>`<rect x="${i*213-24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity=".11"/>`)
-    wall+=many(23,i=>path(`M${i*64} -4v34a32 32 0 0 0 64 0v-34`,i%2?'#ec7655':'#ffd893',32,'opacity=".45"'))
-    wall+=many(13,i=>circle(i*117+12,687,26,'#ed935624')+shine(i*117+12,687,.55))
-  }else if(b.room===2){
-    for(let i=0;i<3;i++)wall+=path(`M${70+i*465} 728V250a190 190 0 0 1 380 0v478`,'#d59bc2',28,'opacity=".1"')
-    wall+=many(60,i=>path(`M720 16v${i%5?14:35}`,'#ffecb4',i%5?3:9,`transform="rotate(${6*i} 720 451)" opacity=".27"`))
+function roomArt() {
+  $('room').className = 'room' + b.room
+  let wall = ''
+  if (b.room === 1) {
+    wall += many(
+      7,
+      (i) =>
+        `<rect x="${i * 213 - 24}" y="-66" width="206" height="796" rx="76" stroke="#fdd587" fill="#172036" stroke-width="8" opacity=".11"/>`,
+    )
+    wall += many(23, (i) =>
+      path(`M${i * 64} -4v34a32 32 0 0 0 64 0v-34`, i % 2 ? '#ec7655' : '#ffd893', 32, 'opacity=".45"'),
+    )
+    wall += many(13, (i) => circle(i * 117 + 12, 687, 26, '#ed935624') + shine(i * 117 + 12, 687, 0.55))
+  } else if (b.room === 2) {
+    for (let i = 0; i < 3; i++)
+      wall += path(`M${70 + i * 465} 728V250a190 190 0 0 1 380 0v478`, '#d59bc2', 28, 'opacity=".1"')
+    wall += many(60, (i) =>
+      path(
+        `M720 16v${i % 5 ? 14 : 35}`,
+        '#ffecb4',
+        i % 5 ? 3 : 9,
+        `transform="rotate(${6 * i} 720 451)" opacity=".27"`,
+      ),
+    )
   }
-  wall+=`<rect width="1440" height="728" fill="url(#pegs)" opacity="${state==='title'||state==='dial'?.13:.41}"/>`
-  wall+=many(49,i=>shine(35+random()*1370,30+random()*650,.12+random()**3*.62))
-  wall+=many(110,i=>circle(random()*1440,random()*728,random()*1.8,'#ffedab83'))
-  for(const x of [6,1434])wall+=rod(`M${x} -25V760`,22)
-  $('wall').innerHTML=wall
-  animateActors=createActors($('cast'),b.n)
-  $('cast').setAttribute('transform',['title','ending'].includes(state)?'translate(-100 -3)':'')
+  wall += `<rect width="1440" height="728" fill="url(#pegs)" opacity="${state === 'title' || state === 'dial' ? 0.13 : 0.41}"/>`
+  wall += many(49, (i) => shine(35 + random() * 1370, 30 + random() * 650, 0.12 + random() ** 3 * 0.62))
+  wall += many(110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
+  for (const x of [6, 1434]) wall += rod(`M${x} -25V760`, 22)
+  $('wall').innerHTML = wall
+  animateActors = createActors($('cast'), b.n)
+  $('cast').setAttribute('transform', ['title', 'ending'].includes(state) ? 'translate(-100 -3)' : '')
 }
-function spring(x,y,start=0){
-  const count=Math.max(2,Math.round((y-28)/25)),dy=(y-28)/count
-  const d=`M${x} ${start-10}V${start+28}`+many(count,()=>`c124 ${dy*.5} -124 ${dy*.5} 0 ${dy}`)
-  return path(d,'#552a33',12)+path(d,'#ffc166',6)
+function spring(x, y, start = 0) {
+  const count = Math.max(2, Math.round((y - 28) / 25)),
+    dy = (y - 28) / count
+  const d =
+    `M${x} ${start - 10}V${start + 28}` + many(count, () => `c124 ${dy * 0.5} -124 ${dy * 0.5} 0 ${dy}`)
+  return path(d, '#552a33', 12) + path(d, '#ffc166', 6)
 }
-function cradle(p){
-  const {x}=p,y=p.y+42*p.down
-  const top=Math.max(52,y-100)
-  const mount=b.n===5&&p.fixed?rod('M130 251h120',11)+screw(130,251)+screw(250,251)+spring(x,top-250,250):spring(x,top)
-  return mount+string(`M${x-88} ${y+9}L${x} ${top}L${x+88} ${y+9}`)+screw(x,top)
+function cradle(p) {
+  const { x } = p,
+    y = p.y + 42 * p.down
+  const top = Math.max(52, y - 100)
+  const mount =
+    b.n === 5 && p.fixed
+      ? rod('M130 251h120', 11) + screw(130, 251) + screw(250, 251) + spring(x, top - 250, 250)
+      : spring(x, top)
+  return mount + string(`M${x - 88} ${y + 9}L${x} ${top}L${x + 88} ${y + 9}`) + screw(x, top)
 }
-function piece(p,t){
-  const {kind:k,x,y,down=0,flash=0}=p
-  const a=angles(p)[p.a]||0
-  switch(k){
-    case 'drum':return `<g transform="translate(${x} ${y}) scale(1 ${1-.22*flash})">${use(k)}${path('M0 33v-58m-15 14L0 -25l15 14','#fff7bf',7,`transform="rotate(${(p.kick||a)*27})"`)}</g>`
-    case 'basket':return use(k,x,y+42*down)
-    case 'seesaw':return `<path d="M${x} ${y-5}l-47 78h94Z" fill="url(#pr-teal)" stroke="#172943" stroke-width="5"/>`+use(k,x,y,(p.side||0)*14*down)
-    case 'fan':return use(k,x,y)+use('blades',x,y,t*233)+path(`M${x+68} ${y}h28l-12 -11m12 11l-12 11`,'#bcffce',6,`transform="rotate(${a} ${x} ${y})"`)
-    case 'wheel':return use(k,x,y,p.turn||0)+many(3,i=>circle(x-22+22*i,y+88,8,i<p.clicks?'#ffe481':'#1c3745','#e8a962'))
-    case 'toaster':return (p.toast?use('toast',...p.toast):use('toast',x,y-38))+rod(`M${x-118} ${y-12}h58`,14)+use(k,x,y)
-    case 'cord':return ''
-    default:return use(k,x,y,a,scaleOf(b,p))
+function piece(p, t) {
+  const { kind: k, x, y, down = 0, flash = 0 } = p
+  const a = angles(p)[p.a] || 0
+  switch (k) {
+    case 'drum':
+      return `<g transform="translate(${x} ${y}) scale(1 ${1 - 0.22 * flash})">${use(k)}${path('M0 33v-58m-15 14L0 -25l15 14', '#fff7bf', 7, `transform="rotate(${(p.kick || a) * 27})"`)}</g>`
+    case 'basket':
+      return use(k, x, y + 42 * down)
+    case 'seesaw':
+      return (
+        `<path d="M${x} ${y - 5}l-47 78h94Z" fill="url(#pr-teal)" stroke="#172943" stroke-width="5"/>` +
+        use(k, x, y, (p.side || 0) * 14 * down)
+      )
+    case 'fan':
+      return (
+        use(k, x, y) +
+        use('blades', x, y, t * 233) +
+        path(`M${x + 68} ${y}h28l-12 -11m12 11l-12 11`, '#bcffce', 6, `transform="rotate(${a} ${x} ${y})"`)
+      )
+    case 'wheel':
+      return (
+        use(k, x, y, p.turn || 0) +
+        many(3, (i) => circle(x - 22 + 22 * i, y + 88, 8, i < p.clicks ? '#ffe481' : '#1c3745', '#e8a962'))
+      )
+    case 'toaster':
+      return (
+        (p.toast ? use('toast', ...p.toast) : use('toast', x, y - 38)) +
+        rod(`M${x - 118} ${y - 12}h58`, 14) +
+        use(k, x, y)
+      )
+    case 'cord':
+      return ''
+    default:
+      return use(k, x, y, a, scaleOf(b, p))
   }
 }
-function beam(pts,lit){
-  return lit?line(pts,'#ffe46635',64)+line(pts,'#ffed8a85',36)+line(pts,'#fff6b8',9):line(pts,'#ffec9aac',4,'stroke-dasharray="9 13"')
+function beam(pts, lit) {
+  return lit
+    ? line(pts, '#ffe46635', 64) + line(pts, '#ffed8a85', 36) + line(pts, '#fff6b8', 9)
+    : line(pts, '#ffec9aac', 4, 'stroke-dasharray="9 13"')
 }
-function scenery(s,t){
-  let g=''
-  for(const p of s.toys){
-    const {x,y}=p
-    if(ballKinds.includes(p.kind)){
-      const a=state==='edit'||state==='miss'?0:clamp(s.t*8)
-      g+=path(`M${x} 0V${y-38}`,'#102738',25)+rod(`M${x-40} ${y-40}h80`,28)
-      for(const sign of [-1,1])g+=path(`M${x+36*sign} ${y-29}l${28*sign*a} 46l${sign*(a*30-12)} 13`,'#ffca6a',10)
+function scenery(s, t) {
+  let g = ''
+  for (const p of s.toys) {
+    const { x, y } = p
+    if (ballKinds.includes(p.kind)) {
+      const a = state === 'edit' || state === 'miss' ? 0 : clamp(s.t * 8)
+      g += path(`M${x} 0V${y - 38}`, '#102738', 25) + rod(`M${x - 40} ${y - 40}h80`, 28)
+      for (const sign of [-1, 1])
+        g += path(`M${x + 36 * sign} ${y - 29}l${28 * sign * a} 46l${sign * (a * 30 - 12)} 13`, '#ffca6a', 10)
     }
-    if(p.kind==='basket')g+=cradle(p)
+    if (p.kind === 'basket') g += cradle(p)
   }
-  if(b.n===1){
-    const r=state==='won'?clamp((age-1.06)/1.5):0
-    g+=rod('M172 707V580')+use('wheel',172,580,1050*(1-(1-r)**2),.9)
+  if (b.n === 1) {
+    const r = state === 'won' ? clamp((age - 1.06) / 1.5) : 0
+    g += rod('M172 707V580') + use('wheel', 172, 580, 1050 * (1 - (1 - r) ** 2), 0.9)
   }
-  if(b.n===2){
-    const h=244*s.blind
-    g+=`<rect x="436" y="106" width="179" height="248" rx="26" fill="#ffe1a0" stroke="#692f31" stroke-width="13"/>`
-    g+=many(3,i=>circle(526,155+i*76,25,'#fff5b0','#ffb253',5)+shine(526,155+i*76,1.25))
-    g+=`<rect x="428" y="91" width="196" height="${272-h}" rx="14" fill="url(#pr-teal)" stroke="#133348" stroke-width="6"/>`
-    g+=many(3,i=>path(`M456 ${100+(i+1)*(247-h)/3}h139`,'#77c1b6',5))+rod(`M421 ${360-h}H633`,18)
-    if(s.blind>.96)g+=beam([[536,228],[1047,520]],true)
+  if (b.n === 2) {
+    const h = 244 * s.blind
+    g += `<rect x="436" y="106" width="179" height="248" rx="26" fill="#ffe1a0" stroke="#692f31" stroke-width="13"/>`
+    g += many(
+      3,
+      (i) => circle(526, 155 + i * 76, 25, '#fff5b0', '#ffb253', 5) + shine(526, 155 + i * 76, 1.25),
+    )
+    g += `<rect x="428" y="91" width="196" height="${272 - h}" rx="14" fill="url(#pr-teal)" stroke="#133348" stroke-width="6"/>`
+    g +=
+      many(3, (i) => path(`M456 ${100 + ((i + 1) * (247 - h)) / 3}h139`, '#77c1b6', 5)) +
+      rod(`M421 ${360 - h}H633`, 18)
+    if (s.blind > 0.96)
+      g += beam(
+        [
+          [536, 228],
+          [1047, 520],
+        ],
+        true,
+      )
   }
-  if(b.n===3)g+=string(`M863 ${552-s.cap*26}V228H1060V${398-s.cap*86}`)+use('pulley',863,228)+use('pulley',1060,228)
-  if(b.water){
-    const [x,y]=b.spout
-    const a=45+(b.n===7?30:s.tilt*30)
-    g+=use('jug',x-70,y-38,a)
-    if(b.n===8)g+=rod(`M436 ${482-s.tilt*28}V374`)
-    if(s.drops<3&&(b.n===7||s.tilt>.75))g+=use('drop',x,y,0,.68+.23*Math.sin(t*7))
-    if(state!=='run'&&state!=='won')for(const [x,y] of [[320,288],[640,416]])g+=ring(x,y,16,'#95ecff')+circle(x,y,6,'#a4eaff')
-    if(s.hits)g+=many(3,i=>circle(918+i*26,636,9,i<s.hits?'#93ecff':'#163849','#b1eeff'))
+  if (b.n === 3)
+    g +=
+      string(`M863 ${552 - s.cap * 26}V228H1060V${398 - s.cap * 86}`) +
+      use('pulley', 863, 228) +
+      use('pulley', 1060, 228)
+  if (b.water) {
+    const [x, y] = b.spout
+    const a = 45 + (b.n === 7 ? 30 : s.tilt * 30)
+    g += use('jug', x - 70, y - 38, a)
+    if (b.n === 8) g += rod(`M436 ${482 - s.tilt * 28}V374`)
+    if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) g += use('drop', x, y, 0, 0.68 + 0.23 * Math.sin(t * 7))
+    if (state !== 'run' && state !== 'won')
+      for (const [x, y] of [
+        [320, 288],
+        [640, 416],
+      ])
+        g += ring(x, y, 16, '#95ecff') + circle(x, y, 6, '#a4eaff')
+    if (s.hits)
+      g += many(3, (i) => circle(918 + i * 26, 636, 9, i < s.hits ? '#93ecff' : '#163849', '#b1eeff'))
   }
-  if(b.food){
-    const [x,y]=b.bun||targets.bun
-    g+=rod(`M${x-86} ${y+49}h172`,16)+use('bun',x,y)
-    if(b.n!==12)g+=use('lid',x,y-22-149*s.lid,-9*s.lid)
+  if (b.food) {
+    const [x, y] = b.bun || targets.bun
+    g += rod(`M${x - 86} ${y + 49}h172`, 16) + use('bun', x, y)
+    if (b.n !== 12) g += use('lid', x, y - 22 - 149 * s.lid, -9 * s.lid)
   }
-  if(b.n===6){
-    g+=string(`M690 230H460V${478-165*s.open}`)+use('pulley',460,230)+rod('M643 229h95',22)+screw(690,229)
-    g+=rod(`M460 ${458-165*s.open}v163`,26)+many(4,i=>path(`M449 ${478+i*40-165*s.open}h22`,'#ffdfa0',6))
+  if (b.n === 6) {
+    g +=
+      string(`M690 230H460V${478 - 165 * s.open}`) +
+      use('pulley', 460, 230) +
+      rod('M643 229h95', 22) +
+      screw(690, 229)
+    g +=
+      rod(`M460 ${458 - 165 * s.open}v163`, 26) +
+      many(4, (i) => path(`M449 ${478 + i * 40 - 165 * s.open}h22`, '#ffdfa0', 6))
   }
-  if(b.n===11)g+=rod(`M1140 266L870 ${260+78*s.door}`,22)+screw(1140,266)
-  if(b.ray){
-    g+=circle(704,124,44,'#fff6c1','#ffbc63',10)+shine(704,124,2)
-    if(b.cloud)g+=rod('M621 319H962',9)
-    const rays=s.ray.length?s.ray:sunbeam(s).points
-    g+=beam(rays,(b.n===12||s.shutter>.9)&&state!=='edit'&&state!=='miss')
-    if(b.n!==12)g+=rod(`M${642-124*s.shutter} 178h124`,25)
-    if(b.cloud)g+=use('cloud',704+s.cloud*195,320)
+  if (b.n === 11) g += rod(`M1140 266L870 ${260 + 78 * s.door}`, 22) + screw(1140, 266)
+  if (b.ray) {
+    g += circle(704, 124, 44, '#fff6c1', '#ffbc63', 10) + shine(704, 124, 2)
+    if (b.cloud) g += rod('M621 319H962', 9)
+    const rays = s.ray.length ? s.ray : sunbeam(s).points
+    g += beam(rays, (b.n === 12 || s.shutter > 0.9) && state !== 'edit' && state !== 'miss')
+    if (b.n !== 12) g += rod(`M${642 - 124 * s.shutter} 178h124`, 25)
+    if (b.cloud) g += use('cloud', 704 + s.cloud * 195, 320)
   }
-  for(const p of s.layout.filter(p=>p.kind==='cord').concat(b.auto?[{from:s.toys.find(p=>p.kind==='wheel')?.id,to:'shutter'}]:[])){
-    const source=s.toys.find(v=>v.id===p.from)
-    if(!source)continue
-    let [x,y]=outlet(source),[u,v]=hookPoint(b,p.to)
-    y+=source.down*(source.kind==='wheel'?0:source.kind==='seesaw'?-source.side*28||0:42)
-    v-=(s[p.to]||0)*({lid:149,blind:123,quilt:90,mask:75}[p.to]||0)
-    if(p.to==='shutter')u-=124*s.shutter
-    if(p.to==='quilt'&&b.n===11){u=1120+130*s.quilt;v=449-34*s.quilt}
-    if(p.to==='blind')v=360-244*s.blind
-    const h=96
-    g+=string(`M${x} ${y}V${h}H${u}V${v}`)+use('pulley',x,h)+use('pulley',u,h)+use('hook',x,y)+use('hook',u,v)
+  for (const p of s.layout
+    .filter((p) => p.kind === 'cord')
+    .concat(b.auto ? [{ from: s.toys.find((p) => p.kind === 'wheel')?.id, to: 'shutter' }] : [])) {
+    const source = s.toys.find((v) => v.id === p.from)
+    if (!source) continue
+    let [x, y] = outlet(source),
+      [u, v] = hookPoint(b, p.to)
+    y += source.down * (source.kind === 'wheel' ? 0 : source.kind === 'seesaw' ? -source.side * 28 || 0 : 42)
+    v -= (s[p.to] || 0) * ({ lid: 149, blind: 123, quilt: 90, mask: 75 }[p.to] || 0)
+    if (p.to === 'shutter') u -= 124 * s.shutter
+    if (p.to === 'quilt' && b.n === 11) {
+      u = 1120 + 130 * s.quilt
+      v = 449 - 34 * s.quilt
+    }
+    if (p.to === 'blind') v = 360 - 244 * s.blind
+    const h = 96
+    g +=
+      string(`M${x} ${y}V${h}H${u}V${v}`) +
+      use('pulley', x, h) +
+      use('pulley', u, h) +
+      use('hook', x, y) +
+      use('hook', u, v)
   }
   return g
 }
-function paint(id,html){
-  const node=$(id)
-  if(node.previousMarkup!==html){node.innerHTML=html;node.previousMarkup=html}
-}
-function breeze(x,y,a,len,t,preview=false){
-  return `<g transform="translate(${x} ${y}) rotate(${a})" opacity="${preview?.42:.76}">`+
-    many(3,i=>path(`M0 ${i*24-24}q${len*.19} -12 ${len*.4} 0t${len*.6} 0`,'#b4ffe8',4,
-      `stroke-dasharray="27 45" stroke-dashoffset="${-t*135+i*21}"`))+'</g>'
-}
-const isBoard=()=>['edit','miss','run','won'].includes(state)
-function draw(){
-  if(renderer&&(prevClock<0||!data.reduce&&clock-prevClock>.065)){
-    gears.forEach((g,i)=>g.rotation.z=(i%2?-1:1)*clock*.032/g.scale.x)
-    renderer.render(scene,camera);prevClock=clock
+function paint(id, html) {
+  const node = $(id)
+  if (node.previousMarkup !== html) {
+    node.innerHTML = html
+    node.previousMarkup = html
   }
-  const t=data.reduce?0:clock, idle=(clock/1.76)%1
-  const editing=editable(),s=sim
-  const phase=state==='run'||state==='won'?s.breath:idle
-  const returning=state==='won'?clamp((age-.56)*1.9):0
-  if(b.n===11&&state==='won'){
-    s.door=1-returning
-    for(const lever of s.toys)if(lever.kind==='seesaw'&&lever.load)lever.down=s.door
+}
+function breeze(x, y, a, len, t, preview = false) {
+  return (
+    `<g transform="translate(${x} ${y}) rotate(${a})" opacity="${preview ? 0.42 : 0.76}">` +
+    many(3, (i) =>
+      path(
+        `M0 ${i * 24 - 24}q${len * 0.19} -12 ${len * 0.4} 0t${len * 0.6} 0`,
+        '#b4ffe8',
+        4,
+        `stroke-dasharray="27 45" stroke-dashoffset="${-t * 135 + i * 21}"`,
+      ),
+    ) +
+    '</g>'
+  )
+}
+const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
+function draw() {
+  if (renderer && (prevClock < 0 || (!data.reduce && clock - prevClock > 0.065))) {
+    gears.forEach((g, i) => (g.rotation.z = ((i % 2 ? -1 : 1) * clock * 0.032) / g.scale.x))
+    renderer.render(scene, camera)
+    prevClock = clock
   }
-  animateActors({time:clock,breath:phase,mode:state,age:state==='run'?s.t:age,event:s?.outcome,
-    cap:s?.cap,mask:s?.mask,quilt:s?.quilt,door:s?.door,reduce:data.reduce})
-  if(!isBoard()){
-    if(intro&&age>2.8){intro=false;enter(data.last);return}
-    if(state==='ending'&&age>3&&!revealed){revealed=true;ui()}
+  const t = data.reduce ? 0 : clock,
+    idle = (clock / 1.76) % 1
+  const editing = editable(),
+    s = sim
+  const phase = state === 'run' || state === 'won' ? s.breath : idle
+  const returning = state === 'won' ? clamp((age - 0.56) * 1.9) : 0
+  if (b.n === 11 && state === 'won') {
+    s.door = 1 - returning
+    for (const lever of s.toys) if (lever.kind === 'seesaw' && lever.load) lever.down = s.door
+  }
+  animateActors({
+    time: clock,
+    breath: phase,
+    mode: state,
+    age: state === 'run' ? s.t : age,
+    event: s?.outcome,
+    cap: s?.cap,
+    mask: s?.mask,
+    quilt: s?.quilt,
+    door: s?.door,
+    reduce: data.reduce,
+  })
+  if (!isBoard()) {
+    if (intro && age > 2.8) {
+      intro = false
+      enter(data.last)
+      return
+    }
+    if (state === 'ending' && age > 3 && !revealed) {
+      revealed = true
+      ui()
+    }
     return
   }
-  paint('fixtures',scenery(s,t))
-  let toys='',fx='',above=''
-  for(const q of s.balls)if(!q.done)toys+=use(q.kind,q.x,q.y,q.spin*180/Math.PI)
-  for(const p of s.toys){
-    if(ballKinds.includes(p.kind)||p.kind==='feather')continue
-    let img=piece(p,state==='won'?s.t:state==='run'?s.t:t*.23)
-    if(p.kind==='basket'&&(b.plume&&p.fixed||s.toys.some(v=>v.parent===p.id))){
-      const drift=46*Math.sin(phase*Math.PI*2)
-      const swing=p.swing===undefined?drift:state==='run'&&s.t<.15?
-        p.swing+(idleSwing-p.swing)*(1-s.t/.15):p.swing
-      const x=p.x-12,y=p.y+104+42*p.down
-      img+=string(`M${x} ${y-46}v46`)+use('feather',x,y,-swing)+screw(x,y)
+  paint('fixtures', scenery(s, t))
+  let toys = '',
+    fx = '',
+    above = ''
+  for (const q of s.balls) if (!q.done) toys += use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+  for (const p of s.toys) {
+    if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
+    let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
+    if (p.kind === 'basket' && ((b.plume && p.fixed) || s.toys.some((v) => v.parent === p.id))) {
+      const drift = 46 * Math.sin(phase * Math.PI * 2)
+      const swing =
+        p.swing === undefined
+          ? drift
+          : state === 'run' && s.t < 0.15
+            ? p.swing + (idleSwing - p.swing) * (1 - s.t / 0.15)
+            : p.swing
+      const x = p.x - 12,
+        y = p.y + 104 + 42 * p.down
+      img += string(`M${x} ${y - 46}v46`) + use('feather', x, y, -swing) + screw(x, y)
     }
-    if(p.kind==='fan'){
-      const f=s.air.find(f=>Math.hypot(f.x-p.x,f.y-p.y)<52)
-      const len=f?f.len+49:b.n===6?247:Math.min(880,970-p.x)
-      fx+=breeze(p.x,p.y,p.angle,len,t,editing)
+    if (p.kind === 'fan') {
+      const f = s.air.find((f) => Math.hypot(f.x - p.x, f.y - p.y) < 52)
+      const len = f ? f.len + 49 : b.n === 6 ? 247 : Math.min(880, 970 - p.x)
+      fx += breeze(p.x, p.y, p.angle, len, t, editing)
     }
-    if(p.kind==='basket')above+=img
-    else toys+=img
+    if (p.kind === 'basket') above += img
+    else toys += img
   }
-  if([1,2,4,9,12].includes(b.n)||s.toys.some(p=>p.kind==='wheel')){
-    const ex=phase>.5,frac=(phase*2)%1,len=[1,4].includes(b.n)?199:648
-    if(state!=='won'){
-      fx+=`<g opacity="${.38+Math.sin(frac*Math.PI)*.52}">`+
-      path(`M948 548q-56 17 -104 0t-${len-104} -4`,'#b6eee4',5,
-        `stroke-dasharray="18 29" stroke-dashoffset="${(ex?1:-1)*frac*200}"`)+'</g>'
-      if(ex)fx+=many(3,i=>{
-        const u=(frac+i/3)%1
-        return circle(945-len*u,544,6+u*46,'none',`rgba(174,245,219,${.45*(1-u)})`,4)
+  if ([1, 2, 4, 9, 12].includes(b.n) || s.toys.some((p) => p.kind === 'wheel')) {
+    const ex = phase > 0.5,
+      frac = (phase * 2) % 1,
+      len = [1, 4].includes(b.n) ? 199 : 648
+    if (state !== 'won') {
+      fx +=
+        `<g opacity="${0.38 + Math.sin(frac * Math.PI) * 0.52}">` +
+        path(
+          `M948 548q-56 17 -104 0t-${len - 104} -4`,
+          '#b6eee4',
+          5,
+          `stroke-dasharray="18 29" stroke-dashoffset="${(ex ? 1 : -1) * frac * 200}"`,
+        ) +
+        '</g>'
+      if (ex)
+        fx += many(3, (i) => {
+          const u = (frac + i / 3) % 1
+          return circle(945 - len * u, 544, 6 + u * 46, 'none', `rgba(174,245,219,${0.45 * (1 - u)})`, 4)
+        })
+    }
+  }
+  if (b.n === 7 && s.hits && s.hits < 3 && s.t - s.lastDrop < 0.32) {
+    const u = Math.sin(((s.t - s.lastDrop) * Math.PI) / 0.32)
+    fx +=
+      path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#602839', 17) +
+      path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#ff8480', 10)
+    fx += use('drop', 974, 556, 0, u * 0.68)
+  }
+  if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
+  if (s.ribbon.length > 1) {
+    const pts = s.ribbon.map(([x, y], i) => [
+      x + Math.sin(i * 0.22 - t * 4) * 6,
+      y + Math.sin(i * 0.24 - t * 4) * 8,
+    ])
+    fx += line(pts, '#e2774e77', 21) + line(pts, '#ffe8a5', 6)
+    fx += many(Math.floor(pts.length / 10), (i) => shine(...pts[i * 10], 0.58))
+  }
+  if (trace.length && editing) {
+    fx += many(trace.length, (i) => (i % 2 ? '' : circle(...trace[i], 4, '#ffe38b99')))
+    if (state === 'miss' && age > 1.3) {
+      state = 'edit'
+      ui()
+    }
+  }
+  if (state === 'miss' && !trace.length && age > 1.3) {
+    state = 'edit'
+    ui()
+  }
+  if (state === 'won') {
+    if (b.n === 1 && age > 1 && age < 1.6 && !data.reduce) {
+      const x = 946 - 1300 * (age - 1)
+      fx += many(4, (i) => path(`M${x + i * 19} ${520 + 24 * i}q60 22 150 0`, '#defaff92', 5))
+    }
+    if (!data.reduce && age < 2.1)
+      fx += many(21, (i) => {
+        const a = i * 2.39,
+          r = (104 + i * 7) * clamp(age)
+        return shine(1090 + r * Math.cos(a), 477 + 0.5 * r * Math.sin(a) - 70 * age, Math.sin(age * 1.49))
       })
+    if (!revealed && age > 2.42) {
+      revealed = true
+      audio.cue('stamp')
+      ui()
     }
   }
-  if(b.n===7&&s.hits&&s.hits<3&&s.t-s.lastDrop<.32){
-    const u=Math.sin((s.t-s.lastDrop)*Math.PI/.32)
-    fx+=path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#602839',17)+path(`M1018 575q-12 ${8*u} ${-53*u} -6`,'#ff8480',10)
-    fx+=use('drop',974,556,0,u*.68)
-  }
-  if(b.n===3&&s.cap>.5)fx+=breeze(865,467,0,251,t)
-  if(s.ribbon.length>1){
-    const pts=s.ribbon.map(([x,y],i)=>[x+Math.sin(i*.22-t*4)*6,y+Math.sin(i*.24-t*4)*8])
-    fx+=line(pts,'#e2774e77',21)+line(pts,'#ffe8a5',6)
-    fx+=many(Math.floor(pts.length/10),i=>shine(...pts[i*10],.58))
-  }
-  if(trace.length&&editing){
-    fx+=many(trace.length,i=>i%2?'':circle(...trace[i],4,'#ffe38b99'))
-    if(state==='miss'&&age>1.3){state='edit';ui()}
-  }
-  if(state==='miss'&&!trace.length&&age>1.3){state='edit';ui()}
-  if(state==='won'){
-    if(b.n===1&&age>1&&age<1.6&&!data.reduce){
-      const x=946-1300*(age-1)
-      fx+=many(4,i=>path(`M${x+i*19} ${520+24*i}q60 22 150 0`,'#defaff92',5))
-    }
-    if(!data.reduce&&age<2.1)fx+=many(21,i=>{
-      const a=i*2.39,r=(104+i*7)*clamp(age)
-      return shine(1090+r*Math.cos(a),477+.5*r*Math.sin(a)-70*age,Math.sin(age*1.49))
-    })
-    if(!revealed&&age>2.42){revealed=true;audio.cue('stamp');ui()}
-  }
-  paint('toys',toys+above)
-  paint('motion',fx)
-  paint('cursor',editing?markers():'')
+  paint('toys', toys + above)
+  paint('motion', fx)
+  paint('cursor', editing ? markers() : '')
 }
-function markers(){
-  let g=''
-  for(const p of layout){
-    if(!movable(p)||p.kind==='cord')continue
-    if(selected===p.id)g+=ring(p.x,p.y,51)
-    if(p.rotate||p.move||p.kind==='mirror'){
-      const x=p.x+49,y=p.y-51
-      g+=circle(x,y,21,'#96edba','#123849',4)+path(p.move?`M${x} ${y-12}v24m-11 -12h22`:`M${x+8} ${y+5}a10 10 0 1 1 0 -12l-6 3h10v-10`,'#173846',4)
+function markers() {
+  let g = ''
+  for (const p of layout) {
+    if (!movable(p) || p.kind === 'cord') continue
+    if (selected === p.id) g += ring(p.x, p.y, 51)
+    if (p.rotate || p.move || p.kind === 'mirror') {
+      const x = p.x + 49,
+        y = p.y - 51
+      g +=
+        circle(x, y, 21, '#96edba', '#123849', 4) +
+        path(
+          p.move ? `M${x} ${y - 12}v24m-11 -12h22` : `M${x + 8} ${y + 5}a10 10 0 1 1 0 -12l-6 3h10v-10`,
+          '#173846',
+          4,
+        )
     }
   }
-  for(const port of portsFor())if(!held&&zone!=='hooks')g+=use('hook',port.x,port.y)
-  if(held?.kind==='cord'||zone==='hooks'){
-    const ports=portsFor()
-    if(held?.from){
-      const [x,y]=outlet(layout.find(p=>p.id===held.from))
-      g+=line([[x,y],pointer],'#ffe485',4,'stroke-dasharray="9 12"')
+  for (const port of portsFor()) if (!held && zone !== 'hooks') g += use('hook', port.x, port.y)
+  if (held?.kind === 'cord' || zone === 'hooks') {
+    const ports = portsFor()
+    if (held?.from) {
+      const [x, y] = outlet(layout.find((p) => p.id === held.from))
+      g += line([[x, y], pointer], '#ffe485', 4, 'stroke-dasharray="9 12"')
     }
-    ports.forEach(({x,y},i)=>g+=ring(x,y,i===focusIndex.hooks?45:33,'#89ffbc')+use('hook',x,y,0,1.5))
+    ports.forEach(
+      ({ x, y }, i) =>
+        (g += ring(x, y, i === focusIndex.hooks ? 45 : 33, '#89ffbc') + use('hook', x, y, 0, 1.5)),
+    )
   }
-  if(hint){
-    for(const [k,x,y,a=0] of (hint===2?secondHints[b.n]:hints[b.n-1])){
-      if(k==='cord'){
-        const src=layout.find(p=>p.kind===x)
-        if(src)g+=line([outlet(src),hookPoint(b,y)],'#ffda79',6,'stroke-dasharray="9 11"')
-      }else if(!layout.some(p=>p.kind===k&&p.x===x&&p.y===y&&p.a===a)){
-        g+=`<g opacity=".44">${piece(makePiece(k,x,y,k,{a}),0)}</g>`+ring(x,y)
+  if (hint) {
+    for (const [k, x, y, a = 0] of hint === 2 ? secondHints[b.n] : hints[b.n - 1]) {
+      if (k === 'cord') {
+        const src = layout.find((p) => p.kind === x)
+        if (src) g += line([outlet(src), hookPoint(b, y)], '#ffda79', 6, 'stroke-dasharray="9 11"')
+      } else if (!layout.some((p) => p.kind === k && p.x === x && p.y === y && p.a === a)) {
+        g += `<g opacity=".44">${piece(makePiece(k, x, y, k, { a }), 0)}</g>` + ring(x, y)
       }
     }
   }
-  if(held&&held.kind!=='cord'){
-    if(held.kind==='fan')g+=breeze(...pointer,angles(held)[held.a],404,0,true)
-    if(ballKinds.includes(held.kind))g+=many(b.n===3?10:25,i=>ring(96+i*32,160,8,'#85ffc9'))
-    const pos=dropAt(...pointer)
-    const [x,y]=pos||pointer
-    g+=`<g opacity=".76">${piece({...held,x,y},0)}</g>`+ring(x,y,36,pos?'#bcffc9':'#ff7769')
-    if(!pos)g+=path(`M${x-11} ${y-11}l22 22m-22 0l22 -22`,'#ffb49a',6)
-  }else if(zone==='board')g+=ring(...pointer,24)+circle(...pointer,5,'#fff5b4')
+  if (held && held.kind !== 'cord') {
+    if (held.kind === 'fan') g += breeze(...pointer, angles(held)[held.a], 404, 0, true)
+    if (ballKinds.includes(held.kind))
+      g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
+    const pos = dropAt(...pointer)
+    const [x, y] = pos || pointer
+    g += `<g opacity=".76">${piece({ ...held, x, y }, 0)}</g>` + ring(x, y, 36, pos ? '#bcffc9' : '#ff7769')
+    if (!pos) g += path(`M${x - 11} ${y - 11}l22 22m-22 0l22 -22`, '#ffb49a', 6)
+  } else if (zone === 'board') g += ring(...pointer, 24) + circle(...pointer, 5, '#fff5b4')
   return g
 }
 
-const symbols={
-  play:'M13 8L38 24 13 40Z',stop:'M10 10h28v28H10Z',pause:'M15 10v28M32 10v28',
-  sound:'M5 18h7L24 8v32L12 30H5ZM31 17q6 7 0 14M37 10q12 14 0 28',
-  mute:'M5 18h7L24 8v32L12 30H5ZM31 18l12 12m0 -12L31 30',
-  clock:'M24 5a19 19 0 1 1-.01 0M24 14v11l9 5',help:'M14 15a10 10 0 1 1 15 9q-5 2-5 7m0 8v1',
-  undo:'M17 10L6 21l11 10M8 21h14q18 0 18 17',redo:'M31 10l11 11-11 10m9-10H26Q8 21 8 38',
-  turn:'M39 17A16 16 0 1 0 39 31M27 17h12V5',
-  remove:'M9 13h30M19 6h10M14 15l2 25h16l2-25M24 20v12',cancel:'M11 11l26 26m0-26L11 37',
-  next:'M7 24h34L27 10m14 14L27 38',hint:'M19 33c0-7-8-7-8-16a13 13 0 1 1 26 0c0 9-8 9-8 16ZM21 41h6',
-  back:'M41 24H7l14-14M7 24l14 14'
+const symbols = {
+  play: 'M13 8L38 24 13 40Z',
+  stop: 'M10 10h28v28H10Z',
+  pause: 'M15 10v28M32 10v28',
+  sound: 'M5 18h7L24 8v32L12 30H5ZM31 17q6 7 0 14M37 10q12 14 0 28',
+  mute: 'M5 18h7L24 8v32L12 30H5ZM31 18l12 12m0 -12L31 30',
+  clock: 'M24 5a19 19 0 1 1-.01 0M24 14v11l9 5',
+  help: 'M14 15a10 10 0 1 1 15 9q-5 2-5 7m0 8v1',
+  undo: 'M17 10L6 21l11 10M8 21h14q18 0 18 17',
+  redo: 'M31 10l11 11-11 10m9-10H26Q8 21 8 38',
+  turn: 'M39 17A16 16 0 1 0 39 31M27 17h12V5',
+  remove: 'M9 13h30M19 6h10M14 15l2 25h16l2-25M24 20v12',
+  cancel: 'M11 11l26 26m0-26L11 37',
+  next: 'M7 24h34L27 10m14 14L27 38',
+  hint: 'M19 33c0-7-8-7-8-16a13 13 0 1 1 26 0c0 9-8 9-8 16ZM21 41h6',
+  back: 'M41 24H7l14-14M7 24l14 14',
 }
-function icon(name){
-  if(!symbols[name])return ''
-  const solid=['play','stop'].includes(name)
-  return `<svg aria-hidden="true" viewBox="0 0 48 48">${path(symbols[name],'currentColor',name==='pause'?9:5,solid?'style="fill:currentColor"':'')}</svg>`
+function icon(name) {
+  if (!symbols[name]) return ''
+  const solid = ['play', 'stop'].includes(name)
+  return `<svg aria-hidden="true" viewBox="0 0 48 48">${path(symbols[name], 'currentColor', name === 'pause' ? 9 : 5, solid ? 'style="fill:currentColor"' : '')}</svg>`
 }
-const btn=(action,label='',symbol='',cls='',disabled=false,tip=label||action)=>
-  `<button data-action="${action}" class="${cls}" aria-label="${tip}" title="${tip}" ${disabled?'disabled':''}>${icon(symbol)}${label}</button>`
-function art(k){
-  const scale={rail:.3,ball:1.04,heavy:.93,light:1.2,drum:.44,basket:.49,feather:.67,cord:.79,seesaw:.39,mirror:.66}[k]||.47
-  const y={rail:-6,basket:-16,feather:-31,drum:-20}[k]||0
-  return `<svg viewBox="-57 -38 114 76">${use(k,0,y,0,scale)}${k==='fan'?use('blades',0,0,0,scale):''}</svg>`
+const btn = (action, label = '', symbol = '', cls = '', disabled = false, tip = label || action) =>
+  `<button data-action="${action}" class="${cls}" aria-label="${tip}" title="${tip}" ${disabled ? 'disabled' : ''}>${icon(symbol)}${label}</button>`
+function art(k) {
+  const scale =
+    {
+      rail: 0.3,
+      ball: 1.04,
+      heavy: 0.93,
+      light: 1.2,
+      drum: 0.44,
+      basket: 0.49,
+      feather: 0.67,
+      cord: 0.79,
+      seesaw: 0.39,
+      mirror: 0.66,
+    }[k] || 0.47
+  const y = { rail: -6, basket: -16, feather: -31, drum: -20 }[k] || 0
+  return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, 0, scale)}${k === 'fan' ? use('blades', 0, 0, 0, scale) : ''}</svg>`
 }
-const badge={tickle:'feather',light:'mirror',scent:'bun',breeze:'wheel',cold:'jug'}
-const nameFor={tickle:'Tickle',light:'Sunshine',scent:'Cinnamon',breeze:'Breeze',cold:'Cold drops'}
-const countWins=()=>Object.keys(data.wins).length
-const muteBtn=()=>btn('mute','',data.muted?'mute':'sound',data.muted?'gold':'',false,data.muted?'Sound on · M':'Mute · M')
-const common=()=>muteBtn()+btn('help','','help','',false,'How to play · ?')+btn('pause','','pause','',false,'Pause and settings')
-const row=content=>`<div class="row">${content}</div>`
-const lineUI=content=>`<div class="line">${content}</div>`
-function brand(){
+const badge = { tickle: 'feather', light: 'mirror', scent: 'bun', breeze: 'wheel', cold: 'jug' }
+const nameFor = {
+  tickle: 'Tickle',
+  light: 'Sunshine',
+  scent: 'Cinnamon',
+  breeze: 'Breeze',
+  cold: 'Cold drops',
+}
+const countWins = () => Object.keys(data.wins).length
+const muteBtn = () =>
+  btn(
+    'mute',
+    '',
+    data.muted ? 'mute' : 'sound',
+    data.muted ? 'gold' : '',
+    false,
+    data.muted ? 'Sound on · M' : 'Mute · M',
+  )
+const common = () =>
+  muteBtn() +
+  btn('help', '', 'help', '', false, 'How to play · ?') +
+  btn('pause', '', 'pause', '', false, 'Pause and settings')
+const row = (content) => `<div class="row">${content}</div>`
+const lineUI = (content) => `<div class="line">${content}</div>`
+function brand() {
   // Rounded lettering cut as two layers of painted wood.
-  const wake='M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M621 82l-6 69c-2 48 70 50 73 4l5-67M736 198l13-97c86 2 72 77-6 56M824 198l-11 20'
-  const pip='M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M788 284l-23 111m-11 74v1'
-  const letters=(d,w,fill)=>`<g transform="translate(0 13)">${path(d,'#301d2c',w+24)}${path(d,'#b4502e',w+11)}</g>`+path(d,'#502933',w+21)+path(d,'#ffb74e',w+10)+path(d,fill,w)+path(d,'#ffffe443',w*.21,'transform="translate(-4 -6)"')
+  const wake =
+    'M94 118l19 97 32-76 36 66 8-103M228 200l25-105 50 96m-66-24 47-5M345 87l7 99m2-48 54-58m-55 54 62 47M517 79h-60v101h66m-64-52h44M621 82l-6 69c-2 48 70 50 73 4l5-67M736 198l13-97c86 2 72 77-6 56M824 198l-11 20'
+  const pip =
+    'M217 470l-21-193c180-54 193 103 16 111M423 259v199m-35-198h70m-71 200h72M549 462l17-198c175-12 153 136-9 109M788 284l-23 111m-11 74v1'
+  const letters = (d, w, fill) =>
+    `<g transform="translate(0 13)">${path(d, '#301d2c', w + 24)}${path(d, '#b4502e', w + 11)}</g>` +
+    path(d, '#502933', w + 21) +
+    path(d, '#ffb74e', w + 10) +
+    path(d, fill, w) +
+    path(d, '#ffffe443', w * 0.21, 'transform="translate(-4 -6)"')
   return `<svg class="brand" role="img" aria-label="Wake Up, Pip!" viewBox="0 0 890 600">
-    ${circle(448,324,267,'#153146','#70332d',26)}${circle(448,324,265,'none','url(#pr-brass)',16)}
-    ${many(60,i=>path(`M448 70v${i%5?12:28}`,'#ffa958',i%5?3:8,`transform="rotate(${6*i} 448 324)"`))}
-    ${letters(wake,28,'url(#pr-paper)') }
-    ${letters(pip,61,'url(#pr-lemon)')}
-    ${shine(94,321,2.4)}${shine(137,392,1.1)}${shine(830,364,1.3)}
+    ${circle(448, 324, 267, '#153146', '#70332d', 26)}${circle(448, 324, 265, 'none', 'url(#pr-brass)', 16)}
+    ${many(60, (i) => path(`M448 70v${i % 5 ? 12 : 28}`, '#ffa958', i % 5 ? 3 : 8, `transform="rotate(${6 * i} 448 324)"`))}
+    ${letters(wake, 28, 'url(#pr-paper)')}
+    ${letters(pip, 61, 'url(#pr-lemon)')}
+    ${shine(94, 321, 2.4)}${shine(137, 392, 1.1)}${shine(830, 364, 1.3)}
     <path d="M108 537Q429 445 784 537L752 571l9 27Q445 517 136 598l12-35Z" fill="url(#pr-red)" stroke="#652a2d" stroke-width="8"/>
     <defs><path id="curve" d="M140 583Q446 499 756 583"/></defs>
     <text fill="#fff1bd" font-size="32" font-weight="950" letter-spacing="5"><textPath href="#curve" startOffset="50%" text-anchor="middle">TWELVE MORNINGS</textPath></text>
   </svg>`
 }
-function dial(){
-  const hours=boards.map(({n,title})=>{
-    const a=n*Math.PI/6,done=data.wins[n],keys=Object.keys(done||{})
-    return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${stamped===n&&!data.reduce?'stamp':''} ${done?'done':''} ${data.last===n?'active':''}" style="top:${288-268*Math.cos(a)}px;left:${288+268*Math.sin(a)}px">${n}${done?art(badge[keys[0]]):''}${keys.length>1?'<small>×2</small>':''}</button>`
-  }).join('')
-  return `<div class="dial"><div class="face"><h1>Mornings</h1><h2>${countWins()} of 12</h2>${row(countWins()===12?btn('ending','Finale','play','gold'):btn('continue','Play','play','accent'))}</div>${hours}</div>`
+function dial() {
+  const hours = boards
+    .map(({ n, title }) => {
+      const a = (n * Math.PI) / 6,
+        done = data.wins[n],
+        keys = Object.keys(done || {})
+      return `<button data-action="level-${n}" aria-label="${n} · ${title}" title="${title}" class="hour ${stamped === n && !data.reduce ? 'stamp' : ''} ${done ? 'done' : ''} ${data.last === n ? 'active' : ''}" style="top:${288 - 268 * Math.cos(a)}px;left:${288 + 268 * Math.sin(a)}px">${n}${done ? art(badge[keys[0]]) : ''}${keys.length > 1 ? '<small>×2</small>' : ''}</button>`
+    })
+    .join('')
+  return `<div class="dial"><div class="face"><h1>Mornings</h1><h2>${countWins()} of 12</h2>${row(countWins() === 12 ? btn('ending', 'Finale', 'play', 'gold') : btn('continue', 'Play', 'play', 'accent'))}</div>${hours}</div>`
 }
-function ui(){
-  let hud='',tray=''
-  $('box').dataset.mode=state
-  if(state==='title'){
-    hud=brand()+`<div class="launch row">${btn('continue',intro?'Skip':data.work[data.last]?'Resume':'Play','play','play accent')+btn('dial','Mornings','clock','gold')}</div>`
-    tray='<div class="tag">Build a machine to wake a sleepy mouse.</div>'+lineUI(common())
-  }else if(state==='dial'){
-    hud=dial()
-    tray=lineUI(btn('title','Back','back')+'<span class="tag">Pick an hour to play.</span>')+lineUI(common())
-  }else if(state==='ending'){
-    hud='<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
-    tray=row(btn('dial','Mornings','clock','accent')+btn('ending','Again','turn')+muteBtn())
-  }else{
-    hud=`<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker?'Tinker':b.title}${icon('clock')}</button>`
-    if(revealed&&state==='won'){
-      hud+=`<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
-      tray=lineUI(btn('again','Replay','turn')+btn('edit','Edit')+btn('tinker','Tinker'))+lineUI(btn('next',finaleDue?'Finale':b.n===12||tinker?'Clock':'Next','next','accent play'))+lineUI(btn('dial','Mornings','clock')+muteBtn())
-    }else{
-      const inv=stock(b,layout,tinker,data.wins)
-      const pages=Math.ceil(inv.length/4)
-      const slots=inv.slice(page*4,page*4+4).map(({kind,count})=>
-        `<button class="slot ${held?.kind===kind?'active':''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count||!editable()?'disabled':''}>${art(kind)}${parts[kind][0]}${count>1?'<small>×'+count+'</small>':''}</button>`).join('')
-      const tools=btn('undo','','undo','',!undo.length||!editable(),'Undo · Z')+btn('redo','','redo','',!redo.length||!editable(),'Redo · Y')
-      const run=editable()?btn('run','Run','play','accent play'):btn('stop','Stop','stop','gold play')
-      tray=`<div class="line" id="inventory">${slots}${pages>1?btn('page','','next','',!editable(),'More pieces'):''}</div>`+lineUI(tools+run+btn('speed',speed===.5?'½×':speed+'×','','',false,'Speed · V'))+lineUI(btn('hint','','hint',hint?'gold':'',!editable(),'Show a clue')+common())
-      const p=held||layout.find(v=>v.id===selected)
-      if(p&&editable()){
-        const turn=angles(p).length>1?btn('turn','Turn','turn','gold'):''
-        const take=!p.fixed&&layout.some(v=>v.id===p.id)?btn('remove',p.kind==='cord'?'Unhook':'Return','remove'):''
-        hud+='<div class="movebar">'+turn+take+btn('cancel','Cancel','cancel')+'</div>'
+function ui() {
+  let hud = '',
+    tray = ''
+  $('box').dataset.mode = state
+  if (state === 'title') {
+    hud =
+      brand() +
+      `<div class="launch row">${btn('continue', intro ? 'Skip' : data.work[data.last] ? 'Resume' : 'Play', 'play', 'play accent') + btn('dial', 'Mornings', 'clock', 'gold')}</div>`
+    tray = '<div class="tag">Build a machine to wake a sleepy mouse.</div>' + lineUI(common())
+  } else if (state === 'dial') {
+    hud = dial()
+    tray =
+      lineUI(btn('title', 'Back', 'back') + '<span class="tag">Pick an hour to play.</span>') +
+      lineUI(common())
+  } else if (state === 'ending') {
+    hud = '<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
+    tray = row(btn('dial', 'Mornings', 'clock', 'accent') + btn('ending', 'Again', 'turn') + muteBtn())
+  } else {
+    hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
+    if (revealed && state === 'won') {
+      hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
+      tray =
+        lineUI(btn('again', 'Replay', 'turn') + btn('edit', 'Edit') + btn('tinker', 'Tinker')) +
+        lineUI(
+          btn('next', finaleDue ? 'Finale' : b.n === 12 || tinker ? 'Clock' : 'Next', 'next', 'accent play'),
+        ) +
+        lineUI(btn('dial', 'Mornings', 'clock') + muteBtn())
+    } else {
+      const inv = stock(b, layout, tinker, data.wins)
+      const pages = Math.ceil(inv.length / 4)
+      const slots = inv
+        .slice(page * 4, page * 4 + 4)
+        .map(
+          ({ kind, count }) =>
+            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind)}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
+        )
+        .join('')
+      const tools =
+        btn('undo', '', 'undo', '', !undo.length || !editable(), 'Undo · Z') +
+        btn('redo', '', 'redo', '', !redo.length || !editable(), 'Redo · Y')
+      const run = editable()
+        ? btn('run', 'Run', 'play', 'accent play')
+        : btn('stop', 'Stop', 'stop', 'gold play')
+      tray =
+        `<div class="line" id="inventory">${slots}${pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : ''}</div>` +
+        lineUI(tools + run + btn('speed', speed === 0.5 ? '½×' : speed + '×', '', '', false, 'Speed · V')) +
+        lineUI(btn('hint', '', 'hint', hint ? 'gold' : '', !editable(), 'Show a clue') + common())
+      const p = held || layout.find((v) => v.id === selected)
+      if (p && editable()) {
+        const turn = angles(p).length > 1 ? btn('turn', 'Turn', 'turn', 'gold') : ''
+        const take =
+          !p.fixed && layout.some((v) => v.id === p.id)
+            ? btn('remove', p.kind === 'cord' ? 'Unhook' : 'Return', 'remove')
+            : ''
+        hud += '<div class="movebar">' + turn + take + btn('cancel', 'Cancel', 'cancel') + '</div>'
       }
-      const routes={8:['Tip the jug. Catch the drops below the spout.','Catch the orange. Lift the lid and blow the cinnamon.'],12:['Wind the wheel. Lift the mask and aim the light.','Catch the ball. Pull the quilt and turn the fan.']}
-      const clue=routes[b.n]?.[hint-1]||b.hint
-      const guide=held?.kind==='cord'?(held.from?'Now pick a hook.':'Choose the part that will pull.') :hint?clue:!inv.length&&editable()?'Move the wheel into Pip’s breath.':''
-      if(guide)hud+=`<div class="clue">${guide}</div>`
+      const routes = {
+        8: [
+          'Tip the jug. Catch the drops below the spout.',
+          'Catch the orange. Lift the lid and blow the cinnamon.',
+        ],
+        12: [
+          'Wind the wheel. Lift the mask and aim the light.',
+          'Catch the ball. Pull the quilt and turn the fan.',
+        ],
+      }
+      const clue = routes[b.n]?.[hint - 1] || b.hint
+      const guide =
+        held?.kind === 'cord'
+          ? held.from
+            ? 'Now pick a hook.'
+            : 'Choose the part that will pull.'
+          : hint
+            ? clue
+            : !inv.length && editable()
+              ? 'Move the wheel into Pip’s breath.'
+              : ''
+      if (guide) hud += `<div class="clue">${guide}</div>`
     }
   }
-  $('hud').innerHTML=hud
-  $('tray').innerHTML=tray
+  $('hud').innerHTML = hud
+  $('tray').innerHTML = tray
   focusRing()
 }
-function panel(title,content){
-  $('overlay').innerHTML=`<div class="shade"><section class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h1>${title}</h1>${content}</section></div>`
-  $('overlay').querySelector('button')?.focus({preventScroll:true})
+function panel(title, content) {
+  $('overlay').innerHTML =
+    `<div class="shade"><section class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h1>${title}</h1>${content}</section></div>`
+  $('overlay').querySelector('button')?.focus({ preventScroll: true })
 }
-function showPanel(){
-  if(!dialog){$('overlay').innerHTML='';return}
-  if(dialog==='picture'){
-    const w=data.wins[chosen]
-    panel(boards[chosen-1].title,'<p>Play a saved machine</p>'+row(Object.keys(w).map(k=>btn('replay-'+k,nameFor[k],'play','accent')).join(''))+
-      row(btn('copy','Edit a copy')+btn('sandbox','Tinker')+btn('fresh','Fresh')+btn('close','Back')))
-  }else if(dialog==='help'){
-    panel('How to play',`<p>${isBoard()?b.hint:'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
+function showPanel() {
+  if (!dialog) {
+    $('overlay').innerHTML = ''
+    return
+  }
+  if (dialog === 'picture') {
+    const w = data.wins[chosen]
+    panel(
+      boards[chosen - 1].title,
+      '<p>Play a saved machine</p>' +
+        row(
+          Object.keys(w)
+            .map((k) => btn('replay-' + k, nameFor[k], 'play', 'accent'))
+            .join(''),
+        ) +
+        row(
+          btn('copy', 'Edit a copy') +
+            btn('sandbox', 'Tinker') +
+            btn('fresh', 'Fresh') +
+            btn('close', 'Back'),
+        ),
+    )
+  } else if (dialog === 'help') {
+    panel(
+      'How to play',
+      `<p>${isBoard() ? b.hint : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
     <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks.</p>
     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
-    ${row(btn('close','Got it','play','accent'))}`)
-  }else if(dialog==='restore'){
-    panel('Load this backup?',row(btn('confirm','Replace local progress','','gold')+btn('close','Cancel')))
-  }else{
-    panel('Take a break',`<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music*100)}"></label>
-    <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects*100)}"></label>
-    ${row(btn('mute',data.muted?'Sound off':'Sound on',data.muted?'mute':'sound')+btn('reduce',data.reduce?'Reduced motion':'Full motion')+btn('help','Help','help'))}
-    ${row(btn('backup','Save backup')+btn('load','Load backup')+(isBoard()?btn('reset','Start over'):'')+btn('dial','Clock','clock'))}
-    <p style="margin-top:24px">${canLeave?'Q goes back to Game Vibes.':'Home returns to the clock. Close the window to quit.'}</p>
-    ${row(btn('close','Resume','play','accent')+btn('leave',canLeave?'Leave':'Home','back'))}`)
+    ${row(btn('close', 'Got it', 'play', 'accent'))}`,
+    )
+  } else if (dialog === 'restore') {
+    panel(
+      'Load this backup?',
+      row(btn('confirm', 'Replace local progress', '', 'gold') + btn('close', 'Cancel')),
+    )
+  } else {
+    panel(
+      'Take a break',
+      `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
+    <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
+    ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
+    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
+    ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
+    )
   }
 }
 
-const audio=createPipAudio()
-const canLeave=launchParam('host')!=='kids'&&history.length>1
-const hints=[
- [['rail',320,416]],[['wheel',448,544]],[['heavy',192,160],['rail',320,352]],[['drum',640,416,1]],
- [['cord','basket','lid'],['fan',448,512]],[['rail',320,320],['toaster',704,512]],
- [['rail',320,288],['rail',640,416]],[['rail',640,416]],[['wheel',448,544],['mirror',704,512,1]],
- [['fan',192,320]],[['seesaw',992,320],['cord','seesaw','quilt']],
- [['wheel',576,576],['cord','wheel','mask'],['mirror',704,512,1]]
+const audio = createPipAudio()
+const canLeave = launchParam('host') !== 'kids' && history.length > 1
+const hints = [
+  [['rail', 320, 416]],
+  [['wheel', 448, 544]],
+  [
+    ['heavy', 192, 160],
+    ['rail', 320, 352],
+  ],
+  [['drum', 640, 416, 1]],
+  [
+    ['cord', 'basket', 'lid'],
+    ['fan', 448, 512],
+  ],
+  [
+    ['rail', 320, 320],
+    ['toaster', 704, 512],
+  ],
+  [
+    ['rail', 320, 288],
+    ['rail', 640, 416],
+  ],
+  [['rail', 640, 416]],
+  [
+    ['wheel', 448, 544],
+    ['mirror', 704, 512, 1],
+  ],
+  [['fan', 192, 320]],
+  [
+    ['seesaw', 992, 320],
+    ['cord', 'seesaw', 'quilt'],
+  ],
+  [
+    ['wheel', 576, 576],
+    ['cord', 'wheel', 'mask'],
+    ['mirror', 704, 512, 1],
+  ],
 ]
-let state='title',age=0,clock=0,dialog='',data=blank(),speed=1,sim,b=boards[0],layout=[]
-let undo=[],redo=[],trace=[],pointer=[320,416],held=null,selected='',hint=false,page=0
-let stamped=0,idleSwing=0,intro=false,tinker=false,revealed=false,chosen=1,finaleDue=false,replaying=false,zone='',drag,backup,messageTimer
-const focusIndex={tray:0,hooks:0,toolbar:0}
-const editable=()=>state==='edit'||state==='miss'
-const movable=p=>!p.fixed||p.rotate||p.move
-const current=()=>layout.find(p=>p.id===selected)
-const idFor=k=>{let i=1;while(layout.some(p=>p.id===k+i))i++;return k+i}
-function notify(text){
-  $('message').textContent=text
+let state = 'title',
+  age = 0,
+  clock = 0,
+  dialog = '',
+  data = blank(),
+  speed = 1,
+  sim,
+  b = boards[0],
+  layout = []
+let undo = [],
+  redo = [],
+  trace = [],
+  pointer = [320, 416],
+  held = null,
+  selected = '',
+  hint = false,
+  page = 0
+let stamped = 0,
+  idleSwing = 0,
+  intro = false,
+  tinker = false,
+  revealed = false,
+  chosen = 1,
+  finaleDue = false,
+  replaying = false,
+  zone = '',
+  drag,
+  backup,
+  messageTimer
+const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
+const editable = () => state === 'edit' || state === 'miss'
+const movable = (p) => !p.fixed || p.rotate || p.move
+const current = () => layout.find((p) => p.id === selected)
+const idFor = (k) => {
+  let i = 1
+  while (layout.some((p) => p.id === k + i)) i++
+  return k + i
+}
+function notify(text) {
+  $('message').textContent = text
   clearTimeout(messageTimer)
-  messageTimer=setTimeout(()=>$('message').textContent='',2300)
+  messageTimer = setTimeout(() => ($('message').textContent = ''), 2300)
 }
-function persist(){
-  if(!FIXED_SEED&&!saved.set('state',data))notify('Storage is full or unavailable. Use Save backup in Pause.')
+function persist() {
+  if (!FIXED_SEED && !saved.set('state', data))
+    notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
-function mix(){audio.mix(data.music,data.effects,data.muted)}
-function modal(next){
-  dialog=next
-  audio.pause(!!dialog||document.hidden)
+function mix() {
+  audio.mix(data.music, data.effects, data.muted)
+}
+function modal(next) {
+  dialog = next
+  audio.pause(!!dialog || document.hidden)
   showPanel()
-  if(!dialog)ui()
+  if (!dialog) ui()
 }
-function cancel(){
-  held=null;selected='';drag=null;zone=''
+function cancel() {
+  held = null
+  selected = ''
+  drag = null
+  zone = ''
 }
-function mode(next){
-  state=next;age=0;revealed=false
-  if(!editable())zone=''
-  audio.scene(b.n,state)
+function mode(next) {
+  state = next
+  age = 0
+  revealed = false
+  if (!editable()) zone = ''
+  audio.scene(b.n, state)
   ui()
 }
-function home(next='dial'){
-  intro=false;cancel();modal('');audio.stop()
-  b=boards[0];sim=null
-  mode(next);roomArt()
-  for(const id of ['fixtures','toys','motion','cursor'])paint(id,'')
-  if(next==='dial'&&stamped){audio.cue('stamp');stamped=0}
-  if(next==='ending'||next==='title')audio.cue(next==='title'?'opening':next)
+function home(next = 'dial') {
+  intro = false
+  cancel()
+  modal('')
+  audio.stop()
+  b = boards[0]
+  sim = null
+  mode(next)
+  roomArt()
+  for (const id of ['fixtures', 'toys', 'motion', 'cursor']) paint(id, '')
+  if (next === 'dial' && stamped) {
+    audio.cue('stamp')
+    stamped = 0
+  }
+  if (next === 'ending' || next === 'title') audio.cue(next === 'title' ? 'opening' : next)
 }
-function enter(n,how='work',answer){
-  if(dialog)modal('')
-  cancel();audio.stop()
-  b=boards[n-1]
-  tinker=how==='sandbox'
-  replaying=how==='replay'
-  const first=Object.values(data.wins[n]||{})[0]
-  const source=tinker?(data.inventions[n]||first):how==='fresh'?null:answer||data.work[n]
-  layout=structuredClone(source||fresh(b))
-  sim=machine(b,layout)
-  hint=false;trace=[];undo=[];redo=[];page=0;pointer=[320,416]
-  focusIndex.tray=focusIndex.toolbar=focusIndex.hooks=0
-  if(!replaying)data.last=n
-  if(!replaying)saveWork()
-  mode('edit');roomArt()
-  if(replaying)runMachine()
+function enter(n, how = 'work', answer) {
+  if (dialog) modal('')
+  cancel()
+  audio.stop()
+  b = boards[n - 1]
+  tinker = how === 'sandbox'
+  replaying = how === 'replay'
+  const first = Object.values(data.wins[n] || {})[0]
+  const source = tinker ? data.inventions[n] || first : how === 'fresh' ? null : answer || data.work[n]
+  layout = structuredClone(source || fresh(b))
+  sim = machine(b, layout)
+  hint = false
+  trace = []
+  undo = []
+  redo = []
+  page = 0
+  pointer = [320, 416]
+  focusIndex.tray = focusIndex.toolbar = focusIndex.hooks = 0
+  if (!replaying) data.last = n
+  if (!replaying) saveWork()
+  mode('edit')
+  roomArt()
+  if (replaying) runMachine()
 }
-function saveWork(){
-  data[tinker?'inventions':'work'][b.n]=structuredClone(layout)
+function saveWork() {
+  data[tinker ? 'inventions' : 'work'][b.n] = structuredClone(layout)
   persist()
 }
-function commit(next,cue='place',focus=''){
+function commit(next, cue = 'place', focus = '') {
   undo.push(layout)
-  if(undo.length>80)undo.shift()
-  redo=[]
-  restoreEdit(next,cue,focus)
+  if (undo.length > 80) undo.shift()
+  redo = []
+  restoreEdit(next, cue, focus)
 }
-function restoreEdit(next,cue,focus){
-  cancel();selected=focus;layout=next;trace=[]
-  sim=machine(b,layout);replaying=false
-  mode('edit');audio.cue(cue);saveWork()
-}
-function historyMove(from,to){
-  if(!from.length)return
-  to.push(layout);restoreEdit(from.pop(),'undo','')
-}
-function pick(k){
-  if(!stock(b,layout,tinker,data.wins).some(p=>p.kind===k&&p.count))return
+function restoreEdit(next, cue, focus) {
   cancel()
-  held=makePiece(k,...pointer,idFor(k))
-  zone=k==='cord'?'hooks':'board'
-  focusIndex.hooks=0
-  if(k==='cord'&&!portsFor().length){cancel();notify('Add a basket, lever or wheel with a free hook first.')}
-  audio.cue('pick');ui()
+  selected = focus
+  layout = next
+  trace = []
+  sim = machine(b, layout)
+  replaying = false
+  mode('edit')
+  audio.cue(cue)
+  saveWork()
 }
-function portsFor(){
-  if(held?.kind==='cord'){
-    if(!held.from)return layout.filter(p=>sources.includes(p.kind)&&!layout.some(v=>v.from===p.id)).map(p=>{
-      const [x,y]=outlet(p);return {x,y,id:p.id}
-    })
-    return hooks(b).filter(id=>!layout.some(p=>p.to===id)).map(id=>{
-      const [x,y]=hookPoint(b,id);return {x,y,id}
-    })
+function historyMove(from, to) {
+  if (!from.length) return
+  to.push(layout)
+  restoreEdit(from.pop(), 'undo', '')
+}
+function pick(k) {
+  if (!stock(b, layout, tinker, data.wins).some((p) => p.kind === k && p.count)) return
+  cancel()
+  held = makePiece(k, ...pointer, idFor(k))
+  zone = k === 'cord' ? 'hooks' : 'board'
+  focusIndex.hooks = 0
+  if (k === 'cord' && !portsFor().length) {
+    cancel()
+    notify('Add a basket, lever or wheel with a free hook first.')
   }
-  return layout.filter(p=>p.kind==='cord'&&!p.fixed).map(p=>{
-    const [x,y]=hookPoint(b,p.to);return {x,y,id:p.id}
-  })
+  audio.cue('pick')
+  ui()
 }
-function hit(x,y){
-  let best,dist=Infinity
-  for(const p of layout.filter(movable)){
-    let [u,v]=p.kind==='cord'?hookPoint(b,p.to):[p.x,p.y]
-    let d=Math.hypot(u-x,v-y)
-    if(p.kind==='rail'||p.kind==='seesaw'){
-      const a=rad(angles(p)[p.a]),length=p.kind==='rail'?180*scaleOf(b,p):120
-      const t=clamp((x-u)*Math.cos(a)+(y-v)*Math.sin(a),-length,length)
-      d=Math.hypot(u+t*Math.cos(a)-x,v+t*Math.sin(a)-y)
+function portsFor() {
+  if (held?.kind === 'cord') {
+    if (!held.from)
+      return layout
+        .filter((p) => sources.includes(p.kind) && !layout.some((v) => v.from === p.id))
+        .map((p) => {
+          const [x, y] = outlet(p)
+          return { x, y, id: p.id }
+        })
+    return hooks(b)
+      .filter((id) => !layout.some((p) => p.to === id))
+      .map((id) => {
+        const [x, y] = hookPoint(b, id)
+        return { x, y, id }
+      })
+  }
+  return layout
+    .filter((p) => p.kind === 'cord' && !p.fixed)
+    .map((p) => {
+      const [x, y] = hookPoint(b, p.to)
+      return { x, y, id: p.id }
+    })
+}
+function hit(x, y) {
+  let best,
+    dist = Infinity
+  for (const p of layout.filter(movable)) {
+    let [u, v] = p.kind === 'cord' ? hookPoint(b, p.to) : [p.x, p.y]
+    let d = Math.hypot(u - x, v - y)
+    if (p.kind === 'rail' || p.kind === 'seesaw') {
+      const a = rad(angles(p)[p.a]),
+        length = p.kind === 'rail' ? 180 * scaleOf(b, p) : 120
+      const t = clamp((x - u) * Math.cos(a) + (y - v) * Math.sin(a), -length, length)
+      d = Math.hypot(u + t * Math.cos(a) - x, v + t * Math.sin(a) - y)
     }
-    if(p.kind==='cord')d=Math.min(d,Math.hypot(x-u,y-clamp(y,96,v)))
-    if(p.kind==='drum'||p.kind==='basket')d=Math.hypot(Math.max(0,Math.abs(u-x)-70),v+27-y)
-    if(p.move||p.rotate)d=Math.min(d,Math.hypot(u+49-x,v-51-y))
-    if(d<dist&&d<(['fan','mirror','wheel'].includes(p.kind)?78:53)){dist=d;best=p}
+    if (p.kind === 'cord') d = Math.min(d, Math.hypot(x - u, y - clamp(y, 96, v)))
+    if (p.kind === 'drum' || p.kind === 'basket')
+      d = Math.hypot(Math.max(0, Math.abs(u - x) - 70), v + 27 - y)
+    if (p.move || p.rotate) d = Math.min(d, Math.hypot(u + 49 - x, v - 51 - y))
+    if (d < dist && d < (['fan', 'mirror', 'wheel'].includes(p.kind) ? 78 : 53)) {
+      dist = d
+      best = p
+    }
   }
   return best
 }
-function dropAt(x,y){return placement(b,layout.filter(p=>p.id!==held.id),held.kind,x,y)}
-function boardAction(x,y){
-  if(!editable()||dialog)return
-  pointer=[x,y]
-  if(held?.kind==='cord'){
-    const port=portsFor().find(p=>Math.hypot(p.x-x,p.y-y)<65)
-    if(!port){notify('Tap a glowing hook.');return}
-    if(!held.from){
-      held.from=port.id;focusIndex.hooks=0
-      if(!portsFor().length){notify('The hooks are full. Unhook a cord first.');cancel()}
-      audio.cue('pick');ui()
-    }else{
-      const p=makePiece('cord',0,0,held.id,{from:held.from,to:port.id})
-      commit([...layout,p],'rope',p.id)
+function dropAt(x, y) {
+  return placement(
+    b,
+    layout.filter((p) => p.id !== held.id),
+    held.kind,
+    x,
+    y,
+  )
+}
+function boardAction(x, y) {
+  if (!editable() || dialog) return
+  pointer = [x, y]
+  if (held?.kind === 'cord') {
+    const port = portsFor().find((p) => Math.hypot(p.x - x, p.y - y) < 65)
+    if (!port) {
+      notify('Tap a glowing hook.')
+      return
+    }
+    if (!held.from) {
+      held.from = port.id
+      focusIndex.hooks = 0
+      if (!portsFor().length) {
+        notify('The hooks are full. Unhook a cord first.')
+        cancel()
+      }
+      audio.cue('pick')
+      ui()
+    } else {
+      const p = makePiece('cord', 0, 0, held.id, { from: held.from, to: port.id })
+      commit([...layout, p], 'rope', p.id)
     }
     return
   }
-  if(held){
-    const pos=dropAt(x,y)
-    if(!pos){notify('Try another peg.');return}
-    const p={...held,x:pos[0],y:pos[1]}
-    if(pos[2])p.parent=pos[2]
-    const next=layout.some(v=>v.id===p.id)?layout.map(v=>v.id===p.id?p:v.parent===p.id?{...v,x:p.x,y:p.y+75}:v):[...layout,p]
-    pointer=[p.x,p.y]
-    commit(next,'place',p.id)
+  if (held) {
+    const pos = dropAt(x, y)
+    if (!pos) {
+      notify('Try another peg.')
+      return
+    }
+    const p = { ...held, x: pos[0], y: pos[1] }
+    if (pos[2]) p.parent = pos[2]
+    const next = layout.some((v) => v.id === p.id)
+      ? layout.map((v) => (v.id === p.id ? p : v.parent === p.id ? { ...v, x: p.x, y: p.y + 75 } : v))
+      : [...layout, p]
+    pointer = [p.x, p.y]
+    commit(next, 'place', p.id)
     return
   }
-  const p=hit(x,y)
+  const p = hit(x, y)
   cancel()
-  if(p){
-    selected=p.id
-    if(p.rotate){turn();return}
-    if(p.kind!=='cord')held={...p}
+  if (p) {
+    selected = p.id
+    if (p.rotate) {
+      turn()
+      return
+    }
+    if (p.kind !== 'cord') held = { ...p }
     audio.cue('pick')
   }
   ui()
 }
-function turn(){
-  const p=held||current()||hit(...pointer)
-  if(!p||angles(p).length<2)return
-  const next={...p,a:(p.a+1)%angles(p).length}
-  if(held&&!layout.some(v=>v.id===p.id)){held=next;audio.cue('turn');ui()}
-  else commit(layout.map(v=>v.id===p.id?next:v),p.kind==='mirror'?'mirror':'turn',p.id)
+function turn() {
+  const p = held || current() || hit(...pointer)
+  if (!p || angles(p).length < 2) return
+  const next = { ...p, a: (p.a + 1) % angles(p).length }
+  if (held && !layout.some((v) => v.id === p.id)) {
+    held = next
+    audio.cue('turn')
+    ui()
+  } else
+    commit(
+      layout.map((v) => (v.id === p.id ? next : v)),
+      p.kind === 'mirror' ? 'mirror' : 'turn',
+      p.id,
+    )
 }
-function removePart(){
-  const p=held||current()||hit(...pointer)
-  if(!p||p.fixed)return
-  if(!layout.includes(p)&&!layout.some(v=>v.id===p.id)){cancel();ui();return}
-  commit(layout.filter(v=>v.id!==p.id&&v.from!==p.id&&v.parent!==p.id),'undo')
+function removePart() {
+  const p = held || current() || hit(...pointer)
+  if (!p || p.fixed) return
+  if (!layout.includes(p) && !layout.some((v) => v.id === p.id)) {
+    cancel()
+    ui()
+    return
+  }
+  commit(
+    layout.filter((v) => v.id !== p.id && v.from !== p.id && v.parent !== p.id),
+    'undo',
+  )
 }
-function runMachine(){
-  cancel();hint=false;trace=[]
-  idleSwing=46*Math.sin(clock/1.76*Math.PI*2)
-  sim=machine(b,layout,data.phase)
-  sim.tinker=tinker
-  mode('run');audio.cue('run')
-  if(layout.some(p=>p.kind==='fan'))audio.cue('fan')
-  if(b.n===11)audio.cue('door')
+function runMachine() {
+  cancel()
+  hint = false
+  trace = []
+  idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
+  sim = machine(b, layout, data.phase)
+  sim.tinker = tinker
+  mode('run')
+  audio.cue('run')
+  if (layout.some((p) => p.kind === 'fan')) audio.cue('fan')
+  if (b.n === 11) audio.cue('door')
 }
-function stopMachine(){
+function stopMachine() {
   audio.stop()
-  sim=machine(b,layout)
+  sim = machine(b, layout)
   mode('edit')
 }
-function update(){
-  const start=sim.events.length
+function update() {
+  const start = sim.events.length
   step(sim)
-  for(let i=start;i<sim.events.length;i++){
-    const e=sim.events[i]
-    audio.cue(e.name,e.x/720-1,e.strength)
+  for (let i = start; i < sim.events.length; i++) {
+    const e = sim.events[i]
+    audio.cue(e.name, e.x / 720 - 1, e.strength)
   }
-  if(sim.tinker&&sim.events.length>80)sim.events.length=0
-  if(!sim.outcome)return
-  if(sim.outcome==='miss'){
-    trace=sim.trace
-    sim=machine(b,layout)
+  if (sim.tinker && sim.events.length > 80) sim.events.length = 0
+  if (!sim.outcome) return
+  if (sim.outcome === 'miss') {
+    trace = sim.trace
+    sim = machine(b, layout)
     mode('miss')
-  }else{
-    if(!tinker&&!replaying){
-      const w=data.wins[b.n]??={}
-      if(!w[sim.outcome])stamped=b.n
-      w[sim.outcome]??=structuredClone(layout)
+  } else {
+    if (!tinker && !replaying) {
+      const w = (data.wins[b.n] ??= {})
+      if (!w[sim.outcome]) stamped = b.n
+      w[sim.outcome] ??= structuredClone(layout)
       saveWork()
-      if(countWins()===12&&!data.ended)finaleDue=true
+      if (countWins() === 12 && !data.ended) finaleDue = true
     }
     mode('won')
   }
 }
-const secondHints={
-  8:[['rail',320,288],['cord','basket','lid'],['fan',128,544]],
-  12:[['rail',320,320],['cord','basket','quilt'],['fan',416,552]]
+const secondHints = {
+  8: [
+    ['rail', 320, 288],
+    ['cord', 'basket', 'lid'],
+    ['fan', 128, 544],
+  ],
+  12: [
+    ['rail', 320, 320],
+    ['cord', 'basket', 'quilt'],
+    ['fan', 416, 552],
+  ],
 }
-function action(cmd){
+function action(cmd) {
   audio.unlock()
-  const [key,arg]=cmd.split('-')
-  switch(key){
-    case 'mute':data.muted=!data.muted;mix();persist();ui();showPanel();return
-    case 'reduce':data.reduce=!data.reduce;persist();showPanel();return
-    case 'close':modal('');return
-    case 'pause':modal(dialog?'':'pause');return
-    case 'help':modal(dialog==='help'?'':'help');return
-    case 'leave':if(canLeave)history.back();else home();return
-    case 'title':case 'dial':case 'ending':home(key);return
+  const [key, arg] = cmd.split('-')
+  switch (key) {
+    case 'mute':
+      data.muted = !data.muted
+      mix()
+      persist()
+      ui()
+      showPanel()
+      return
+    case 'reduce':
+      data.reduce = !data.reduce
+      persist()
+      showPanel()
+      return
+    case 'close':
+      modal('')
+      return
+    case 'pause':
+      modal(dialog ? '' : 'pause')
+      return
+    case 'help':
+      modal(dialog === 'help' ? '' : 'help')
+      return
+    case 'leave':
+      if (canLeave) history.back()
+      else home()
+      return
+    case 'title':
+    case 'dial':
+    case 'ending':
+      home(key)
+      return
     case 'level':
-      intro=false;
-      chosen=Number(arg)
-      if(data.wins[chosen])modal('picture')
+      intro = false
+      chosen = Number(arg)
+      if (data.wins[chosen]) modal('picture')
       else enter(chosen)
       return
     case 'continue':
-      if(state==='title'&&!intro&&!data.work[data.last]&&!data.reduce&&!FIXED_SEED){
-        intro=true;age=0;audio.cue('opening');ui()
-      }else{intro=false;enter(data.last)}
+      if (state === 'title' && !intro && !data.work[data.last] && !data.reduce && !FIXED_SEED) {
+        intro = true
+        age = 0
+        audio.cue('opening')
+        ui()
+      } else {
+        intro = false
+        enter(data.last)
+      }
       return
-    case 'copy':enter(chosen,'work',Object.values(data.wins[chosen])[0]);return
-    case 'sandbox':case 'fresh':enter(chosen,key);return
-    case 'replay':enter(chosen,'replay',data.wins[chosen][arg]);return
-    case 'edit':enter(b.n,tinker?'sandbox':'work',layout);return
-    case 'tinker':enter(b.n,'sandbox');return
-    case 'again':runMachine();return
-    case 'reset':modal('');commit(fresh(b));return
+    case 'copy':
+      enter(chosen, 'work', Object.values(data.wins[chosen])[0])
+      return
+    case 'sandbox':
+    case 'fresh':
+      enter(chosen, key)
+      return
+    case 'replay':
+      enter(chosen, 'replay', data.wins[chosen][arg])
+      return
+    case 'edit':
+      enter(b.n, tinker ? 'sandbox' : 'work', layout)
+      return
+    case 'tinker':
+      enter(b.n, 'sandbox')
+      return
+    case 'again':
+      runMachine()
+      return
+    case 'reset':
+      modal('')
+      commit(fresh(b))
+      return
     case 'next':
-      if(finaleDue){finaleDue=false;data.ended=true;persist();home('ending')}
-      else if(b.n===12||tinker)home()
-      else enter(b.n+1)
+      if (finaleDue) {
+        finaleDue = false
+        data.ended = true
+        persist()
+        home('ending')
+      } else if (b.n === 12 || tinker) home()
+      else enter(b.n + 1)
       return
-    case 'speed':speed=speed===1?2:speed===2?.5:1;audio.cue('turn');ui();return
-    case 'run':runMachine();return
-    case 'stop':stopMachine();return
-    case 'backup':{
-      const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
-      const a=document.createElement('a');a.href=url;a.download='pip-mornings.json';a.click()
-      setTimeout(()=>URL.revokeObjectURL(url),2000)
+    case 'speed':
+      speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1
+      audio.cue('turn')
+      ui()
+      return
+    case 'run':
+      runMachine()
+      return
+    case 'stop':
+      stopMachine()
+      return
+    case 'backup': {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'pip-mornings.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
     }
-    case 'load':$('file').click();return
-    case 'confirm':data=backup;finaleDue=countWins()===12&&!data.ended;persist();mix();home();return
+    case 'load':
+      $('file').click()
+      return
+    case 'confirm':
+      data = backup
+      finaleDue = countWins() === 12 && !data.ended
+      persist()
+      mix()
+      home()
+      return
   }
-  if(!editable())return
-  switch(key){
-    case 'page':page=(page+1)%Math.ceil(stock(b,layout,tinker,data.wins).length/4);break
+  if (!editable()) return
+  switch (key) {
+    case 'page':
+      page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
+      break
     case 'hint':
-      hint=(Number(hint)+1)%([8,12].includes(b.n)?3:2)
+      hint = (Number(hint) + 1) % ([8, 12].includes(b.n) ? 3 : 2)
       audio.cue('click')
       break
-    case 'cancel':cancel();break
-    case 'pick':pick(arg);return
-    case 'turn':turn();return
-    case 'remove':removePart();return
-    case 'undo':historyMove(undo,redo);return
-    case 'redo':historyMove(redo,undo);return
+    case 'cancel':
+      cancel()
+      break
+    case 'pick':
+      pick(arg)
+      return
+    case 'turn':
+      turn()
+      return
+    case 'remove':
+      removePart()
+      return
+    case 'undo':
+      historyMove(undo, redo)
+      return
+    case 'redo':
+      historyMove(redo, undo)
+      return
   }
   ui()
 }
-function buttons(area){
-  const sel=dialog?'#overlay button, #overlay input':area==='tray'?'#inventory button':'#tray button:not(#inventory button),#hud button'
-  return [...document.querySelectorAll(sel)].filter(el=>!el.disabled)
+function buttons(area) {
+  const sel = dialog
+    ? '#overlay button, #overlay input'
+    : area === 'tray'
+      ? '#inventory button'
+      : '#tray button:not(#inventory button),#hud button'
+  return [...document.querySelectorAll(sel)].filter((el) => !el.disabled)
 }
-function focusRing(){
-  document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'))
-  if(['tray','toolbar'].includes(zone)){
-    const els=buttons(zone)
-    focusIndex[zone]=clamp(focusIndex[zone],0,Math.max(0,els.length-1))
+function focusRing() {
+  document.querySelectorAll('.focus').forEach((el) => el.classList.remove('focus'))
+  if (['tray', 'toolbar'].includes(zone)) {
+    const els = buttons(zone)
+    focusIndex[zone] = clamp(focusIndex[zone], 0, Math.max(0, els.length - 1))
     els[focusIndex[zone]]?.classList.add('focus')
   }
 }
-function nextZone(dir){
-  const zones=editable()?['tray','board','hooks','toolbar'].filter(z=>z==='board'||(z==='hooks'?portsFor().length:buttons(z).length)):['toolbar']
-  zone=zones.includes(zone)?zones[(zones.indexOf(zone)+dir+zones.length)%zones.length]:zones[dir===1?0:zones.length-1]
+function nextZone(dir) {
+  const zones = editable()
+    ? ['tray', 'board', 'hooks', 'toolbar'].filter(
+        (z) => z === 'board' || (z === 'hooks' ? portsFor().length : buttons(z).length),
+      )
+    : ['toolbar']
+  zone = zones.includes(zone)
+    ? zones[(zones.indexOf(zone) + dir + zones.length) % zones.length]
+    : zones[dir === 1 ? 0 : zones.length - 1]
   focusRing()
 }
-function keypress(e){
-  if(e.ctrlKey||e.altKey||e.metaKey)return
-  const k=e.code,dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}[k]
-  if(!dir&&!['Tab','Escape','KeyP','KeyQ','KeyM','KeyV','KeyF','KeyZ','KeyY','Slash','Space','Enter','Delete','Backspace','Home'].includes(k))return
-  if(dialog&&e.target.type==='range'&&dir)return
+function keypress(e) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return
+  const k = e.code,
+    dir = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      KeyA: [-1, 0],
+      KeyD: [1, 0],
+      KeyW: [0, -1],
+      KeyS: [0, 1],
+    }[k]
+  if (
+    !dir &&
+    ![
+      'Tab',
+      'Escape',
+      'KeyP',
+      'KeyQ',
+      'KeyM',
+      'KeyV',
+      'KeyF',
+      'KeyZ',
+      'KeyY',
+      'Slash',
+      'Space',
+      'Enter',
+      'Delete',
+      'Backspace',
+      'Home',
+    ].includes(k)
+  )
+    return
+  if (dialog && e.target.type === 'range' && dir) return
   e.preventDefault()
-  if(e.repeat&&!dir)return
+  if (e.repeat && !dir) return
   audio.unlock()
-  if(k==='KeyM')return action('mute')
-  if(k==='Slash')return action('help')
-  if(dialog){
-    if(k==='Escape'||k==='KeyP')return action('close')
-    if(k==='KeyQ'&&dialog==='pause')return action('leave')
-    if(k==='Home'&&dialog==='pause')return home()
-    const els=buttons()
-    if(k==='Enter'||k==='Space'){document.activeElement?.click();return}
-    if(dir||k==='Tab'){
-      const d=dir?dir[0]+dir[1]:e.shiftKey?-1:1
-      els[(els.indexOf(document.activeElement)+d+els.length)%els.length]?.focus()
+  if (k === 'KeyM') return action('mute')
+  if (k === 'Slash') return action('help')
+  if (dialog) {
+    if (k === 'Escape' || k === 'KeyP') return action('close')
+    if (k === 'KeyQ' && dialog === 'pause') return action('leave')
+    if (k === 'Home' && dialog === 'pause') return home()
+    const els = buttons()
+    if (k === 'Enter' || k === 'Space') {
+      document.activeElement?.click()
+      return
+    }
+    if (dir || k === 'Tab') {
+      const d = dir ? dir[0] + dir[1] : e.shiftKey ? -1 : 1
+      els[(els.indexOf(document.activeElement) + d + els.length) % els.length]?.focus()
     }
     return
   }
-  if(k==='Escape'){
-    if(intro)return action('continue')
-    if(held)return action('cancel')
-    if(['won','title','ending'].includes(state))return action('leave')
-    if(state==='dial')return home('title')
+  if (k === 'Escape') {
+    if (intro) return action('continue')
+    if (held) return action('cancel')
+    if (['won', 'title', 'ending'].includes(state)) return action('leave')
+    if (state === 'dial') return home('title')
     return action('pause')
   }
-  if(k==='KeyP')return action('pause')
-  if(k==='Tab')return nextZone(e.shiftKey?-1:1)
-  if(dir){
-    if(!zone)zone=editable()?'board':'toolbar'
-    if(zone==='board'){
-      if(!held&&selected){selected='';ui()}
-      pointer=[clamp(snap(pointer[0])+dir[0]*32,32,1376),clamp(snap(pointer[1])+dir[1]*32,96,672)]
-    }else{
-      const n=zone==='hooks'?portsFor().length:buttons(zone).length
-      focusIndex[zone]=(focusIndex[zone]+dir[0]+dir[1]+n)%n
+  if (k === 'KeyP') return action('pause')
+  if (k === 'Tab') return nextZone(e.shiftKey ? -1 : 1)
+  if (dir) {
+    if (!zone) zone = editable() ? 'board' : 'toolbar'
+    if (zone === 'board') {
+      if (!held && selected) {
+        selected = ''
+        ui()
+      }
+      pointer = [
+        clamp(snap(pointer[0]) + dir[0] * 32, 32, 1376),
+        clamp(snap(pointer[1]) + dir[1] * 32, 96, 672),
+      ]
+    } else {
+      const n = zone === 'hooks' ? portsFor().length : buttons(zone).length
+      focusIndex[zone] = (focusIndex[zone] + dir[0] + dir[1] + n) % n
       focusRing()
     }
     return
   }
-  if(k==='Enter'){
-    if(zone==='board'){boardAction(...pointer);if(!zone)zone='board';return}
-    if(zone==='hooks'){
-      const p=portsFor()[focusIndex.hooks]||portsFor()[0]
-      const last=pointer
-      if(p)boardAction(p.x,p.y)
-      pointer=last
+  if (k === 'Enter') {
+    if (zone === 'board') {
+      boardAction(...pointer)
+      if (!zone) zone = 'board'
       return
     }
-    if(zone)return buttons(zone)[focusIndex[zone]]?.click()
-    if(editable())return buttons('tray')[0]?.click()||undefined
+    if (zone === 'hooks') {
+      const p = portsFor()[focusIndex.hooks] || portsFor()[0]
+      const last = pointer
+      if (p) boardAction(p.x, p.y)
+      pointer = last
+      return
+    }
+    if (zone) return buttons(zone)[focusIndex[zone]]?.click()
+    if (editable()) return buttons('tray')[0]?.click() || undefined
   }
-  if(k==='Space'||k==='Enter'){
-    if(state==='title'||state==='dial')return action('continue')
-    if(state==='ending')return home()
-    if(state==='won'&&revealed)return action('next')
-    return action(editable()?'run':'stop')
+  if (k === 'Space' || k === 'Enter') {
+    if (state === 'title' || state === 'dial') return action('continue')
+    if (state === 'ending') return home()
+    if (state === 'won' && revealed) return action('next')
+    return action(editable() ? 'run' : 'stop')
   }
-  if(!isBoard())return
-  const cmd={KeyV:'speed',KeyF:'turn',KeyZ:'undo',KeyY:'redo',Delete:'remove',Backspace:'remove'}[k]
-  if(cmd)action(cmd)
+  if (!isBoard()) return
+  const cmd = {
+    KeyV: 'speed',
+    KeyF: 'turn',
+    KeyZ: 'undo',
+    KeyY: 'redo',
+    Delete: 'remove',
+    Backspace: 'remove',
+  }[k]
+  if (cmd) action(cmd)
 }
-function stagePoint(e){
-  const r=$('stage').getBoundingClientRect()
-  return [(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*728/r.height]
+function stagePoint(e) {
+  const r = $('stage').getBoundingClientRect()
+  return [((e.clientX - r.left) * 1440) / r.width, ((e.clientY - r.top) * 728) / r.height]
 }
-function build(){
-  const resize=()=>document.documentElement.style.setProperty('--scale',Math.min(innerWidth/1440,innerHeight/860))
-  resize();addEventListener('resize',resize)
-  data.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-  if(!FIXED_SEED){
-    const raw=saved.get('state',null)
-    if(raw)try{data=restore(raw)}catch{notify('That save could not be opened.')}
+function build() {
+  const resize = () =>
+    document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1440, innerHeight / 860))
+  resize()
+  addEventListener('resize', resize)
+  data.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!FIXED_SEED) {
+    const raw = saved.get('state', null)
+    if (raw)
+      try {
+        data = restore(raw)
+      } catch {
+        notify('That save could not be opened.')
+      }
   }
-  finaleDue=countWins()===12&&!data.ended
-  mix();buildStage();roomArt();ui()
-  addEventListener('keydown',keypress)
-  addEventListener('click',e=>{
-    const button=e.target.closest('button')
-    if(button&&!button.disabled)action(button.dataset.action)
+  finaleDue = countWins() === 12 && !data.ended
+  mix()
+  buildStage()
+  roomArt()
+  ui()
+  addEventListener('keydown', keypress)
+  addEventListener('click', (e) => {
+    const button = e.target.closest('button')
+    if (button && !button.disabled) action(button.dataset.action)
   })
-  addEventListener('pointerdown',e=>{
+  addEventListener('pointerdown', (e) => {
     audio.unlock()
-    if(dialog||!editable()||e.button!==0)return
-    zone='';focusRing()
-    const [x,y]=stagePoint(e)
-    const cmd=e.target.closest('button')?.dataset.action
-    if(cmd?.startsWith('pick-')&&cmd!=='pick-cord')drag={x,y,cmd}
-    else if(e.target.closest('#stage'))drag={x,y,board:true}
+    if (dialog || !editable() || e.button !== 0) return
+    zone = ''
+    focusRing()
+    const [x, y] = stagePoint(e)
+    const cmd = e.target.closest('button')?.dataset.action
+    if (cmd?.startsWith('pick-') && cmd !== 'pick-cord') drag = { x, y, cmd }
+    else if (e.target.closest('#stage')) drag = { x, y, board: true }
   })
-  addEventListener('pointermove',e=>{
-    if(!editable()||dialog)return
-    const [x,y]=stagePoint(e)
-    if(drag&&!drag.moved&&Math.hypot(x-drag.x,y-drag.y)>13){
-      const start=drag
-      if(start.cmd)action(start.cmd)
-      else if(!held)boardAction(start.x,start.y)
-      drag={...start,moved:true}
+  addEventListener('pointermove', (e) => {
+    if (!editable() || dialog) return
+    const [x, y] = stagePoint(e)
+    if (drag && !drag.moved && Math.hypot(x - drag.x, y - drag.y) > 13) {
+      const start = drag
+      if (start.cmd) action(start.cmd)
+      else if (!held) boardAction(start.x, start.y)
+      drag = { ...start, moved: true }
     }
-    if(held&&y<728&&y>0){pointer=[x,y];zone=held.kind==='cord'?'hooks':'board'}
-  })
-  addEventListener('pointerup',e=>{
-    if(!drag)return
-    const start=drag;drag=null
-    const [x,y]=stagePoint(e)
-    if(start.moved&&!held)return
-    if((start.board||start.moved)&&y>=0&&y<728)boardAction(x,y)
-  })
-  addEventListener('pointercancel',()=>{drag=null})
-  addEventListener('input',e=>{
-    if(['music','effects'].includes(e.target.id)){
-      data[e.target.id]=e.target.valueAsNumber/100;mix();persist()
+    if (held && y < 728 && y > 0) {
+      pointer = [x, y]
+      zone = held.kind === 'cord' ? 'hooks' : 'board'
     }
   })
-  $('file').onchange=async e=>{
-    const file=e.target.files[0];e.target.value=''
-    if(!file)return
-    try{
-      if(file.size>256*1024)throw Error()
-      backup=restore(JSON.parse(await file.text()))
+  addEventListener('pointerup', (e) => {
+    if (!drag) return
+    const start = drag
+    drag = null
+    const [x, y] = stagePoint(e)
+    if (start.moved && !held) return
+    if ((start.board || start.moved) && y >= 0 && y < 728) boardAction(x, y)
+  })
+  addEventListener('pointercancel', () => {
+    drag = null
+  })
+  addEventListener('input', (e) => {
+    if (['music', 'effects'].includes(e.target.id)) {
+      data[e.target.id] = e.target.valueAsNumber / 100
+      mix()
+      persist()
+    }
+  })
+  $('file').onchange = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      if (file.size > 256 * 1024) throw Error()
+      backup = restore(JSON.parse(await file.text()))
       modal('restore')
-    }catch{notify('That is not a Pip backup.')}
+    } catch {
+      notify('That is not a Pip backup.')
+    }
   }
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&state==='run'&&!dialog)modal('pause')
-    else audio.pause(document.hidden||!!dialog)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'run' && !dialog) modal('pause')
+    else audio.pause(document.hidden || !!dialog)
   })
 }
 

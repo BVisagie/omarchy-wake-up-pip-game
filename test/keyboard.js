@@ -1,73 +1,92 @@
-import {chromium} from 'playwright-core'
+import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
-const browser=await chromium.launch({executablePath:process.env.PIP_CHROMIUM||chromium.executablePath(),args:['--enable-unsafe-swiftshader']})
-try{
-  const p=await browser.newPage({viewport:{width:1024,height:650}})
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+const browser = await chromium.launch({
+  executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const p = await browser.newPage({ viewport: { width: 1024, height: 650 } })
   p.setDefaultTimeout(7500)
-  const errors=[]
-  p.on('pageerror',e=>errors.push(e.message))
-  const press=key=>p.keyboard.press(key)
-  async function move(dx,dy){
-    for(let i=0;i<Math.abs(dx);i++)await press(dx>0?'ArrowRight':'ArrowLeft')
-    for(let i=0;i<Math.abs(dy);i++)await press(dy>0?'ArrowDown':'ArrowUp')
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const press = (key) => p.keyboard.press(key)
+  async function move(dx, dy) {
+    for (let i = 0; i < Math.abs(dx); i++) await press(dx > 0 ? 'ArrowRight' : 'ArrowLeft')
+    for (let i = 0; i < Math.abs(dy); i++) await press(dy > 0 ? 'ArrowDown' : 'ArrowUp')
   }
-  async function focus(action){
-    for(let i=0;i<4;i++){
-      const count=await p.locator('button.focus').count()
-      if(count){
-        const attrs=await p.locator('button.focus').getAttribute('data-action')
-        if(attrs===action)return
-        const tray=attrs.startsWith('pick-')
-        if(tray===action.startsWith('pick-')){
-          for(let j=0;j<20;j++){
+  async function focus(action) {
+    for (let i = 0; i < 4; i++) {
+      const count = await p.locator('button.focus').count()
+      if (count) {
+        const attrs = await p.locator('button.focus').getAttribute('data-action')
+        if (attrs === action) return
+        const tray = attrs.startsWith('pick-')
+        if (tray === action.startsWith('pick-')) {
+          for (let j = 0; j < 20; j++) {
             await press('ArrowRight')
-            if(await p.locator('button.focus').getAttribute('data-action')===action)return
+            if ((await p.locator('button.focus').getAttribute('data-action')) === action) return
           }
         }
       }
       await press('Tab')
     }
-    throw Error('Could not focus '+action)
+    throw Error('Could not focus ' + action)
   }
-  async function activate(action){await focus(action);await press('Enter')}
-  const check=async k=>p.locator('#box[data-mode="'+k+'"]').waitFor()
-  for(const [n,event] of [[8,'cold'],[8,'scent'],[12,'light'],[12,'scent']]){
-    await p.goto(pathToFileURL(resolve('index.html')).href+'#seed='+n+event)
+  async function activate(action) {
+    await focus(action)
+    await press('Enter')
+  }
+  const check = async (k) => p.locator('#box[data-mode="' + k + '"]').waitFor()
+  for (const [n, event] of [
+    [8, 'cold'],
+    [8, 'scent'],
+    [12, 'light'],
+    [12, 'scent'],
+  ]) {
+    await p.goto(pathToFileURL(resolve('index.html')).href + '#seed=' + n + event)
     await p.reload()
     await check('title')
     await activate('dial')
-    await activate('level-'+n)
-    await press('m');await press('v')
-    await activate(event==='light'?'pick-wheel':'pick-rail')
-    if(event==='cold')await move(10,0)
-    else if(event==='light')await move(8,5)
-    else await move(0,n===8?-4:-3)
+    await activate('level-' + n)
+    await press('m')
+    await press('v')
+    await activate(event === 'light' ? 'pick-wheel' : 'pick-rail')
+    if (event === 'cold') await move(10, 0)
+    else if (event === 'light') await move(8, 5)
+    else await move(0, n === 8 ? -4 : -3)
     await press('Enter')
-    if(event!=='cold'){
+    if (event !== 'cold') {
       await activate('pick-cord')
-      if(event==='light'||n===8)await press('ArrowRight')
+      if (event === 'light' || n === 8) await press('ArrowRight')
       await press('Enter')
-      if(event==='scent'&&n===12)await press('ArrowRight')
+      if (event === 'scent' && n === 12) await press('ArrowRight')
       await press('Enter')
-      if(n===8){
-        await activate('pick-fan');await move(-6,8);await press('Enter')
-      }else{
-        await press('Tab');await press('Tab')
-        if(event==='light')await move(4,-2)
-        else await move(3,7)
+      if (n === 8) {
+        await activate('pick-fan')
+        await move(-6, 8)
         await press('Enter')
-        if(event==='scent')await press('f')
+      } else {
+        await press('Tab')
+        await press('Tab')
+        if (event === 'light') await move(4, -2)
+        else await move(3, 7)
+        await press('Enter')
+        if (event === 'scent') await press('f')
       }
     }
-    await press('Space');await check('run')
-    await press('Escape');await p.locator('[role="dialog"]').waitFor()
+    await press('Space')
+    await check('run')
+    await press('Escape')
+    await p.locator('[role="dialog"]').waitFor()
     await press('Escape')
     await check('won')
-    const label=await p.locator('.success').innerText()
-    assert.ok(label.includes({light:'Sunshine',scent:'Cinnamon',cold:'Cold drops'}[event]))
-    console.log('Keyboard',n,event,'ok')
+    const label = await p.locator('.success').innerText()
+    assert.ok(label.includes({ light: 'Sunshine', scent: 'Cinnamon', cold: 'Cold drops' }[event]))
+    console.log('Keyboard', n, event, 'ok')
   }
-  assert.deepEqual(errors,[])
-}finally{await browser.close()}
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

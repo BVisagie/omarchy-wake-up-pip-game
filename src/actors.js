@@ -4,13 +4,18 @@ function createActors(group, level) {
   const kitchen = n >= 5 && n <= 8
   const tower = n >= 9
   const ink = '#532b32'
-  const wool = tower ? ['#b2a1ed','#7358a1','#443463'] :
-    kitchen ? ['#87e2cc','#3fa49f','#23526d'] : ['#86bad5','#5178b5','#2a4278']
-  const grad = (id, stops, horizontal = false) => `<linearGradient id="act-${id}" ${horizontal ? '' : 'x2="0" y2="1"'}>${
-    stops.map((c,i) => `<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')
-  }</linearGradient>`
-  const star = (x,y,s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14" fill="#fff1ba" stroke="none"/>`
-  const bolt = x => `<g transform="translate(${x} 687)">
+  const wool = tower
+    ? ['#b2a1ed', '#7358a1', '#443463']
+    : kitchen
+      ? ['#87e2cc', '#3fa49f', '#23526d']
+      : ['#86bad5', '#5178b5', '#2a4278']
+  const grad = (id, stops, horizontal = false) =>
+    `<linearGradient id="act-${id}" ${horizontal ? '' : 'x2="0" y2="1"'}>${stops
+      .map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`)
+      .join('')}</linearGradient>`
+  const star = (x, y, s) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14" fill="#fff1ba" stroke="none"/>`
+  const bolt = (x) => `<g transform="translate(${x} 687)">
     <circle r="11" fill="url(#act-brass)" stroke="#652f29" stroke-width="3"/><path d="M-5 3L6 -4" stroke="#8c4026" stroke-width="3"/>
   </g>`
   const windowFrame = `
@@ -68,14 +73,18 @@ function createActors(group, level) {
         </g>
         ${n === 9 ? `<g data-act="shades"><path d="M-49 -27Q-36 -30 -11 -25Q-13 -6 -30 -7Q-44 -8 -49 -27Z" fill="#262b4e"/><path d="M-13 -23L6 -24"/><path d="M-37 -15l8 -8m0 9l8 -8" stroke="#77d7e6" stroke-width="3"/></g>` : ''}
         ${n === 8 ? `<g data-act="napkin"><path d="M0 0Q13 14 43 12L37 51Q7 41 -5 41Z" fill="#fff3cd"/><path d="M2 32l34 9" stroke="#d86558" stroke-width="4"/></g>` : ''}
-        ${n === 10 ? `<g data-act="umbrella">
+        ${
+          n === 10
+            ? `<g data-act="umbrella">
           <path d="M44 16v-108" stroke="#713748"/><path data-act="parasol" fill="url(#act-hat)"/>
           <circle cx="44" cy="-94" r="5" fill="#ffdb72" stroke-width="3"/>
-        </g>` : ''}
+        </g>`
+            : ''
+        }
       </g>
     </g>`
 
-  const eye = side => `<g data-act="${side}">
+  const eye = (side) => `<g data-act="${side}">
     <g data-act="${side}Open">
       <ellipse rx="15" ry="19" fill="#fff5c9" stroke-width="4"/>
       <g data-act="${side}Pupil" stroke="none">
@@ -88,13 +97,13 @@ function createActors(group, level) {
     <path data-act="${side}Lid" fill="none" stroke-width="7.5"/>
     <path data-act="${side}Brow" d="M-13 -26Q-1 -35 10 -30" fill="none" stroke-width="5"/>
   </g>`
-  const arm = side => `
+  const arm = (side) => `
     <g stroke-width="39" fill="none">
       <path data-act="${side}ArmOutline"/>
       <path data-act="${side}Arm" stroke-width="28" stroke="#dc733c"/>
     </g>
     `
-  const paw = side => `<g data-act="${side}Paw">
+  const paw = (side) => `<g data-act="${side}Paw">
       <path d="M-28 1Q-7 -26 22 -10Q43 14 -5 19Q-42 20 -28 1Z" fill="url(#act-paw)"/>
       <path d="M-13 15l4 -11M3 16l5 -12" stroke-width="4" fill="none"/>
       <path d="M-15 -4q9 -7 18 -6" stroke="#ffe4a4" stroke-width="4" fill="none"/>
@@ -126,11 +135,15 @@ function createActors(group, level) {
       <path data-act="face" fill="url(#act-fur)"/>
       <path data-act="muzzle" stroke="none" fill="url(#act-cream)"/>
       ${cap}${ear}
-      ${n === 3 ? `<g data-act="flap">
+      ${
+        n === 3
+          ? `<g data-act="flap">
         <path d="M1087 433Q1164 362 1211 433Q1255 492 1213 549Q1170 563 1112 550Z" fill="url(#act-hat)"/>
         <path d="M1096 492Q1140 518 1222 503Q1238 513 1221 541Q1161 565 1101 539Z" fill="url(#act-cream)"/>
         <path d="M1113 513Q1166 531 1219 519" stroke-dasharray="4 10" stroke="#fff9db" stroke-width="6" fill="none"/>
-      </g>` : ''}
+      </g>`
+          : ''
+      }
       <ellipse data-act="blush" rx="23" ry="11" stroke="none" fill="#f46c5b"/>
       <g data-act="freckles" fill="#b9483a" stroke="none">
         <circle cx="-6" cy="-2" r="2.3"/><circle cx="3" cy="2" r="2"/><circle cx="9" cy="-4" r="2"/>
@@ -146,12 +159,16 @@ function createActors(group, level) {
       <g data-act="farWhiskers" fill="none" stroke-width="4" stroke="#ffe4aa">
         <path d="M1080 570l50 6m-49 4l46 17"/>
       </g>
-      ${n === 12 ? `<g data-act="mask">
+      ${
+        n === 12
+          ? `<g data-act="mask">
         <path d="M1092 512l53 -11" fill="none" stroke="#323265" stroke-width="16"/>
         <path d="M997 499Q1020 482 1051 493Q1117 482 1101 530Q1091 564 1054 539Q1046 532 1038 541Q996 561 997 499Z" fill="url(#act-cloth)" stroke="#29274b"/>
         <path d="M1014 521q9 12 20 1m27 0q11 13 23 -1" stroke="#ffedb9" stroke-width="5" fill="none"/>
-        ${star(1044,507,.62)}
-      </g>` : ''}
+        ${star(1044, 507, 0.62)}
+      </g>`
+          : ''
+      }
       <g data-act="nose">
         <path d="M-17 -3Q-18 -18 6 -14Q32 -2 5 13Q-9 16 -17 -3Z" fill="url(#act-nose)" stroke-width="5"/>
         <ellipse cx="-5" cy="-7" rx="6" ry="3" transform="rotate(-12)" fill="#ffbc96" stroke="none"/>
@@ -164,7 +181,7 @@ function createActors(group, level) {
   const foot = `<g data-act="foot">
     <path d="M1103 532Q1042 561 1008 536C963 506 943 587 992 608Q1027 621 1107 585Z" fill="url(#act-paw)"/>
     <ellipse cx="1002" cy="581" rx="21" ry="14" fill="#f48066" stroke="none"/>
-    ${[0,1,2].map(i=>`<g data-act="toe${i}"><ellipse rx="${14-i}" ry="${16-i}" fill="#ffcd91" stroke-width="5"/><ellipse cy="2" rx="7" ry="7" stroke="none" fill="#ef8067"/></g>`).join('')}
+    ${[0, 1, 2].map((i) => `<g data-act="toe${i}"><ellipse rx="${14 - i}" ry="${16 - i}" fill="#ffcd91" stroke-width="5"/><ellipse cy="2" rx="7" ry="7" stroke="none" fill="#ef8067"/></g>`).join('')}
   </g>`
 
   const plaid = `<g data-act="blanket" stroke="#1b2f48">
@@ -172,13 +189,13 @@ function createActors(group, level) {
     <path d="M1227 443Q1170 524 1218 620M1295 468Q1258 550 1296 620M1150 499Q1242 480 1342 521M1140 572Q1240 549 1361 575" fill="none" stroke="#172c53" stroke-width="6" opacity=".34"/>
     <path d="M1223 443Q1166 524 1214 620M1291 468Q1254 550 1292 620M1150 495Q1242 476 1342 517M1140 568Q1240 545 1361 571" fill="none" stroke="#bce3ee" stroke-width="3" opacity=".34"/>
     <path d="M1191 444Q1125 516 1174 611" stroke="#d3edf2" stroke-width="5" stroke-dasharray="6 10" fill="none"/>
-    ${star(1250,525,.96)}${star(1322,591,.68)}${star(1260,590,.52)}
+    ${star(1250, 525, 0.96)}${star(1322, 591, 0.68)}${star(1260, 590, 0.52)}
   </g>`
   const cover = `<g data-act="cover" stroke="#1b2944">
     <path data-act="fold" fill="url(#act-cloth)"/>
     <path data-act="hem" stroke="#b2ecf0" stroke-width="12" fill="none"/>
     <path data-act="seam" stroke="#f8ffff" stroke-width="3" stroke-dasharray="6 10" fill="none"/>
-    <g data-act="patch">${star(0,0,1.05)}${star(23,18,.5)}</g>
+    <g data-act="patch">${star(0, 0, 1.05)}${star(23, 18, 0.5)}</g>
   </g>`
   const paper = `<g data-act="paper" stroke-width="5">
     <path d="M-68 -53q60 5 132 -3l3 106q-66 -4 -135 4Z" fill="#fff1bc"/>
@@ -196,18 +213,18 @@ function createActors(group, level) {
   </g>`
   const tail = 'M1262 485C1381 475 1403 607 1316 617C1246 627 1240 549 1289 543Q1337 538 1327 582'
   group.innerHTML = `<defs>
-    ${grad('sky',tower ? ['#6c83c5','#fda994','#ffe395'] : ['#ff907a','#ffca73','#fff6ae'])}
-    ${grad('wood',['#ffd787','#da7838','#953824'])}
-    ${grad('brass',['#b05325','#ffbf44','#fff7a4','#ffbf3e','#d76226'],true)}
-    ${grad('cloth',wool)}
-    ${grad('jade',['#9af2ae','#54c99b','#1f8786'])}
-    ${grad('hat',['#ff9866','#f55340','#b32639'])}
-    ${grad('cream',['#fff5c3','#ffdb93'])}
-    ${grad('fur',['#ffc86a','#f89745','#c75328'])}
-    ${grad('ear',['#ffbf63','#ee8a45'])}
-    ${grad('inner',['#d7554c','#f78873','#ffac76'])}
-    ${grad('paw',['#ffdb9a','#f1985b'])}
-    ${grad('nose',['#8e3b46','#4d2638','#352132'])}
+    ${grad('sky', tower ? ['#6c83c5', '#fda994', '#ffe395'] : ['#ff907a', '#ffca73', '#fff6ae'])}
+    ${grad('wood', ['#ffd787', '#da7838', '#953824'])}
+    ${grad('brass', ['#b05325', '#ffbf44', '#fff7a4', '#ffbf3e', '#d76226'], true)}
+    ${grad('cloth', wool)}
+    ${grad('jade', ['#9af2ae', '#54c99b', '#1f8786'])}
+    ${grad('hat', ['#ff9866', '#f55340', '#b32639'])}
+    ${grad('cream', ['#fff5c3', '#ffdb93'])}
+    ${grad('fur', ['#ffc86a', '#f89745', '#c75328'])}
+    ${grad('ear', ['#ffbf63', '#ee8a45'])}
+    ${grad('inner', ['#d7554c', '#f78873', '#ffac76'])}
+    ${grad('paw', ['#ffdb9a', '#f1985b'])}
+    ${grad('nose', ['#8e3b46', '#4d2638', '#352132'])}
   </defs>
   <g stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
     ${windowFrame}${bed}
@@ -225,15 +242,17 @@ function createActors(group, level) {
       ${arm('left')}
       ${head}
       ${n === 4 ? foot : ''}
-      ${[11,12].includes(n) ? cover : ''}
+      ${[11, 12].includes(n) ? cover : ''}
       ${arm('right')}${paper}${plume}${paw('left')}${paw('right')}
     </g>
     ${bird}
-    ${n===4 ? cover : ''}
+    ${n === 4 ? cover : ''}
   </g>`
 
   // Only write changes, and keep the paths and groups mounted between frames.
-  const nodes = Object.fromEntries(Array.from(group.querySelectorAll('[data-act]'), el => [el.getAttribute('data-act'),el]))
+  const nodes = Object.fromEntries(
+    Array.from(group.querySelectorAll('[data-act]'), (el) => [el.getAttribute('data-act'), el]),
+  )
   const set = (key, attr, value) => {
     const node = nodes[key]
     if (node.getAttribute(attr) !== value) node.setAttribute(attr, value)
@@ -241,246 +260,386 @@ function createActors(group, level) {
   const move = (key, transform) => set(key, 'transform', transform)
   const opacity = (key, alpha) => set(key, 'opacity', String(round(clamp(alpha))))
   const path = (key, d) => set(key, 'd', d)
-  const clamp = x => Math.max(0, Math.min(1, x))
-  const round = x => Math.round(x*1000)/1000
-  const tr = (x,y=0) => `translate(${round(x)} ${round(y)})`
-  const rot = (a,x=0,y=0) => `rotate(${round(a)} ${x} ${y})`
-  const scale = (x,y=x) => `scale(${round(x)} ${round(y)})`
-  const pivot = (x,y,sx,sy=sx) => tr(x,y)+scale(sx,sy)+tr(-x,-y)
+  const clamp = (x) => Math.max(0, Math.min(1, x))
+  const round = (x) => Math.round(x * 1000) / 1000
+  const tr = (x, y = 0) => `translate(${round(x)} ${round(y)})`
+  const rot = (a, x = 0, y = 0) => `rotate(${round(a)} ${x} ${y})`
+  const scale = (x, y = x) => `scale(${round(x)} ${round(y)})`
+  const pivot = (x, y, sx, sy = sx) => tr(x, y) + scale(sx, sy) + tr(-x, -y)
   function smooth(x) {
     const t = clamp(x)
-    return t*t*(3-2*t)
+    return t * t * (3 - 2 * t)
   }
-  const bell = x => x<=0 || x>=1 ? 0 : Math.sin(Math.PI*x)
-  function update({time=0, breath=0, mode='edit', event='', age=0, cap=0, quilt=0,
-                   mask=0, door=0, reduce=false}) {
-    const title = mode==='title', end = mode==='ending', won = mode==='won'
+  const bell = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x))
+  function update({
+    time = 0,
+    breath = 0,
+    mode = 'edit',
+    event = '',
+    age = 0,
+    cap = 0,
+    quilt = 0,
+    mask = 0,
+    door = 0,
+    reduce = false,
+  }) {
+    const title = mode === 'title',
+      end = mode === 'ending',
+      won = mode === 'won'
     const play = !title && !end
-    const toe = play && n===4
-    const miss = mode==='miss', run = mode==='run'
+    const toe = play && n === 4
+    const miss = mode === 'miss',
+      run = mode === 'run'
     const now = reduce ? 0 : time
     const motion = reduce ? 0 : 1
-    const ease = (start,duration) => smooth((age-start)/duration)
-    const pulse = (start,duration) => bell((age-start)/duration)
-    const beat = (start,stop,fade=.17) => ease(start,fade)-ease(stop,fade)
-    const oops = miss ? beat(0,1.28,.29) : 0
-    const sniff = won && event==='scent'
-    const sun = won && event==='light'
-    const chill = won && event==='cold'
-    const tickle = won && event==='tickle'
+    const ease = (start, duration) => smooth((age - start) / duration)
+    const pulse = (start, duration) => bell((age - start) / duration)
+    const beat = (start, stop, fade = 0.17) => ease(start, fade) - ease(stop, fade)
+    const oops = miss ? beat(0, 1.28, 0.29) : 0
+    const sniff = won && event === 'scent'
+    const sun = won && event === 'light'
+    const chill = won && event === 'cold'
+    const tickle = won && event === 'tickle'
     const sneeze = tickle && !toe
-    const wind = won && event==='breeze'
-    const clock = now*2*Math.PI
-    const inhale = reduce ? 0 : .5-.5*Math.cos(breath*2*Math.PI)
-    const sigh = reduce ? 0 : bell(2*breath-1)
-    const surprise = chill ? beat(.03,.85,.085) : 0
-    const wrinkle = sniff ? pulse(0,.27)+pulse(.34,.32) : 0
-    const ah = sneeze ? .6*pulse(.135,.245)+pulse(.471,.495) : 0
-    const achoo = sneeze ? pulse(1.006,.32) : 0
-    const kick = toe && tickle ? pulse(.65,.46) : 0
-    const twitch = wind ? pulse(.19,.21)-.44*pulse(.4,.1)+.85*pulse(.5,.2) : 0
-    const drawing = title ? 1-ease(.91,.55) : 0
-    const start = toe ? .82 : sneeze ? 1.24 : chill ? .13 : sniff ? .37 : sun ? .62 : .53
-    const duration = chill ? .27 : sniff ? .85 : .49
-    const sit = end ? 1 : title ? drawing : won ? ease(start,duration) : 0
-    const bounce = won ? pulse(start+duration*.52,.49)*motion : 0
-    const stretch = end ? pulse(.04,.77) : 0
-    const glance = end ? beat(.48,1.98,.33) : 0
-    const pickUp = end ? ease(1.63,.67) : 0
-    const shade = sun && n===2 ? ease(.95,.35) : 0
-    const blink = reduce ? 0 : bell(((time+1.41)%4.18)/.16)
-    const peek = sun ? .55*beat(.13,.5,.15) + ease(.73,.38)-.85*pulse(1.22,.16) : 0
-    const awake = end ? 1 : title ? drawing : sun ? peek : chill ? ease(.04,.09) :
-      sniff ? ease(.96,.43) : won ? ease(start+.12,.21) : 0
-    const smile = title || end ? sit : won ? ease(start+.18,.39) : 0
-    const first = play && !won ? pulse(0,.68)*motion : 0
-    const snore = title ? pulse(1.492,.401)+pulse(1.986,.611) : 0
-    const rest = 1-sit
-    const lift = motion*(28*ah-15*achoo+9*wrinkle+14*bounce+10*stretch+3*inhale*rest)
+    const wind = won && event === 'breeze'
+    const clock = now * 2 * Math.PI
+    const inhale = reduce ? 0 : 0.5 - 0.5 * Math.cos(breath * 2 * Math.PI)
+    const sigh = reduce ? 0 : bell(2 * breath - 1)
+    const surprise = chill ? beat(0.03, 0.85, 0.085) : 0
+    const wrinkle = sniff ? pulse(0, 0.27) + pulse(0.34, 0.32) : 0
+    const ah = sneeze ? 0.6 * pulse(0.135, 0.245) + pulse(0.471, 0.495) : 0
+    const achoo = sneeze ? pulse(1.006, 0.32) : 0
+    const kick = toe && tickle ? pulse(0.65, 0.46) : 0
+    const twitch = wind ? pulse(0.19, 0.21) - 0.44 * pulse(0.4, 0.1) + 0.85 * pulse(0.5, 0.2) : 0
+    const drawing = title ? 1 - ease(0.91, 0.55) : 0
+    const start = toe ? 0.82 : sneeze ? 1.24 : chill ? 0.13 : sniff ? 0.37 : sun ? 0.62 : 0.53
+    const duration = chill ? 0.27 : sniff ? 0.85 : 0.49
+    const sit = end ? 1 : title ? drawing : won ? ease(start, duration) : 0
+    const bounce = won ? pulse(start + duration * 0.52, 0.49) * motion : 0
+    const stretch = end ? pulse(0.04, 0.77) : 0
+    const glance = end ? beat(0.48, 1.98, 0.33) : 0
+    const pickUp = end ? ease(1.63, 0.67) : 0
+    const shade = sun && n === 2 ? ease(0.95, 0.35) : 0
+    const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
+    const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
+    const awake = end
+      ? 1
+      : title
+        ? drawing
+        : sun
+          ? peek
+          : chill
+            ? ease(0.04, 0.09)
+            : sniff
+              ? ease(0.96, 0.43)
+              : won
+                ? ease(start + 0.12, 0.21)
+                : 0
+    const smile = title || end ? sit : won ? ease(start + 0.18, 0.39) : 0
+    const first = play && !won ? pulse(0, 0.68) * motion : 0
+    const snore = title ? pulse(1.492, 0.401) + pulse(1.986, 0.611) : 0
+    const rest = 1 - sit
+    const lift =
+      motion * (28 * ah - 15 * achoo + 9 * wrinkle + 14 * bounce + 10 * stretch + 3 * inhale * rest)
     const tucked = toe ? rest : 0
-    const rise = sit*(reduce ? 54 : 74)
-    const faceX = (end ? -31 : toe ? 106 : 60)*sit + 179*tucked
-    const faceY = -rise-lift+6*tucked-motion*9*surprise
-    const tilt = sit*(n===9 ? 10 : 4) + motion*(8*ah-11*achoo+3*wrinkle+2*snore-10*glance+3*bounce)
-    const rock = motion*rest*(first*(n%2?1:-1)+Math.sin(clock*.31)*.42)
-    move('head',tr(faceX,faceY)+rot(tilt,1090,537)+pivot(1080,597,1-.19*tucked,1-.19*tucked)+rot(rock,974,548))
-    move('shadow',tr(0,3*inhale)+pivot(1176,609,1-.14*sit,1-.28*bounce))
-    move('body',tr(-24*sit-49*tucked-(end?80:0),0)+pivot(1221,618,1-.05*sit,1+.21*sit+.048*inhale*rest+.03*ah))
-    move('tail',tr((end?-57:0),0)+rot(motion*(2.5*Math.sin(clock*.27)+7*ah-6*achoo-10*bounce),1300,578))
-    opacity('tail',end ? 0 : 1-tucked)
+    const rise = sit * (reduce ? 54 : 74)
+    const faceX = (end ? -31 : toe ? 106 : 60) * sit + 179 * tucked
+    const faceY = -rise - lift + 6 * tucked - motion * 9 * surprise
+    const tilt =
+      sit * (n === 9 ? 10 : 4) +
+      motion * (8 * ah - 11 * achoo + 3 * wrinkle + 2 * snore - 10 * glance + 3 * bounce)
+    const rock = motion * rest * (first * (n % 2 ? 1 : -1) + Math.sin(clock * 0.31) * 0.42)
+    move(
+      'head',
+      tr(faceX, faceY) +
+        rot(tilt, 1090, 537) +
+        pivot(1080, 597, 1 - 0.19 * tucked, 1 - 0.19 * tucked) +
+        rot(rock, 974, 548),
+    )
+    move('shadow', tr(0, 3 * inhale) + pivot(1176, 609, 1 - 0.14 * sit, 1 - 0.28 * bounce))
+    move(
+      'body',
+      tr(-24 * sit - 49 * tucked - (end ? 80 : 0), 0) +
+        pivot(1221, 618, 1 - 0.05 * sit, 1 + 0.21 * sit + 0.048 * inhale * rest + 0.03 * ah),
+    )
+    move(
+      'tail',
+      tr(end ? -57 : 0, 0) +
+        rot(motion * (2.5 * Math.sin(clock * 0.27) + 7 * ah - 6 * achoo - 10 * bounce), 1300, 578),
+    )
+    opacity('tail', end ? 0 : 1 - tucked)
     // Keep the study's exposed back on morning one. The other mornings
     // change how much blanket is kicked off and how the sleeper nestles in.
-    const tuck = [0,0,20,7,0,32,8,15,28,17,28,3,33][n] || 0
-    move('blanket',tr(42-tuck-20*sit-(end?90:0),3+8*sit)+pivot(1155,618,.84+.004*tuck,1+.03*inhale*rest))
-    opacity('blanket',n===1 || toe || end ? 0 : 1)
-    const flap = play && n===3 ? Math.max(clamp(cap),sit) : 0
-    const woolLift = motion*(ah*9+achoo*19+pulse(start+.2,.43)*sit*10)
-    const lag = motion*(sneeze ? 13*pulse(1.13,.37)-6*pulse(1.5,.29) : 9*bounce)
-    move('cap',tr(0,-woolLift-15*flap)+rot(11*sit-3*flap+motion*(ah*4+achoo*6+first),1065,447))
-    move('pom',tr(.4*lag,-.5*lag)+pivot(1245,356,1+.01*lag,1-.01*lag))
-    if (n===3) {
-      move('flap',tr(0,-132*flap)+rot(-9*flap,1170,449))
-      opacity('flap',play ? 1-smooth((flap-.55)/.43) : 0)
+    const tuck = [0, 0, 20, 7, 0, 32, 8, 15, 28, 17, 28, 3, 33][n] || 0
+    move(
+      'blanket',
+      tr(42 - tuck - 20 * sit - (end ? 90 : 0), 3 + 8 * sit) +
+        pivot(1155, 618, 0.84 + 0.004 * tuck, 1 + 0.03 * inhale * rest),
+    )
+    opacity('blanket', n === 1 || toe || end ? 0 : 1)
+    const flap = play && n === 3 ? Math.max(clamp(cap), sit) : 0
+    const woolLift = motion * (ah * 9 + achoo * 19 + pulse(start + 0.2, 0.43) * sit * 10)
+    const lag = motion * (sneeze ? 13 * pulse(1.13, 0.37) - 6 * pulse(1.5, 0.29) : 9 * bounce)
+    move(
+      'cap',
+      tr(0, -woolLift - 15 * flap) +
+        rot(11 * sit - 3 * flap + motion * (ah * 4 + achoo * 6 + first), 1065, 447),
+    )
+    move('pom', tr(0.4 * lag, -0.5 * lag) + pivot(1245, 356, 1 + 0.01 * lag, 1 - 0.01 * lag))
+    if (n === 3) {
+      move('flap', tr(0, -132 * flap) + rot(-9 * flap, 1170, 449))
+      opacity('flap', play ? 1 - smooth((flap - 0.55) / 0.43) : 0)
     }
-    const hideEar = n===12 && play ? 1 : (n===3 && play ? 1-smooth((flap-.32)/.64) : tucked)
-    const foldEar = .48*ah+.58*achoo+.6*hideEar
-    move('ear',tr(16*foldEar+8*sit,-7*sit)+rot(22*foldEar+22*twitch,1126,539)+pivot(1130,530,1-.42*foldEar,1-.66*foldEar+.16*twitch))
-    opacity('ear',1-hideEar)
-    move('otherEar',tr(-22*sit,-16*sit)+pivot(1047,476,1-.23*foldEar,1-.23*foldEar))
-    opacity('otherEar',1-hideEar)
-    if (n===12) {
-      opacity('mask',play ? 1 : 0)
-      move('mask',tr(0,-73*clamp(mask))+rot(-8*mask,1055,508))
+    const hideEar = n === 12 && play ? 1 : n === 3 && play ? 1 - smooth((flap - 0.32) / 0.64) : tucked
+    const foldEar = 0.48 * ah + 0.58 * achoo + 0.6 * hideEar
+    move(
+      'ear',
+      tr(16 * foldEar + 8 * sit, -7 * sit) +
+        rot(22 * foldEar + 22 * twitch, 1126, 539) +
+        pivot(1130, 530, 1 - 0.42 * foldEar, 1 - 0.66 * foldEar + 0.16 * twitch),
+    )
+    opacity('ear', 1 - hideEar)
+    move('otherEar', tr(-22 * sit, -16 * sit) + pivot(1047, 476, 1 - 0.23 * foldEar, 1 - 0.23 * foldEar))
+    opacity('otherEar', 1 - hideEar)
+    if (n === 12) {
+      opacity('mask', play ? 1 : 0)
+      move('mask', tr(0, -73 * clamp(mask)) + rot(-8 * mask, 1055, 508))
     }
     // The sleeping profile turns into a three-quarter view. The curve of the
     // snout stays attached to the eye ridge throughout the turn.
     const turn = sit
-    path('face',`M${1002-20*turn} 522Q${1020-17*turn} 448 1103 454C1232 462 1210 600 1122 612Q1014 632 ${968+16*turn} 556Z`)
-    path('muzzle',`M${982+5*turn} 555Q${1015+7*turn} ${536-16*turn} ${1054+16*turn} ${557-4*turn}Q1096 580 1145 568Q1132 610 1066 609Q1016 604 ${982+5*turn} 555Z`)
-    const nosePulse = 1+.115*wrinkle+.17*surprise+motion*(.03*inhale+.1*Math.sin(age*38)*ah)
-    move('nose',tr(974+60*turn-5*wrinkle,548-6*wrinkle+3*snore)+scale(nosePulse))
-    opacity('bead',chill ? beat(.01,1.1,.19) : 0)
-    const reach = miss && n===1 ? pulse(0,.71)-.6*pulse(.75,.73) : 0
-    move('whiskers',tr(17*turn,0)+rot(motion*(29*reach+6*inhale-9*sigh+20*surprise-28*achoo),994,568))
-    move('farWhiskers',rot(-13*surprise,1080,570))
-    opacity('farWhiskers',turn)
-    move('blush',tr(1059+35*turn,558-4*smile)+scale(1+.12*ah,1+.3*smile))
-    move('freckles',tr(1059+35*turn,558-4*smile))
-    const squeeze = clamp(ah*1.7+achoo*3+kick+snore)
-    const gazeX = end ? 3*glance : title ? 3*beat(.44,1.2) : sniff ? -3 : -1.5
-    const gazeY = end ? 3*glance : title ? 3-6*beat(.44,1.2) : sun ? -4 : sniff ? 2 : -1
+    path(
+      'face',
+      `M${1002 - 20 * turn} 522Q${1020 - 17 * turn} 448 1103 454C1232 462 1210 600 1122 612Q1014 632 ${968 + 16 * turn} 556Z`,
+    )
+    path(
+      'muzzle',
+      `M${982 + 5 * turn} 555Q${1015 + 7 * turn} ${536 - 16 * turn} ${1054 + 16 * turn} ${557 - 4 * turn}Q1096 580 1145 568Q1132 610 1066 609Q1016 604 ${982 + 5 * turn} 555Z`,
+    )
+    const nosePulse =
+      1 + 0.115 * wrinkle + 0.17 * surprise + motion * (0.03 * inhale + 0.1 * Math.sin(age * 38) * ah)
+    move('nose', tr(974 + 60 * turn - 5 * wrinkle, 548 - 6 * wrinkle + 3 * snore) + scale(nosePulse))
+    opacity('bead', chill ? beat(0.01, 1.1, 0.19) : 0)
+    const reach = miss && n === 1 ? pulse(0, 0.71) - 0.6 * pulse(0.75, 0.73) : 0
+    move(
+      'whiskers',
+      tr(17 * turn, 0) +
+        rot(motion * (29 * reach + 6 * inhale - 9 * sigh + 20 * surprise - 28 * achoo), 994, 568),
+    )
+    move('farWhiskers', rot(-13 * surprise, 1080, 570))
+    opacity('farWhiskers', turn)
+    move('blush', tr(1059 + 35 * turn, 558 - 4 * smile) + scale(1 + 0.12 * ah, 1 + 0.3 * smile))
+    move('freckles', tr(1059 + 35 * turn, 558 - 4 * smile))
+    const squeeze = clamp(ah * 1.7 + achoo * 3 + kick + snore)
+    const gazeX = end ? 3 * glance : title ? 3 * beat(0.44, 1.2) : sniff ? -3 : -1.5
+    const gazeY = end ? 3 * glance : title ? 3 - 6 * beat(0.44, 1.2) : sun ? -4 : sniff ? 2 : -1
     function look(side, x, y, open, cross) {
-      open = clamp(open*(1-blink))
-      move(side,tr(x,y)+scale(side==='near'?1:.85,1+.17*surprise))
-      move(side+'Open',scale(1,Math.max(.03,open)))
-      opacity(side+'Open',open*5)
-      move(side+'Pupil',tr(gazeX+cross*surprise,gazeY+6*surprise))
-      const lid = side+'Lid'
-      path(lid,squeeze>.05 ? `M-16 ${3-15*squeeze}L${15*squeeze} 3L-16 ${6+5*squeeze}` : 'M-17 3Q-2 20 17 0')
-      opacity(lid,1-open*5)
-      opacity(side+'Brow',.22+.78*awake)
-      move(side+'Brow',tr(0,-6*surprise+4*squeeze)+rot(-10*glance+14*squeeze,0,-29))
+      open = clamp(open * (1 - blink))
+      move(side, tr(x, y) + scale(side === 'near' ? 1 : 0.85, 1 + 0.17 * surprise))
+      move(side + 'Open', scale(1, Math.max(0.03, open)))
+      opacity(side + 'Open', open * 5)
+      move(side + 'Pupil', tr(gazeX + cross * surprise, gazeY + 6 * surprise))
+      const lid = side + 'Lid'
+      path(
+        lid,
+        squeeze > 0.05
+          ? `M-16 ${3 - 15 * squeeze}L${15 * squeeze} 3L-16 ${6 + 5 * squeeze}`
+          : 'M-17 3Q-2 20 17 0',
+      )
+      opacity(lid, 1 - open * 5)
+      opacity(side + 'Brow', 0.22 + 0.78 * awake)
+      move(side + 'Brow', tr(0, -6 * surprise + 4 * squeeze) + rot(-10 * glance + 14 * squeeze, 0, -29))
     }
-    look('near',1044+39*turn,522-3*smile,awake,-4)
-    look('far',1008,521,awake*(1-shade),4)
-    opacity('far',smooth((turn-.44)/.54))
-    const laugh = smile*(.55+.45*motion*pulse(start+.5,.43))
-    const gasp = clamp(ah+achoo+surprise+snore+.35*sigh*rest)
-    move('mouth',tr(1031+14*turn-5*wrinkle,573+2*rest)+scale(1-.42*gasp+.23*smile,1))
-    path('smile',`M-14 -3Q0 ${9-31*gasp-7*laugh} 14 -3Q1 ${10+21*smile+21*gasp} -14 -3Z`)
-    path('tongue','M-8 7Q0 3 8 7Q0 14 -8 7')
-    opacity('tongue',clamp(2*laugh-1.6*gasp))
-    if (n===4) {
-      opacity('foot',tucked)
-      move('foot',rot(motion*(29*kick+7*oops),1080,575)+tr(12*sit,0))
-      for (let i=0;i<3;i++) {
-        const curl = tickle ? pulse(.10+i*.131,.22) : 0
-        move('toe'+i,tr(974+22*i,548-(i===1?10:4*i)+9*curl)+rot(-19+22*curl)+scale(1,1-.28*curl))
+    look('near', 1044 + 39 * turn, 522 - 3 * smile, awake, -4)
+    look('far', 1008, 521, awake * (1 - shade), 4)
+    opacity('far', smooth((turn - 0.44) / 0.54))
+    const laugh = smile * (0.55 + 0.45 * motion * pulse(start + 0.5, 0.43))
+    const gasp = clamp(ah + achoo + surprise + snore + 0.35 * sigh * rest)
+    move(
+      'mouth',
+      tr(1031 + 14 * turn - 5 * wrinkle, 573 + 2 * rest) + scale(1 - 0.42 * gasp + 0.23 * smile, 1),
+    )
+    path('smile', `M-14 -3Q0 ${9 - 31 * gasp - 7 * laugh} 14 -3Q1 ${10 + 21 * smile + 21 * gasp} -14 -3Z`)
+    path('tongue', 'M-8 7Q0 3 8 7Q0 14 -8 7')
+    opacity('tongue', clamp(2 * laugh - 1.6 * gasp))
+    if (n === 4) {
+      opacity('foot', tucked)
+      move('foot', rot(motion * (29 * kick + 7 * oops), 1080, 575) + tr(12 * sit, 0))
+      for (let i = 0; i < 3; i++) {
+        const curl = tickle ? pulse(0.1 + i * 0.131, 0.22) : 0
+        move(
+          'toe' + i,
+          tr(974 + 22 * i, 548 - (i === 1 ? 10 : 4 * i) + 9 * curl) +
+            rot(-19 + 22 * curl) +
+            scale(1, 1 - 0.28 * curl),
+        )
       }
     }
-    const sail = toe && tickle ? ease(.82,.655) : 0
+    const sail = toe && tickle ? ease(0.82, 0.655) : 0
     if (nodes.cover) {
       // The quilt is hinged at the foot of the bed. The corner moves with
       // the cord while the hem and hand stitching follow its changing curve.
       const pull = clamp(quilt)
-      const x = toe ? 1040 : n===11 ? 1098+134*pull : 970+227*pull
-      const y = toe ? 498 : n===11 ? 449-34*pull : 565-65*pull-3*inhale
-      const mid = (x+1340)/2, sag = n===11 ? 34 : 24
-      const tuckFace = toe ? 1-sail : 0
-      const edge = toe ? `M1040 498C${1170-44*tuckFace} ${482-65*tuckFace} 1138 ${482+134*tuckFace} 1243 ${488+123*tuckFace}Q1325 ${495+104*tuckFace} 1340 514` : `M${x} ${y}Q${mid} ${y-sag} 1340 ${y+16}`
-      path('fold',`${edge}Q1396 630 1278 ${625+19*tuckFace}L${x+48} 623Q${x-4} 609 ${x} ${y}Z`)
-      path('hem',edge)
-      path('seam',edge)
-      move('seam',tr(0,17))
-      move('patch',tr(mid-104*tuckFace,Math.min(y+59,588)))
-      move('cover',toe ? tr(37*sail,-373*sail-55*motion*pulse(.82,.655))+
-        rot(360*motion*sail,1200,552)+pivot(1200,552,1-.55*sail,1-.21*sail) : tr(0,9*sit))
-      opacity('cover',play ? (toe && reduce ? 1-sail : 1) : 0)
+      const x = toe ? 1040 : n === 11 ? 1098 + 134 * pull : 970 + 227 * pull
+      const y = toe ? 498 : n === 11 ? 449 - 34 * pull : 565 - 65 * pull - 3 * inhale
+      const mid = (x + 1340) / 2,
+        sag = n === 11 ? 34 : 24
+      const tuckFace = toe ? 1 - sail : 0
+      const edge = toe
+        ? `M1040 498C${1170 - 44 * tuckFace} ${482 - 65 * tuckFace} 1138 ${482 + 134 * tuckFace} 1243 ${488 + 123 * tuckFace}Q1325 ${495 + 104 * tuckFace} 1340 514`
+        : `M${x} ${y}Q${mid} ${y - sag} 1340 ${y + 16}`
+      path('fold', `${edge}Q1396 630 1278 ${625 + 19 * tuckFace}L${x + 48} 623Q${x - 4} 609 ${x} ${y}Z`)
+      path('hem', edge)
+      path('seam', edge)
+      move('seam', tr(0, 17))
+      move('patch', tr(mid - 104 * tuckFace, Math.min(y + 59, 588)))
+      move(
+        'cover',
+        toe
+          ? tr(37 * sail, -373 * sail - 55 * motion * pulse(0.82, 0.655)) +
+              rot(360 * motion * sail, 1200, 552) +
+              pivot(1200, 552, 1 - 0.55 * sail, 1 - 0.21 * sail)
+          : tr(0, 9 * sit),
+      )
+      opacity('cover', play ? (toe && reduce ? 1 - sail : 1) : 0)
     }
     // Paw positions are in stage coordinates so the arms can reach beyond
     // the head and return to the same contact patch on the cushion.
-    const book = title ? 1-ease(.78,.32) : 0
-    const turnPage = title ? ease(.22,.38) : 0
-    move('paper',tr(1072,588+13*(1-book))+rot(180*motion*(1-turnPage)-7+12*turnPage)+scale(.93))
-    opacity('paper',book)
-    const stretchOut = motion*stretch
-    const wave = won ? pulse(1.51,.71)*motion : 0
-    const leftX = 1029+(end?-49:toe?94:20)*sit-40*stretchOut-18*book-(sniff ? 27*sit : 0)
-    const leftY = 610-18*sit-14*book-126*stretchOut-63*pickUp-(sniff ? 27*sit : 0)
-    const rightX = 1105+(end?17:toe?113:73)*sit-48*book-39*shade+70*stretchOut
-    const rightY = 612-44*sit-164*shade-47*wave*(1-shade)-145*stretchOut+18*book+4*inhale*rest
-    move('down',tr(leftX,leftY)+rot(-68+39*pickUp))
-    opacity('down',end ? ease(1.55,.18) : 0)
-    function reachWith(side,x,y,a,b,angle,alpha) {
-      const elbow = side==='left' ? x+64 : x+37+33*shade
-      const curve = `M${a} ${b}Q${elbow} ${y+15} ${x} ${y}`
-      const arm = side+'Arm'
-      path(arm,curve)
-      path(arm+'Outline',curve)
-      move(side+'Paw',tr(x,y)+rot(angle))
-      for (const key of [side+'Paw',arm,arm+'Outline']) opacity(key,alpha)
+    const book = title ? 1 - ease(0.78, 0.32) : 0
+    const turnPage = title ? ease(0.22, 0.38) : 0
+    move(
+      'paper',
+      tr(1072, 588 + 13 * (1 - book)) + rot(180 * motion * (1 - turnPage) - 7 + 12 * turnPage) + scale(0.93),
+    )
+    opacity('paper', book)
+    const stretchOut = motion * stretch
+    const wave = won ? pulse(1.51, 0.71) * motion : 0
+    const leftX =
+      1029 + (end ? -49 : toe ? 94 : 20) * sit - 40 * stretchOut - 18 * book - (sniff ? 27 * sit : 0)
+    const leftY = 610 - 18 * sit - 14 * book - 126 * stretchOut - 63 * pickUp - (sniff ? 27 * sit : 0)
+    const rightX = 1105 + (end ? 17 : toe ? 113 : 73) * sit - 48 * book - 39 * shade + 70 * stretchOut
+    const rightY =
+      612 -
+      44 * sit -
+      164 * shade -
+      47 * wave * (1 - shade) -
+      145 * stretchOut +
+      18 * book +
+      4 * inhale * rest
+    move('down', tr(leftX, leftY) + rot(-68 + 39 * pickUp))
+    opacity('down', end ? ease(1.55, 0.18) : 0)
+    function reachWith(side, x, y, a, b, angle, alpha) {
+      const elbow = side === 'left' ? x + 64 : x + 37 + 33 * shade
+      const curve = `M${a} ${b}Q${elbow} ${y + 15} ${x} ${y}`
+      const arm = side + 'Arm'
+      path(arm, curve)
+      path(arm + 'Outline', curve)
+      move(side + 'Paw', tr(x, y) + rot(angle))
+      for (const key of [side + 'Paw', arm, arm + 'Outline']) opacity(key, alpha)
     }
-    const under = toe ? sit : play && [2,5,7,9,10].includes(n) ? 1 : 0
-    reachWith('left',leftX,leftY,1100+(end?-53:toe?87:30)*sit,568-16*sit,-6+62*book-20*pickUp,Math.max(under,sit))
-    reachWith('right',rightX,rightY,1166+(end?-37:toe?75:33)*sit-5*shade,568-29*sit-44*shade,
-      -7+15*wave*(1-shade)-60*book,play && [11,12].includes(n) ? sit : 1-tucked)
+    const under = toe ? sit : play && [2, 5, 7, 9, 10].includes(n) ? 1 : 0
+    reachWith(
+      'left',
+      leftX,
+      leftY,
+      1100 + (end ? -53 : toe ? 87 : 30) * sit,
+      568 - 16 * sit,
+      -6 + 62 * book - 20 * pickUp,
+      Math.max(under, sit),
+    )
+    reachWith(
+      'right',
+      rightX,
+      rightY,
+      1166 + (end ? -37 : toe ? 75 : 33) * sit - 5 * shade,
+      568 - 29 * sit - 44 * shade,
+      -7 + 15 * wave * (1 - shade) - 60 * book,
+      play && [11, 12].includes(n) ? sit : 1 - tucked,
+    )
     // Feet stay pinned to the sill until the body leaves it. On eleven the
     // external hinged bar drives both feet and the counterbalancing wings.
-    const callAt = t => pulse(t,.226)+pulse(t+.297,.342)
-    const call = title ? callAt(.467) : miss ? pulse(.169,.224) :
-      won ? callAt(toe ? 1.536 : n===11 ? 1.506 : 1.67) : 0
-    const doze = end ? pulse(.58,.377)+pulse(1.028,.572)+.48*ease(2,.6)*bell((now%1.76)/.72) : 0
-    const onDoor = n===11 && play ? clamp(door) : 0
+    const callAt = (t) => pulse(t, 0.226) + pulse(t + 0.297, 0.342)
+    const call = title
+      ? callAt(0.467)
+      : miss
+        ? pulse(0.169, 0.224)
+        : won
+          ? callAt(toe ? 1.536 : n === 11 ? 1.506 : 1.67)
+          : 0
+    const doze = end
+      ? pulse(0.58, 0.377) + pulse(1.028, 0.572) + 0.48 * ease(2, 0.6) * bell((now % 1.76) / 0.72)
+      : 0
+    const onDoor = n === 11 && play ? clamp(door) : 0
     const step = onDoor
-    const crane = run && [2,9,10,12].includes(n) ? Math.min(1,age/4)*sigh : 0
-    const follow = (n===5 || n===12) && miss ? pulse(0,1.36) : 0
-    const underToast = n===6 && miss ? beat(.25,1.24,.26) : 0
-    const squish = motion*((toe || n===6) && miss ? pulse(0,.39) : toe && won ? pulse(1.32,.37) : 0)
-    const flit = motion*(call*(toe ? .17 : .72)+.86*achoo+.45*surprise)
-    const bow = n===11 && won ? pulse(1.15,.39) : 0
-    const lean = motion*(oops*(n===10?1.6:1)+.67*crane+.51*bow)
-    const birdX = end ? 1293 : 1227-246*step
-    const birdY = end ? 553 : 191-31*flit+30*onDoor
-    const turnHead = end ? -28 : -8+motion*(1.9*Math.sin(clock*.53)-14*lean+35*follow+
-      29*underToast+17*achoo-10*call+11*step+(title?21*pulse(.01,.71):0))
-    move('bird',tr(birdX,birdY)+scale(end?1.23:1))
-    move('perch',tr(-246*step,30*onDoor)+pivot(1227,258,1-.26*flit,1))
-    opacity('perch',end ? 0 : .35)
-    move('birdBody',tr(-13*lean,9*lean+12*squish+2*doze)+rot(turnHead)+
-      scale(1+.07*squish,1-.22*squish+.05*doze+.04*call))
-    const toeTap = (n===11 && run ? pulse(.64,.36) : 0)*motion
-    path('legA',`M${-13-11*lean} 34L-13 ${62-12*toeTap}l-14 4m14 -4l6 3`)
-    path('legB',`M${12-11*lean} 34L14 62l-14 4m14 -4l6 3`)
-    opacity('legA',end ? 0 : 1)
-    opacity('legB',end ? 0 : 1)
-    const spread = Math.max(step,flit,.45*oops)
-    move('wing',rot(-54*spread+motion*(2*Math.sin(clock*.41)-18*doze),1,4))
-    move('farWing',rot(59*spread,-25,9))
-    opacity('farWing',smooth((spread-.22)/.46))
-    move('crest',rot(18*squish-13*flit+8*lean,-6,-49))
-    move('tailFeathers',rot(-12*flit+8*lean+2*Math.sin(clock*.33),36,2))
-    move('beakTop',rot(15*call+9*doze,-46,-6))
-    move('beakBottom',rot(-21*call-14*doze,-45,-5))
-    const shut = end ? 1 : motion*Math.max(bell(((now+.24)%3.23)/.17),squish,miss?pulse(.65,.16):0)
-    move('birdEye',tr(-28,-22)+scale(1,Math.max(.03,1-shut)))
-    opacity('birdEye',1-shut)
-    opacity('birdLid',shut)
-    move('birdPupil',tr(-2+2*oops,2+1.5*lean-6*underToast-4*follow))
-    move('birdBrow',rot(-19*oops,-29,-38)+tr(0,-4*oops+4*shut))
-    if (n===9) {
-      opacity('shades',oops)
-      move('shades',tr(0,-27*(1-oops)-9*(miss ? pulse(.88,.4) : 0)))
+    const crane = run && [2, 9, 10, 12].includes(n) ? Math.min(1, age / 4) * sigh : 0
+    const follow = (n === 5 || n === 12) && miss ? pulse(0, 1.36) : 0
+    const underToast = n === 6 && miss ? beat(0.25, 1.24, 0.26) : 0
+    const squish = motion * ((toe || n === 6) && miss ? pulse(0, 0.39) : toe && won ? pulse(1.32, 0.37) : 0)
+    const flit = motion * (call * (toe ? 0.17 : 0.72) + 0.86 * achoo + 0.45 * surprise)
+    const bow = n === 11 && won ? pulse(1.15, 0.39) : 0
+    const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
+    const birdX = end ? 1293 : 1227 - 246 * step
+    const birdY = end ? 553 : 191 - 31 * flit + 30 * onDoor
+    const turnHead = end
+      ? -28
+      : -8 +
+        motion *
+          (1.9 * Math.sin(clock * 0.53) -
+            14 * lean +
+            35 * follow +
+            29 * underToast +
+            17 * achoo -
+            10 * call +
+            11 * step +
+            (title ? 21 * pulse(0.01, 0.71) : 0))
+    move('bird', tr(birdX, birdY) + scale(end ? 1.23 : 1))
+    move('perch', tr(-246 * step, 30 * onDoor) + pivot(1227, 258, 1 - 0.26 * flit, 1))
+    opacity('perch', end ? 0 : 0.35)
+    move(
+      'birdBody',
+      tr(-13 * lean, 9 * lean + 12 * squish + 2 * doze) +
+        rot(turnHead) +
+        scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
+    )
+    const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
+    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 - 12 * toeTap}l-14 4m14 -4l6 3`)
+    path('legB', `M${12 - 11 * lean} 34L14 62l-14 4m14 -4l6 3`)
+    opacity('legA', end ? 0 : 1)
+    opacity('legB', end ? 0 : 1)
+    const spread = Math.max(step, flit, 0.45 * oops)
+    move('wing', rot(-54 * spread + motion * (2 * Math.sin(clock * 0.41) - 18 * doze), 1, 4))
+    move('farWing', rot(59 * spread, -25, 9))
+    opacity('farWing', smooth((spread - 0.22) / 0.46))
+    move('crest', rot(18 * squish - 13 * flit + 8 * lean, -6, -49))
+    move('tailFeathers', rot(-12 * flit + 8 * lean + 2 * Math.sin(clock * 0.33), 36, 2))
+    move('beakTop', rot(15 * call + 9 * doze, -46, -6))
+    move('beakBottom', rot(-21 * call - 14 * doze, -45, -5))
+    const shut = end
+      ? 1
+      : motion * Math.max(bell(((now + 0.24) % 3.23) / 0.17), squish, miss ? pulse(0.65, 0.16) : 0)
+    move('birdEye', tr(-28, -22) + scale(1, Math.max(0.03, 1 - shut)))
+    opacity('birdEye', 1 - shut)
+    opacity('birdLid', shut)
+    move('birdPupil', tr(-2 + 2 * oops, 2 + 1.5 * lean - 6 * underToast - 4 * follow))
+    move('birdBrow', rot(-19 * oops, -29, -38) + tr(0, -4 * oops + 4 * shut))
+    if (n === 9) {
+      opacity('shades', oops)
+      move('shades', tr(0, -27 * (1 - oops) - 9 * (miss ? pulse(0.88, 0.4) : 0)))
     }
-    if (n===8) {
-      const offer = miss ? beat(.16,1.22,.19) : won ? ease(chill?1.68:1.75,.2) : 0
-      move('napkin',tr(17,17)+rot(9)+scale(1,Math.max(.01,offer)))
-      opacity('napkin',offer)
+    if (n === 8) {
+      const offer = miss ? beat(0.16, 1.22, 0.19) : won ? ease(chill ? 1.68 : 1.75, 0.2) : 0
+      move('napkin', tr(17, 17) + rot(9) + scale(1, Math.max(0.01, offer)))
+      opacity('napkin', offer)
     }
-    if (n===10) {
-      const close = sun ? ease(1.3,.44) : 0
-      const w = 66-54*close, h = 35+22*close
-      path('parasol',`M44 -93Q${44-w} -90 ${44-w} ${h-93}q${w/2} -16 ${w} 0q${w/2} -16 ${w} 0Q${44+w} -90 44 -93Z`)
-      opacity('umbrella',play ? 1 : 0)
+    if (n === 10) {
+      const close = sun ? ease(1.3, 0.44) : 0
+      const w = 66 - 54 * close,
+        h = 35 + 22 * close
+      path(
+        'parasol',
+        `M44 -93Q${44 - w} -90 ${44 - w} ${h - 93}q${w / 2} -16 ${w} 0q${w / 2} -16 ${w} 0Q${44 + w} -90 44 -93Z`,
+      )
+      opacity('umbrella', play ? 1 : 0)
     }
   }
   update({})
