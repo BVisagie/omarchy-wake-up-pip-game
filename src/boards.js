@@ -1,0 +1,92 @@
+// The set is measured in stage pixels, independent of the window and display scale.
+export const parts = {
+  rail: ['Rail', [21.8,-21.8],4], drum:['Drum',[0,1,-1],2],
+  ball:['Ball'], heavy:['Heavy'], light:['Light'], basket:['Basket'], feather:['Feather'],
+  wheel:['Wheel'], fan:['Fan',[0,45,90,135,180,225,270,315]], cord:['Cord',[0],2],
+  seesaw:['Lever'], mirror:['Mirror',[0,45,90,135]], toaster:['Toaster']
+}
+export const roomNames = ['The Sleepy Workshop','The Morning Kitchen','The Clock Tower']
+export const targets = {
+  blind:[624,232], cap:[1046,407], lid:[674,542], quilt:[1190,560], mask:[1062,488],
+  shutter:[694,186], bun:[674,634], jug:[442,376], latch:[690,234]
+}
+export const makePiece = (kind,x,y,id=kind,extra={}) => ({kind,x,y,id,a:0,...extra})
+const fixed=(kind,x,y,extra)=>makePiece(kind,x,y,kind,{fixed:true,...extra})
+const basket=(x,y)=>fixed('basket',x,y)
+const rail=(x,y,s=1)=>fixed('rail',x,y,{s})
+const ball=(x,y)=>fixed('ball',x,y)
+const mirror=()=>fixed('mirror',704,512,{rotate:true})
+const sky={sun:true}
+const feather={plume:true}
+const breakfast={food:true}
+const data=[
+  ['Achoo!', 'Get the ball into the basket to lower the feather.', ['rail'],[ball(212,202),fixed('drum',616,611),basket(918,339)],feather],
+  ['Three Snores','Put the wheel in the path of a snore. Watch the blind.', [],[fixed('wheel',448,352,{move:true}),fixed('cord',0,0,{from:'wheel',to:'blind'})],{...sky,hook:'blind'}],
+  ['A Little Leverage','Lift the cap. A heavy ball gives a bigger push.', ['heavy','light','rail'],[fixed('seesaw',744,552)],{wind:true}],
+  ['Double Trouble','Catch the second bounce. Turn the drum to aim.', ['drum'],[ball(192,168),fixed('drum',192,508,{kick:1}),basket(918,339),rail(403,456,.42)],feather],
+  ['Breakfast in Bed','Connect the basket to the lid. Send the cinnamon towards Pip.', ['cord','fan'],[ball(190,158),basket(190,436)],{...breakfast,hook:'lid'}],
+  ['Pop Goes the Toast','Roll a ball onto the paddle. Pop the toast up to the latch.', ['rail','toaster'],[ball(192,162),fixed('fan',212,545)],{wind:true}],
+  ['The Great Tea Party','Use two gutters to guide cold drops onto Pip’s nose.', ['rail','rail'],[],{water:true,spout:[196,216],scale:.84}],
+  ['A Recipe for Disaster','Try cinnamon or cold water. The orange can power either.', ['rail','fan','cord'],[fixed('orange',202,139),fixed('seesaw',322,489),basket(690,535)],{...breakfast,water:true,hook:'lid',spout:[492,336],bun:[784,641]}],
+  ['Rise and Shine','Turn the mirror. Let the snores lift the shutter.', ['wheel'],[mirror()],{...sky,ray:true,hook:'shutter',auto:true}],
+  ['A Patch of Blue','Point one fan at both the wheel and the cloud.', ['fan'],[fixed('wheel',467,321),fixed('mirror',704,512,{a:1})],{...sky,ray:true,hook:'shutter',cloud:true,auto:true}],
+  ['All Aboard!', 'Link the lever to the quilt. Catch the bird’s door on the same end.', ['seesaw','cord'],[fixed('fan',313,473)],{wind:true,hook:'quilt'}],
+  ['Five More Minutes','One cord, two covers. Choose sunlight or cinnamon.', ['rail','wheel','cord'],[ball(181,153),basket(578,415),mirror(),fixed('fan',416,552,{a:6,rotate:true})],{...sky,ray:true,food:true,hook:'mask',bun:[795,648]}]
+]
+export const boards = data.map(([title,hint,tray,set,options],i)=>({
+  title,hint,tray,set,n:i+1,room:Math.floor(i/4),...options
+}))
+export function angles(p){return parts[p.kind]?.[1]||[0]}
+export function hooks(b) {
+  return b.n===12?['mask','quilt']:b.hook?[b.hook]:[]
+}
+export function hookPoint(b,id){
+  if(id==='lid') return [(b.bun||targets.bun)[0], (b.bun||targets.bun)[1]-92]
+  return targets[id]
+}
+export const sources=['basket','wheel','seesaw']
+export function outlet(p){
+  return p.kind==='seesaw'?[p.x-120,p.y-22]:p.kind==='basket'?[p.x-80,p.y+22]:[p.x,p.y]
+}
+export const ballKinds=['ball','heavy','light','orange']
+export const trayFor=(b,tinker,wins)=>{
+  if(!tinker)return b.tray
+  const unlocked = new Set(b.tray)
+  for(const other of boards) if(wins[other.n]){
+    for(const k of [...other.tray,...other.set.map(p=>p.kind)]) if(parts[k]&&k!=="toaster") unlocked.add(k)
+    if(other.plume)unlocked.add('feather')
+  }
+  return [...unlocked]
+}
+export function stock(b,layout,tinker,wins){
+  const tray=trayFor(b,tinker,wins)
+  const loose=layout.filter(p=>!p.fixed)
+  return [...new Set(tray)].map(kind=>{
+    let count=tinker?Math.min(12-loose.length,(parts[kind][2]||1)-loose.filter(p=>p.kind===kind).length):
+       tray.filter(k=>k===kind).length-loose.filter(p=>p.kind===kind).length
+    if(ballKinds.includes(kind)) count=Math.min(count,(tinker?2:1)-loose.filter(p=>ballKinds.includes(p.kind)).length)
+    if((kind==='mirror'&&!b.ray)||(kind==='cord'&&!hooks(b).length)||(kind==='feather'&&!layout.some(p=>p.kind==='basket')))count=0
+    return {kind,count:Math.max(0,count)}
+  })
+}
+export function fresh(b){return b.set.map(p=>({...p}))}
+export function scaleOf(b,p){return p.s|| (p.kind==='rail'?b.scale||1:1)}
+export const snap=v=>Math.round(v/32)*32
+export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi))
+export function placement(b,layout,k,x,y){
+  if(k==='feather'){
+    const basket=layout.find(p=>p.kind==='basket'&&Math.hypot(p.x-x,p.y+75-y)<115)
+    return basket?[basket.x,basket.y+75,basket.id]:null
+  }
+  x=snap(x); y=snap(y)
+  if(ballKinds.includes(k)){y=160;if(b.n===3&&x>384)return null}
+  if(k==="rail"&&b.water){
+    for(const [gx,gy] of [[320,288],[640,416]])if(Math.hypot(x-gx,y-gy)<=70){x=gx;y=gy}
+  }
+  if(k==='toaster')y=512
+  const w={rail:190,drum:112,seesaw:146,wheel:76,fan:70,mirror:80,basket:112,toaster:82}[k]||40
+  if(b.n===11&&k==='seesaw'&&y===320&&x<=1024&&x>=704)return [x,y]
+  if(x<w+16||y<96||y>640||x+w>1380|| (x+w>956&&y>344) || (x+w>1070&&y<350)) return null
+  if(layout.some(p=>!['cord','feather'].includes(p.kind)&&Math.hypot(p.x-x,p.y-y)<65))return null
+  return [x,y]
+}

@@ -1,0 +1,209 @@
+// Fixed-step tabletop simulation. Input is a snapshot, output is state and sound events.
+// Rolling and free flight use the same units as the drawings. Hinged toys have stops.
+import {angles,scaleOf,ballKinds,targets,clamp} from './boards.js'
+export const stepTime=1/120
+const gravity=930
+const near=(x,y,X,Y,r)=>Math.hypot(x-X,y-Y)<=r
+const rad=a=>a*Math.PI/180
+const approach=(value,dest,rate)=>value+clamp(dest-value,-rate,rate)
+function spawn(p,r=30){
+  return {x:p.x,y:p.y,vx:0,vy:0,r,kind:p.kind,spin:0,id:p.id,held:false,done:false}
+}
+export function machine(b,layout,phase=0){
+  const toys=layout.filter(p=>p.kind!=='cord').map(p=>({...p}))
+  const balls=toys.filter(p=>ballKinds.includes(p.kind)).map(p=>spawn(p,p.kind==='heavy'?34:p.kind==='light'?24:30))
+  const s={b,layout,toys,balls,tick:0,t:0,phase,breath:phase,hits:0,events:[],trace:[],outcome:'',at:0,air:[],ribbon:[],ray:[],spots:[],drops:0,cloud:0,
+    door:0,quilt:0,mask:0,cap:0,open:0,blind:0,shutter:0,lid:b.n===12?1:0,tilt:0,lever:0,flung:0}
+  for(const p of toys)Object.assign(p,{load:0,down:0,flash:0,turn:0,clicks:0,drive:0,angle:angles(p)[p.a]||0,pluck:0})
+  s.segs=toys.filter(p=>p.kind==='rail').map(p=>{
+    const a=rad(p.angle)
+    return {...p,m:Math.tan(a),half:190*Math.cos(a)*scaleOf(b,p)}
+  })
+  return s
+}
+function cue(s,name,x=720,strength=1){s.events.push({name,x,strength,tick:s.tick})}
+function wake(s,kind){
+  if(s.outcome)return
+  s.outcome=kind;s.at=s.t;cue(s,kind,980)
+}
+function bouncePower(s,p){return s.b.n===4?-664:-840}
+function roll(s,q,dt){
+  if(q.done||q.held)return
+  const prev=q.y
+  if(q.rail){
+    const p=q.rail
+    const a=gravity*p.m/(1+p.m*p.m)/1.4
+    q.vx+=a*dt
+    q.x+=q.vx*dt
+    q.vy=q.vx*p.m
+    q.y=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
+    if(Math.abs(q.x-p.x)>p.half+q.r*Math.sin(Math.abs(rad(p.angle)))){q.rail=null;q.last=p.id}
+  }else{
+    q.vy+=gravity*dt
+    q.x+=q.vx*dt;q.y+=q.vy*dt
+    for(const p of s.segs) {
+      if(q.last===p.id||Math.abs(q.x-p.x)>p.half+2)continue
+      const h=p.y+(q.x-p.x)*p.m-q.r*Math.hypot(1,p.m)
+      if(prev<=h+1&&q.y>=h&&q.vy>p.m*q.vx){
+        q.rail=p;q.y=h;q.vx=q.kind==="drop"?Math.max(0,q.vx)*.95:0;q.vy=0
+        cue(s,'roll',q.x,q.kind==='drop'?.36:.9);break
+      }
+    }
+  }
+  q.spin+=q.vx*dt/q.r
+  if(s.tick%6===0&&s.trace.length<250)s.trace.push([q.x,q.y])
+  for(const p of s.toys){
+    const x=q.x-p.x
+    if(p.kind==='drum'&&Math.abs(x)<105&&q.vy>0&&prev+q.r<=p.y+1&&q.y+q.r>=p.y){
+      p.flash=1;q.rail=null;q.y=p.y-q.r
+      const aim=p.kick||p.angle
+      q.vx=p.kick?378:aim?aim*155:q.vx*(s.b.n===4?.15:.53)
+      q.vy=p.kick?-695:bouncePower(s,p);q.last=null;cue(s,'drum',q.x)
+    }
+    if(p.kind==='basket'&&q.kind!=='drop'&&!p.load&&Math.abs(x)<89&&prev<=p.y&&q.y>=p.y&&q.vy>0){
+      q.held=p;p.load=1;p.flash=1;q.rail=null;cue(s,'catch',q.x)
+    }
+    if(p.kind==='seesaw'&&!p.load&&Math.abs(x)<154&&Math.abs(x)>46&&prev+q.r<=p.y-9&&q.y+q.r>=p.y-9){
+      p.side=Math.sign(x);q.held=p;p.load=['heavy','orange'].includes(q.kind)?1:.23;p.flash=1
+      cue(s,'lever',q.x,p.load);q.rail=null
+    }
+    if(p.kind==='toaster'&&near(q.x,q.y,p.x-112,p.y-12,q.r+31)&&!p.pluck){
+      p.pluck=s.t;q.done=true;cue(s,'toast',p.x)
+    }
+  }
+  if(q.kind==='drop'&&near(q.x,q.y,974,548,42)){
+    q.done=true;s.hits++;cue(s,'drip',q.x)
+    if(s.hits>=(s.b.n===7?3:1))wake(s,'cold')
+  }
+  if(q.x>1440||q.x<0||q.y+q.r>721){
+    q.done=true;s.spots.push([q.x,715]);cue(s,q.kind==='drop'?'drip':'drop',q.x,.45)
+  }
+}
+function airHit(stream,x,y){
+  const dx=x-stream.x,dy=y-stream.y
+  const l=dx*stream.c+dy*stream.d
+  return l>=0&&l<stream.len&&Math.abs(dx*stream.d-dy*stream.c)<stream.width
+}
+function flow(s,dt){
+  const b=s.b
+  s.air=[]
+  for(const p of s.toys)if(p.kind==='fan'){
+    const c=Math.cos(rad(p.angle)),d=Math.sin(rad(p.angle))
+    let len=840
+    if(b.n===6&&s.open<.8)len=Math.max(0,460-p.x)
+    s.air.push({x:p.x+c*49,y:p.y+d*49,c,d,len,width:48})
+  }
+  const ex=s.breath>.5
+  const snore={x:955,y:544,c:-1,d:0,len:648,width:66}
+  const feeds=(x,y)=>s.air.some(f=>airHit(f,x,y))
+  for(const p of s.toys) if(p.kind==='wheel'){
+    const breath=airHit(snore,p.x,p.y)
+    const wind=feeds(p.x,p.y)
+    if((breath&&ex)||wind)p.turn+=dt*310
+    if(wind)p.drive+=dt
+    if((p.drive>=1.76||breath&&ex&&!p.ex)&&p.clicks<3){
+      p.clicks++;p.drive=0;cue(s,'gear',p.x)
+    }
+    p.ex=ex
+    p.down=approach(p.down,p.clicks/3,dt*1.65)
+  }
+  if(b.cloud&&feeds(704,320))s.cloud=clamp(s.cloud+dt*.88)
+  if(b.wind){
+    const strong=b.n===3||feeds(b.n===6?920:990,b.n===6?544:481)
+    const clear=b.n===3?s.cap:b.n===6?s.open:s.quilt
+    if(clear>.88&&strong)wake(s,'breeze')
+  }
+  if(b.food&&s.lid>.84){
+    const [x,y]=b.bun||targets.bun
+    let px=x,py=y-54
+    s.scentAt??=s.t
+    s.ribbon=[[px,py]]
+    for(let i=0;i<Math.min(90,Math.floor((s.t-s.scentAt)*48));i++){
+      const jet=s.air.find(f=>airHit(f,px,py))
+      px+=jet?jet.c*8:0;py+=jet?jet.d*8-.45:-7
+      if(py<75||px<30||px>1380||px>987)break
+      if(s.segs.some(p=>Math.abs(px-p.x)<p.half&&Math.abs(py-p.y-(px-p.x)*p.m)<7))break
+      s.ribbon.push([px,py])
+      if(near(px,py,974,548,39)&&(b.n!==12||s.quilt>.8)){wake(s,'scent');break}
+    }
+  }
+}
+function light(s){
+  const b=s.b
+  if(!b.sun)return
+  if(!b.ray){if(s.blind>.98)wake(s,'light');return}
+  const m=s.toys.find(p=>p.kind==='mirror')
+  const visible=(b.n===12||s.shutter>.9)
+  const blocked=b.cloud&&s.cloud<.7
+  s.ray=[[704,125],[704,blocked?320:512]]
+  if(blocked)return
+  const a=rad(2*m.angle-90)
+  const dx=Math.cos(a),dy=Math.sin(a)
+  s.ray.push([704+dx*355,512+dy*355])
+  if(visible&&dx>.97&&(b.n!==12||s.mask>.88))wake(s,'light')
+}
+function drive(s,dt){
+  const b=s.b
+  if(b.n===11)s.door=clamp((s.t-1)*2)*clamp((5-s.t)*2)
+  for(const p of s.toys){
+    p.flash=Math.max(0,p.flash-dt*3)
+    if(p.kind==='basket'){
+      if(p.load)p.down=1-Math.exp(-6*(1-p.flash)/3)*Math.cos(13*(1-p.flash)/3)*p.flash
+      const plume=(p.fixed&&b.plume)||s.toys.some(f=>f.kind==='feather'&&f.parent===p.id)
+      if(plume){
+        p.swing=46*Math.sin(s.breath*2*Math.PI)
+        p.tip=[p.x-12+90*Math.sin(rad(p.swing)),p.y+104+42*p.down+90*Math.cos(rad(p.swing))]
+        if(near(...p.tip,974,548,19))wake(s,'tickle')
+      }
+    }
+    if(p.kind==='seesaw'){
+      if(b.n===11){
+        let offset=870-p.x
+        // The door descends onto either end, pulling only the left-hand hook.
+        if(Math.abs(offset)>55&&Math.abs(offset)<158&&Math.abs(p.y-320)<55){
+          p.side=Math.sign(offset);p.load=s.door
+        }
+      }
+      p.down=approach(p.down,p.load,dt*3)
+      if(p.side===-1){
+        if(b.n===3){if(!s.cap&&p.down)cue(s,'cap');s.cap=p.down}
+        if(b.n===8)s.tilt=p.down
+      }
+    }
+    if(p.kind==='toaster'&&p.pluck){
+      const u=s.t-p.pluck
+      p.toast=[p.x,p.y-25-730*u+510*u*u]
+      if(near(...p.toast,...targets.latch,53)){if(!s.open)cue(s,'click');s.open=1}
+    }
+  }
+  for(const q of s.balls)if(q.held){
+    const p=q.held
+    q.x=p.kind==='basket'?p.x:p.x+p.side*114
+    q.y=p.kind==='basket'?p.y+42*p.down:p.y-q.r-13+27*p.down
+  }
+  for(const line of s.layout.filter(p=>p.kind==='cord')){
+    const p=s.toys.find(p=>p.id===line.from)
+    if(p&&!(p.kind==='seesaw'&&p.side!==-1))s[line.to]=clamp(p.down)
+  }
+  if(b.auto)s.shutter=s.toys.find(p=>p.kind==='wheel')?.down||0
+}
+export function step(s){
+  if(s.outcome)return
+  const dt=stepTime
+  s.tick++;s.t=s.tick*dt
+  const old=s.breath;s.breath=(s.phase+s.t/1.76)%1
+  if(s.breath<old||s.tick===1)cue(s,'snore',980,.58)
+  if(s.b.water&&(s.b.n===7||s.tilt>.75)&&s.drops<3&&s.t>=(s.nextDrop||.32)){
+    const [x,y]=s.b.spout
+    s.balls.push(spawn({x,y,id:'drop'+s.drops,kind:'drop'},14))
+    s.drops++;s.nextDrop=s.t+.44;cue(s,'water',x)
+  }
+  for(const q of s.balls)roll(s,q,dt)
+  drive(s,dt);flow(s,dt);light(s)
+  const busy=s.balls.some(q=>!q.done&&!q.held)
+  const active=s.toys.some(p=>p.kind==='wheel'&&p.clicks>0&&p.clicks<3||p.pluck&&s.t<p.pluck+1.6||p.tip&&p.load)
+  const end=s.b.n===11?5.1:s.b.sun?6.4:s.b.food?5:3
+  if(!s.outcome&&!s.tinker&&((s.t>end&&!busy&&!active)||s.t>10)){
+    s.outcome='miss';s.at=s.t;cue(s,'miss')
+  }
+}

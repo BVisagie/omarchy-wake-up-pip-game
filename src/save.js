@@ -1,0 +1,58 @@
+import {boards, fresh,stock,parts,angles,hooks,sources,placement} from './boards.js'
+export const rules=1
+export const wakeNames=['tickle','light','scent','breeze','cold']
+export const blank=()=>({rules,phase:0,wins:{},work:{},inventions:{},last:1,music:.68,effects:.82,muted:false,reduce:false})
+export function validLayout(b,l,tinker,wins){
+  if(!Array.isArray(l)||l.length<b.set.length||l.length>b.set.length+12)return false
+  const built=fresh(b)
+  for(const [i,p] of l.entries()){
+    if(!p||typeof p.id!=='string'||!/^[a-z0-9]+$/i.test(p.id)||!Object.hasOwn(parts,p.kind)&&p.kind!=='orange')return false
+    if(!Number.isInteger(p.a)||p.a<0||p.a>=angles(p).length)return false
+    const base=b.set[i]
+    if(base){
+      const expected={...base}
+      if(base.move)Object.assign(expected,{x:p.x,y:p.y})
+      if(base.rotate)expected.a=p.a
+      if(Object.keys(p).length!==Object.keys(expected).length||Object.keys(expected).some(k=>p[k]!==expected[k]))return false
+      built[i]=p
+      if(!base.move)continue
+    }else{
+      if(Object.keys(p).some(k=>!['id','kind','x','y','a','from','to','parent'].includes(k)))return false
+      if(built.some(v=>v.id===p.id)||!stock(b,built,tinker,wins).some(v=>v.kind===p.kind&&v.count>0))return false
+      if(p.kind==='cord'){
+        if(!hooks(b).includes(p.to)||!built.some(v=>sources.includes(v.kind)&&v.id===p.from)||
+          built.some(v=>v.from===p.from||v.to===p.to)||p.x!==0||p.y!==0)return false
+        built.push(p);continue
+      }
+      built.push(p)
+    }
+    const pos=placement(b,built.filter(v=>v!==p),p.kind,p.x,p.y)
+    if(!pos||pos[0]!==p.x||pos[1]!==p.y||pos[2]!==p.parent)return false
+  }
+  return true
+}
+export function restore(raw){
+  if(!raw||raw.rules!==rules||raw.phase!==0)throw Error('Different game version')
+  const result=blank()
+  for(const k of ['music','effects'])if(Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=1) result[k]=raw[k]
+  for(const k of ['muted','reduce'])result[k]=raw[k]===true
+  if(boards.some(b=>b.n===raw.last))result.last=raw.last
+  for(const b of boards){
+    const n=b.n,w=raw.wins?.[n]
+    if(w){
+      result.wins[n]={}
+      if(!Object.keys(w).length)throw Error('Empty picture')
+      for(const [kind,l] of Object.entries(w)){
+        if(!wakeNames.includes(kind)||!validLayout(b,l,false,{}))throw Error('Unknown picture')
+        result.wins[n][kind]=l
+      }
+    }
+  }
+  for(const b of boards)for(const k of ['work','inventions']){
+    const l=raw[k]?.[b.n]
+    if(!l)continue
+    if((k==='inventions'&&!result.wins[b.n])||!validLayout(b,l,k==='inventions',result.wins))throw Error('Invalid machine')
+    result[k][b.n]=l
+  }
+  return result
+}
