@@ -76,7 +76,7 @@ try {
     }
     if (n === 6) {
       await activate('pick-toaster')
-      await move(12, 3)
+      await move(12, 5)
       await press('Enter')
       assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'pick-drum')
     }

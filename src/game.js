@@ -275,7 +275,7 @@ function hit(x, y) {
     if (b.roomy && p.kind === 'toaster')
       d = Math.min(
         Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
-        Math.hypot(x - u + 112, y - v + 12),
+        Math.hypot(x - u - paddle.seat, y - v - paddle.top - 10),
       )
     if (p.move || p.rotate) d = Math.min(d, Math.hypot(u + 49 - x, v - 51 - y))
     if (d < dist && d < (['fan', 'mirror', 'wheel'].includes(p.kind) ? 78 : 53)) {
@@ -386,7 +386,7 @@ function runMachine() {
   hint = false
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
-  sim = machine(b, layout, data.phase)
+  sim = replaying ? replayMachine(b, layout, data.phase) : machine(b, layout, data.phase)
   sim.tinker = tinker
   mode('run')
   audio.cue('run')

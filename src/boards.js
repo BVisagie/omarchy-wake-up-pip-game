@@ -207,11 +207,13 @@ function specialMount(b, kind, x, y) {
     (kind === 'seesaw' && b.n === 11 && y === 320 && x >= 704 && x <= 1024)
   )
 }
+// Offsets from the toaster centre. The visible pad and its contact face share these edges.
+export const paddle = { left: -132, right: -72, top: -22, travel: 13, seat: -111 }
 export function toasterObstacle(x, y) {
   if (x < 144) return 'Keep the paddle on the board'
   const overlaps = (left, top, right, bottom) =>
     (x + 80 > left && x - 80 < right && y + 56 > top && y - 80 < bottom) ||
-    (x - 70 > left && x - 128 < right && y > top && y - 24 < bottom)
+    (x + paddle.right > left && x + paddle.left < right && y > top && y + paddle.top < bottom)
   if (overlaps(437, 432, 483, 645)) return 'Keep the vent clear'
   if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
   if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'

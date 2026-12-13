@@ -757,11 +757,13 @@ function specialMount(b, kind, x, y) {
     (kind === 'seesaw' && b.n === 11 && y === 320 && x >= 704 && x <= 1024)
   )
 }
+// Offsets from the toaster centre. The visible pad and its contact face share these edges.
+const paddle = { left: -132, right: -72, top: -22, travel: 13, seat: -111 }
 function toasterObstacle(x, y) {
   if (x < 144) return 'Keep the paddle on the board'
   const overlaps = (left, top, right, bottom) =>
     (x + 80 > left && x - 80 < right && y + 56 > top && y - 80 < bottom) ||
-    (x - 70 > left && x - 128 < right && y > top && y - 24 < bottom)
+    (x + paddle.right > left && x + paddle.left < right && y > top && y + paddle.top < bottom)
   if (overlaps(437, 432, 483, 645)) return 'Keep the vent clear'
   if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
   if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'
@@ -858,6 +860,7 @@ function machine(b, layout, phase = 0) {
     b,
     layout,
     toys,
+    toaster: toys.find((p) => p.kind === 'toaster'),
     balls,
     tick: 0,
     t: 0,
@@ -905,6 +908,17 @@ function machine(b, layout, phase = 0) {
     })
   return s
 }
+// Pictures from earlier builds can depend on the old proximity trigger.
+// Only use it to play a stored win that would otherwise turn into a miss.
+function replayMachine(b, layout, phase) {
+  const replay = machine(b, layout, phase)
+  if (replay.toaster) {
+    const check = machine(b, layout, phase)
+    while (!check.outcome) step(check)
+    replay.legacyReplay = check.outcome === 'miss'
+  }
+  return replay
+}
 function cue(s, name, x = 720, strength = 1) {
   s.events.push({ name, x, strength, tick: s.tick })
 }
@@ -942,9 +956,27 @@ function trialToast(s, p, elapsed) {
   }
   return rising && start > targets.latch[1] && near(p.x, y, ...targets.latch, 53)
 }
+// A ball must cross the top of the pad on the way down. Resolve competing
+// drum and paddle contacts in flight order, independent of placement order.
+function pressesPaddle(s, q, prevX, prevY) {
+  const p = s.toaster
+  if (!p || p.pluck || q.held) return false
+  if (s.legacyReplay) return near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31)
+  const face = p.y + paddle.top
+  const start = prevY + q.r
+  if (q.vy <= 0 || q.y <= prevY || start > face || q.y + q.r < face) return false
+  const xAt = (height) => prevX + ((q.x - prevX) * (height - start)) / (q.y - prevY)
+  const offset = xAt(face) - p.x
+  if (offset < paddle.left || offset > paddle.right) return false
+  return !s.toys.some(
+    (d) => d.kind === 'drum' && start <= d.y && d.y <= face && Math.abs(xAt(d.y) - d.x) < 105,
+  )
+}
+
 function roll(s, q, dt) {
   if (q.done || q.held) return
-  const prev = q.y
+  const prev = q.y,
+    prevX = q.x
   if (q.rail) {
     const p = q.rail
     const a = (gravity * p.m) / (1 + p.m * p.m) / 1.4
@@ -976,6 +1008,17 @@ function roll(s, q, dt) {
   }
   q.spin += (q.vx * dt) / q.r
   if (s.tick % 6 === 0 && s.trace.length < 250) s.trace.push([q.x, q.y])
+  if (pressesPaddle(s, q, prevX, prev)) {
+    const p = s.toaster
+    p.pluck = s.t
+    p.contact = clamp(q.x - p.x, paddle.left, paddle.right)
+    q.held = p
+    q.rail = null
+    q.vx = q.vy = 0
+    s.lastContact = [p.x + p.contact, p.y + paddle.top]
+    cue(s, 'toast', p.x)
+    return
+  }
   for (const p of s.toys) {
     const x = q.x - p.x
     if (p.kind === 'drum' && Math.abs(x) < 105 && q.vy > 0 && prev + q.r <= p.y + 1 && q.y + q.r >= p.y) {
@@ -1020,12 +1063,6 @@ function roll(s, q, dt) {
       s.lastContact = [q.x, q.y + q.r]
       cue(s, 'lever', q.x, p.load)
       q.rail = null
-    }
-    if (p.kind === 'toaster' && near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31) && !p.pluck) {
-      p.pluck = s.t
-      q.done = true
-      s.lastContact = [q.x, q.y + q.r]
-      cue(s, 'toast', p.x)
     }
   }
   if (q.kind === 'drop' && near(q.x, q.y, 974, 548, 42)) {
@@ -1197,6 +1234,7 @@ function drive(s, dt) {
     }
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
+      p.down = 1 - (1 - clamp(u / 0.12)) ** 3
       if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
       if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
         if (!s.open) cue(s, 'click')
@@ -1207,6 +1245,11 @@ function drive(s, dt) {
   for (const q of s.balls)
     if (q.held) {
       const p = q.held
+      if (p.kind === 'toaster') {
+        q.x = p.x + p.contact + (paddle.seat - p.contact) * p.down
+        q.y = p.y + paddle.top + paddle.travel * p.down - q.r
+        continue
+      }
       q.x = p.kind === 'basket' ? p.x : p.x + p.side * 114
       q.y = p.kind === 'basket' ? p.y + 42 * p.down : p.y - q.r - 13 + 27 * p.down
     }
@@ -3347,12 +3390,15 @@ function piece(p, t) {
         use(k, x, y, p.turn || 0) +
         many(3, (i) => circle(x - 22 + 22 * i, y + 88, 8, i < p.clicks ? '#ffe481' : '#1c3745', '#e8a962'))
       )
-    case 'toaster':
+    case 'toaster': {
+      const top = y + paddle.top + paddle.travel * down
       return (
         (p.toast ? use('toast', ...p.toast) : use('toast', x, y - 38)) +
-        rod(`M${x - 118} ${y - 12}h58`, 14) +
+        rod(`M${x + paddle.left + 10} ${top + 10}H${x - 60}`, 14) +
+        path(`M${x + paddle.left + 9} ${top + 5}H${x + paddle.right}`, '#fff3b3', 5) +
         use(k, x, y)
       )
+    }
     case 'cord':
       return ''
     default:
@@ -3548,7 +3594,12 @@ function draw() {
   let toys = '',
     fx = '',
     above = ''
-  for (const q of s.balls) if (!q.done) toys += use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+  for (const q of s.balls)
+    if (!q.done) {
+      const img = use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+      if (s.toaster) above += img
+      else toys += img
+    }
   for (const p of s.toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
@@ -3709,7 +3760,7 @@ function markers() {
         '<g id="toast-guide">' +
         path(`M${x} ${y - 55}V${top}`, '#ffebae', 7, 'stroke-dasharray="1 19"') +
         `<g opacity=".42">${use('toast', x, top)}</g>` +
-        ring(x - 112, y - 12, 22, '#acffd4') +
+        ring(x + paddle.seat, y + paddle.top + 10, 22, '#acffd4') +
         '</g>'
     }
     if (pos && held.kind === 'feather') {
@@ -4284,7 +4335,7 @@ function hit(x, y) {
     if (b.roomy && p.kind === 'toaster')
       d = Math.min(
         Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
-        Math.hypot(x - u + 112, y - v + 12),
+        Math.hypot(x - u - paddle.seat, y - v - paddle.top - 10),
       )
     if (p.move || p.rotate) d = Math.min(d, Math.hypot(u + 49 - x, v - 51 - y))
     if (d < dist && d < (['fan', 'mirror', 'wheel'].includes(p.kind) ? 78 : 53)) {
@@ -4395,7 +4446,7 @@ function runMachine() {
   hint = false
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
-  sim = machine(b, layout, data.phase)
+  sim = replaying ? replayMachine(b, layout, data.phase) : machine(b, layout, data.phase)
   sim.tinker = tinker
   mode('run')
   audio.cue('run')

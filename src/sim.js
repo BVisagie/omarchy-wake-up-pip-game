@@ -1,6 +1,6 @@
 // Fixed-step tabletop simulation. Input is a snapshot, output is state and sound events.
 // Rolling and free flight use the same units as the drawings. Hinged toys have stops.
-import { angles, scaleOf, ballKinds, targets, clamp } from './boards.js'
+import { angles, scaleOf, ballKinds, targets, clamp, paddle } from './boards.js'
 export const stepTime = 1 / 120
 const gravity = 930
 const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
@@ -24,6 +24,7 @@ export function machine(b, layout, phase = 0) {
     b,
     layout,
     toys,
+    toaster: toys.find((p) => p.kind === 'toaster'),
     balls,
     tick: 0,
     t: 0,
@@ -71,6 +72,17 @@ export function machine(b, layout, phase = 0) {
     })
   return s
 }
+// Pictures from earlier builds can depend on the old proximity trigger.
+// Only use it to play a stored win that would otherwise turn into a miss.
+export function replayMachine(b, layout, phase) {
+  const replay = machine(b, layout, phase)
+  if (replay.toaster) {
+    const check = machine(b, layout, phase)
+    while (!check.outcome) step(check)
+    replay.legacyReplay = check.outcome === 'miss'
+  }
+  return replay
+}
 function cue(s, name, x = 720, strength = 1) {
   s.events.push({ name, x, strength, tick: s.tick })
 }
@@ -108,9 +120,27 @@ function trialToast(s, p, elapsed) {
   }
   return rising && start > targets.latch[1] && near(p.x, y, ...targets.latch, 53)
 }
+// A ball must cross the top of the pad on the way down. Resolve competing
+// drum and paddle contacts in flight order, independent of placement order.
+function pressesPaddle(s, q, prevX, prevY) {
+  const p = s.toaster
+  if (!p || p.pluck || q.held) return false
+  if (s.legacyReplay) return near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31)
+  const face = p.y + paddle.top
+  const start = prevY + q.r
+  if (q.vy <= 0 || q.y <= prevY || start > face || q.y + q.r < face) return false
+  const xAt = (height) => prevX + ((q.x - prevX) * (height - start)) / (q.y - prevY)
+  const offset = xAt(face) - p.x
+  if (offset < paddle.left || offset > paddle.right) return false
+  return !s.toys.some(
+    (d) => d.kind === 'drum' && start <= d.y && d.y <= face && Math.abs(xAt(d.y) - d.x) < 105,
+  )
+}
+
 function roll(s, q, dt) {
   if (q.done || q.held) return
-  const prev = q.y
+  const prev = q.y,
+    prevX = q.x
   if (q.rail) {
     const p = q.rail
     const a = (gravity * p.m) / (1 + p.m * p.m) / 1.4
@@ -142,6 +172,17 @@ function roll(s, q, dt) {
   }
   q.spin += (q.vx * dt) / q.r
   if (s.tick % 6 === 0 && s.trace.length < 250) s.trace.push([q.x, q.y])
+  if (pressesPaddle(s, q, prevX, prev)) {
+    const p = s.toaster
+    p.pluck = s.t
+    p.contact = clamp(q.x - p.x, paddle.left, paddle.right)
+    q.held = p
+    q.rail = null
+    q.vx = q.vy = 0
+    s.lastContact = [p.x + p.contact, p.y + paddle.top]
+    cue(s, 'toast', p.x)
+    return
+  }
   for (const p of s.toys) {
     const x = q.x - p.x
     if (p.kind === 'drum' && Math.abs(x) < 105 && q.vy > 0 && prev + q.r <= p.y + 1 && q.y + q.r >= p.y) {
@@ -186,12 +227,6 @@ function roll(s, q, dt) {
       s.lastContact = [q.x, q.y + q.r]
       cue(s, 'lever', q.x, p.load)
       q.rail = null
-    }
-    if (p.kind === 'toaster' && near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31) && !p.pluck) {
-      p.pluck = s.t
-      q.done = true
-      s.lastContact = [q.x, q.y + q.r]
-      cue(s, 'toast', p.x)
     }
   }
   if (q.kind === 'drop' && near(q.x, q.y, 974, 548, 42)) {
@@ -363,6 +398,7 @@ function drive(s, dt) {
     }
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
+      p.down = 1 - (1 - clamp(u / 0.12)) ** 3
       if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
       if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) {
         if (!s.open) cue(s, 'click')
@@ -373,6 +409,11 @@ function drive(s, dt) {
   for (const q of s.balls)
     if (q.held) {
       const p = q.held
+      if (p.kind === 'toaster') {
+        q.x = p.x + p.contact + (paddle.seat - p.contact) * p.down
+        q.y = p.y + paddle.top + paddle.travel * p.down - q.r
+        continue
+      }
       q.x = p.kind === 'basket' ? p.x : p.x + p.side * 114
       q.y = p.kind === 'basket' ? p.y + 42 * p.down : p.y - q.r - 13 + 27 * p.down
     }

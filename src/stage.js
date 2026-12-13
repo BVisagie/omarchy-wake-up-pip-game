@@ -165,12 +165,15 @@ function piece(p, t) {
         use(k, x, y, p.turn || 0) +
         many(3, (i) => circle(x - 22 + 22 * i, y + 88, 8, i < p.clicks ? '#ffe481' : '#1c3745', '#e8a962'))
       )
-    case 'toaster':
+    case 'toaster': {
+      const top = y + paddle.top + paddle.travel * down
       return (
         (p.toast ? use('toast', ...p.toast) : use('toast', x, y - 38)) +
-        rod(`M${x - 118} ${y - 12}h58`, 14) +
+        rod(`M${x + paddle.left + 10} ${top + 10}H${x - 60}`, 14) +
+        path(`M${x + paddle.left + 9} ${top + 5}H${x + paddle.right}`, '#fff3b3', 5) +
         use(k, x, y)
       )
+    }
     case 'cord':
       return ''
     default:
@@ -366,7 +369,12 @@ function draw() {
   let toys = '',
     fx = '',
     above = ''
-  for (const q of s.balls) if (!q.done) toys += use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+  for (const q of s.balls)
+    if (!q.done) {
+      const img = use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+      if (s.toaster) above += img
+      else toys += img
+    }
   for (const p of s.toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
@@ -527,7 +535,7 @@ function markers() {
         '<g id="toast-guide">' +
         path(`M${x} ${y - 55}V${top}`, '#ffebae', 7, 'stroke-dasharray="1 19"') +
         `<g opacity=".42">${use('toast', x, top)}</g>` +
-        ring(x - 112, y - 12, 22, '#acffd4') +
+        ring(x + paddle.seat, y + paddle.top + 10, 22, '#acffd4') +
         '</g>'
     }
     if (pos && held.kind === 'feather') {
