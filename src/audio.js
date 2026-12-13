@@ -109,6 +109,9 @@ function createPipAudio() {
     gut: [440, 1.48, [1, .88, .29], [1.004, .41, .32], [2, .38, .16], [3.008, .17, .11], [4, .078, .067]],
     bass: [110, 1.8, [1, .95, .4], [2, .68, .21], [3, .32, .14], [4, .18, .082], [6, .06, .05]],
     felt: [330, 1.76, [1, 1, .35], [2.002, .32, .28], [3.01, .13, .19], [5.06, .056, .085]],
+    // Undercut wooden bars. The bright mallet contact fades before the warm pipe below it.
+    marimba: [493.88, 1.3, [1, 1, .245], [1.006, .19, .145], [3.99, .32, .048],
+      [9.18, .083, .016], [2.01, .105, .078]],
   };
   function sample(name) {
     if (samples.has(name)) return samples.get(name);
@@ -155,6 +158,8 @@ function createPipAudio() {
       pan, attack, .99 - attack, filter);
   }
   const colors = {
+    ocarina: [1, .068, .031, .009],
+    clarinet: [1, .052, .33, .028, .092, .01, .027],
     reed: [1, .18, .29, .065, .077, .03, .014],
     bellows: [1, .38, .17, .08, .04],
     koo: [1, .115, .043],
@@ -183,32 +188,32 @@ function createPipAudio() {
     play(out, src, at, d, volume, pan, 0, 0, null, contour);
   }
 
-  // "Before the hour". Each line holds bass, close voicing and the sung part.
-  // Pairs in the sung part are pulse and MIDI key. The B–G call comes home in
-  // the tower after a C major outing on the kitchen's swung triplet grid.
+  // "Pip, Pip, Up!" Each line holds bass, close voicing and pairs of pulse
+  // and MIDI key. The falling third, repeated note and skip back up are
+  // stretched into a waltz in the tower and swung in C in the kitchen.
   const workshop = [
-    [43, 59, 62, 67, 1, 71, 3, 67, 5, 69],
-    [38, 57, 62, 66, 0, 74, 3, 69],
-    [40, 59, 64, 67, 0, 71, 1.5, 67, 3, 64, 4, 67],
-    [36, 55, 60, 64, 1, 62, 3, 64],
-    [45, 60, 64, 67, 0, 69, 2, 67, 3, 64],
-    [38, 60, 62, 66, 1, 66, 3, 69, 5, 72],
-    [43, 59, 62, 67, 0, 71, 1.5, 69, 3, 67],
-    [42, 57, 62, 66, 4, 62, 5, 66],
+    [43, 59, 62, 67, 0, 71, 1, 67, 2, 67, 3, 74, 5, 71],
+    [38, 57, 62, 66, 0, 69, 2, 66, 3, 62],
+    [40, 59, 64, 67, 0, 71, 1, 67, 2, 67, 3, 76, 5, 74],
+    [36, 55, 60, 64, 0, 72, 2, 71, 3, 67],
+    [45, 60, 64, 67, 0, 69, 2, 64, 3, 69, 4, 71, 5, 72],
+    [38, 60, 62, 66, 0, 74, 2, 72, 3, 69],
+    [43, 59, 62, 67, 0, 71, 1, 67, 2, 67, 3, 74, 4, 71, 5, 69],
+    [43, 55, 59, 62, 0, 67],
     [40, 55, 59, 64, 0, 67, 3, 71, 4.5, 74],
     [35, 54, 59, 62, 1, 78, 3, 74],
     [36, 55, 60, 64, 0, 76, 2, 74, 3, 72, 5, 71],
     [43, 55, 59, 62, 0, 69, 1, 71, 3, 67],
-    [45, 55, 60, 64, 0, 64, 2, 67, 3, 72],
-    [38, 57, 60, 66, 0, 69, 3, 66, 5, 69],
-    [43, 55, 59, 62, 0, 71, 2, 69, 3, 67],
-    [43, 55, 59, 64],
+    [45, 55, 60, 64, 0, 72, 1, 69, 2, 69, 3, 76, 5, 72],
+    [38, 57, 60, 66, 0, 74, 2, 72, 3, 69, 5, 66],
+    [43, 55, 59, 62, 0, 67, 1, 69, 2, 71, 3, 74, 5, 71],
+    [43, 55, 59, 64, 0, 67],
   ];
   const kitchen = [
-    [36, 55, 59, 64, 0, 76, 2, 72, 5, 67, 8, 69, 9, 72],
-    [45, 55, 61, 64, 2, 73, 3, 76, 6, 79],
-    [38, 57, 60, 65, 0, 77, 3, 74, 8, 69, 9, 72],
-    [43, 53, 59, 62, 0, 71, 5, 67],
+    [36, 55, 60, 64, 0, 76, 2, 72, 3, 72, 6, 79, 8, 76, 9, 72],
+    [45, 55, 61, 64, 0, 73, 2, 69, 3, 69, 6, 76],
+    [38, 57, 60, 65, 0, 77, 2, 74, 3, 74, 6, 69, 8, 72, 9, 74],
+    [43, 53, 59, 62, 0, 71, 2, 69, 3, 67],
     [40, 55, 59, 64, 2, 71, 3, 74, 6, 79, 9, 76],
     [45, 55, 60, 64, 0, 72, 5, 71, 6, 69],
     [38, 53, 57, 60, 2, 65, 3, 69, 5, 72, 8, 74],
@@ -223,10 +228,10 @@ function createPipAudio() {
     [43, 57, 60, 62, 8, 67, 9, 69, 11, 71],
   ];
   const tower = [
-    [43, 55, 59, 62, 0, 71, 3, 67],
-    [42, 54, 57, 62, 0, 69, 2, 74],
-    [40, 55, 59, 64, 1, 71, 3, 67, 4, 64],
-    [36, 55, 60, 64, 0, 62, 2, 64],
+    [43, 55, 59, 62, 0, 71, 2, 67, 3, 67, 4, 74],
+    [42, 54, 57, 62, 0, 69, 2, 66, 4, 62],
+    [40, 55, 59, 64, 0, 71, 2, 67, 3, 67, 4, 76],
+    [36, 55, 60, 64, 0, 72, 2, 71, 4, 67],
     [45, 57, 60, 64, 0, 69, 4, 71],
     [38, 54, 60, 62, 0, 72, 3, 69],
     [43, 55, 59, 62, 0, 67],
@@ -257,7 +262,7 @@ function createPipAudio() {
     const key = room(), cooking = key === 'kitchen', high = key === 'tower';
     const rows = cooking ? kitchen : high ? tower : workshop;
     const pulses = cooking ? 12 : 6;
-    const pulse = { workshop: .256, kitchen: .19, tower: .346, title: .263, dial: .221, ending: .226 }[key];
+    const pulse = { workshop: .234, kitchen: .18, tower: .30, title: .245, dial: .221, ending: .26 }[key];
     const events = [];
     rows.forEach(([root, a, b, c, ...tune], bar) => {
       const add = (beat, instrument, note, volume, pan, length = 2, front = false, variation = 0) => {
@@ -277,11 +282,18 @@ function createPipAudio() {
           add(2.53, 'brush', 0, .009, .4, .31);
           add(8.47, 'brush', 0, .006, .29, .33);
         }
-        if (bar % 4 === 1) add(9, 'china', c + 12, .025, .48, .34, true);
+        if (bar % 4 === 1) add(9, 'china', c + 12, .022, .48, .34, true);
+        if (bar === 3 || bar === 11) {
+          add(8, 'marimba', b, .053, -.34, .27, true);
+          add(9, 'marimba', c, .064, -.29, .41, true);
+        }
       } else if (high) {
         add(0, 'bellows', a - 12, .039, -.38, pulse * 6.36);
         add(.31, 'bellows', b, .029, .37, pulse * 6.14);
-        if (!lastBar) add(2.05, 'felt', c, .043, -.24);
+        if (!lastBar) {
+          add(2.05, 'felt', c, .043, -.24);
+          add(4.10, 'gut', a, .041, .22, .39);
+        }
         add(4.09, 'gut', b + 12, .03, .44, .99, true, 1);
         if (bar % 4 === 0) add(.03, 'brass', c, .026, .18, 1.28);
       } else {
@@ -289,20 +301,29 @@ function createPipAudio() {
         add(.92, 'gut', a, .041, -.4);
         add(2.03, dial ? 'china' : 'gut', b, dial ? .021 : .034, .33);
         if (!lastBar) {
-          add(3.06, 'oak', root + 12, .047, -.24, .24);
+          add(3.06, 'bass', root + 12, .048, -.16, .29);
           add(4.07, 'gut', c, .037, -.35);
           if (!dial && bar % 2 === 0) add(5.1, 'peg', b + 12, .018, .41, .062);
         }
         if (key === 'ending' || key === 'title') add(.05, 'bellows', a, .043, .22, pulse * 5.94);
         if (key === 'ending') add(3.1, 'china', c + 12, .036, .49, .49);
-        add(4.94, 'felt', a, .034, .25, .75, true, 1);
+        if (bar === 1 || bar === 3 || bar === 5 || lastBar) {
+          // A little two-note reply in the space left by the tune.
+          add(lastBar ? 3 : 4.12, 'marimba', c, .057, .32, .32, true);
+          add(5.04, 'marimba', a, .047, .3, .26, true);
+        }
       }
       for (let i = 0; i < tune.length; i += 2) {
         const beat = tune[i], note = tune[i + 1], span = (tune[i + 2] ?? pulses) - beat;
-        const timbre = high || key === 'ending' ? 'reed' : cooking || key === 'dial' ? 'felt' : 'gut';
-        const volume = (i === 0 ? .076 : .061) * (timbre === 'reed' ? .74 : 1);
-        add(beat + .055, timbre, note, volume, .12, Math.min(1.7, pulse * (span + .52)), true);
-        if (i === 0 && bar % 2 === 0) add(beat + .11, 'felt', note - 12, .035, -.21, .5, true, 2);
+        const answer = bar % 4 === 1 || bar % 4 === 3;
+        const voice = key === 'ending' ? 'felt' : key === 'dial' ? 'marimba'
+          : high ? (answer ? 'reed' : 'ocarina')
+          : cooking ? (answer ? 'clarinet' : 'marimba')
+          : (answer ? 'marimba' : 'ocarina');
+        const volume = (i === 0 ? .085 : beat % 3 === 0 ? .078 : .065);
+        const duration = Math.min(1.16, pulse * (span > 3 ? 3.45 : span * .9));
+        add(beat + .04, voice, note, volume, answer ? .18 : -.12, duration, true);
+        if (i === 0 && !answer) add(.08 + beat, 'gut', note - 12, .039, .15, .55, true, 2);
       }
     });
     score = { events: events.sort((a, b) => a.time - b.time), length: pulse * pulses * rows.length };
@@ -324,17 +345,30 @@ function createPipAudio() {
       const event = score.events[cursor++], at = origin + event.time;
       const { front, bar, instrument, note, volume, pan, length, variation } = event;
       const verse = (pass + (level - 1) % 4) % 4;
-      const rest = front && verse === 2 && bar % 4 < 2;
+      const rest = front && verse === 2 && bar >= 8 && bar <= 9;
       if (at >= now - .024 && !rest && (!variation || (variation === 1 ? verse % 2 : verse >= 2))) {
         const out = front ? lead : accompaniment, f = hz(note);
         const t = Math.max(now, at), v = volume * (bar % 8 === 7 ? .79 : 1);
-        if (instrument === 'brush') air(out, t, length, 2100, 850, v, pan);
-        else if (instrument === 'reed' || instrument === 'bellows') {
-          sing(out, t, length, instrument, (u, s) => f * (1 - .014 * Math.exp(-s * 24)
-            + .0036 * Math.sin(s * 31 + note) * u), v, pan, u => Math.sin(Math.PI * u ** .8) ** .68);
+        // Trade the melody between players on repeat listens. The second
+        // half of the third pass leaves two bars for just the backing band.
+        const patch = verse === 1 && instrument === 'ocarina' ? 'clarinet'
+          : verse === 2 && instrument === 'marimba' ? 'felt'
+          : verse === 3 && instrument === 'ocarina' ? 'gut'
+          : verse === 3 && instrument === 'marimba' ? 'ocarina' : instrument;
+        if (patch === 'brush') air(out, t, length, 2100, 850, v, pan);
+        else if (patch === 'ocarina' || patch === 'clarinet') {
+          const flute = patch === 'ocarina';
+          // Tongue each note, then let the pitch settle. Vibrato only on held notes.
+          sing(out, t, length, patch, (u, s) => f * (1 - (flute ? .024 : .012) * Math.exp(-s * 39)
+            + .0038 * Math.sin(s * 32) * clamp((s - .18) * 4)),
+            v * (flute ? .76 : .82), pan,
+            (u, s) => (1 - Math.exp(-s * 74)) * (1 - u ** 4) * (.79 + .21 * Math.exp(-s * 12)));
+          if (flute) air(out, t, Math.min(.13, length * .5), 1700, 1000, .003, pan, .21);
+        } else if (patch === 'reed' || patch === 'bellows') {
+          sing(out, t, length, patch, (u, s) => f * (1 - .014 * Math.exp(-s * 24)
+            + .0036 * Math.sin(s * 31 + note) * u), v * (front ? .73 : 1), pan, u => Math.sin(Math.PI * u ** .8) ** .68);
           if (front) air(out, t, length * .64, 1600, 850, .004, pan, .18);
         } else {
-          const patch = front && instrument === 'gut' && verse === 3 ? 'felt' : instrument;
           strike(out, t, patch, f, v, pan, length);
         }
       }

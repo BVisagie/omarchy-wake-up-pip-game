@@ -3,19 +3,19 @@ import { solutions } from './examples.js'
 import assert from 'node:assert/strict'
 await withRenderer(async (render) => {
   for (const [level, loop] of [
-    [1, 16 * 6 * 0.256],
-    [5, 16 * 12 * 0.19],
-    [9, 16 * 6 * 0.346],
+    [1, 16 * 6 * 0.234],
+    [5, 16 * 12 * 0.18],
+    [9, 16 * 6 * 0.30],
   ]) {
     const meters = await render({
       level,
       mode: 'edit',
-      duration: loop + 1,
-      intervals: [[loop - 0.16, loop + 0.16]],
+      duration: loop * 4 + 1,
+      intervals: [1, 2, 3, 4].map((n) => [loop * n - 0.16, loop * n + 0.16]),
     })
-    const [seam] = meters.intervals
-    assert.ok(seam.delta < 0.15 && seam.rms > 0.0005 && meters.peak < 0.95)
-    console.log('Room', level, 'loop boundary', seam)
+    for (const seam of meters.intervals)
+      assert.ok(seam.delta < 0.15 && seam.rms > 0.0005 && meters.peak < 0.95)
+    console.log('Room', level, 'four loop boundaries passed, peak', meters.peak, 'mono RMS', meters.rms)
   }
   let peak = 0
   for (const example of solutions)

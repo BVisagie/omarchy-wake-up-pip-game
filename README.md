@@ -8,7 +8,7 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 
 1. Choose **Play**. Run the first machine once with the rail still in the tray.
 2. Select the rail, then click a peg between the ball and the drum. Press **Run** and watch the feather. The lightbulb offers a placement clue.
-3. Pick **Next** or open the clock to jump to any morning. On 8 and 12, press the lightbulb again to see another approach.
+3. Pick **Next** or open the clock to jump to any morning. From Morning 3, check which way a piece points. From Morning 6, some toys can stay in the tray. On 8 and 12, press the lightbulb again to see another approach.
 4. Choose a completed hour to replay its saved picture, edit a copy, continue your last draft or open **Tinker**. Tinker has its own working copy and draws from toys seen in solved mornings.
 
 | Action | Controls |
