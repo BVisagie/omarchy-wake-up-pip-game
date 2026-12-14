@@ -470,7 +470,10 @@ function scenery(s, t, light) {
     const [x, y] = b.spout
     const a = 45 + (b.n === 7 ? 30 : s.tilt * 30)
     g += jugArt(s, x, y, a)
-    if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) g += use('drop', x, y, 0, 0.68 + 0.23 * Math.sin(t * 7))
+    if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) {
+      const bead = state === 'won' ? (data.reduce ? 0 : 0.68 * (1 - clamp(age / 0.18))) : 0.68 + 0.23 * Math.sin(t * 7)
+      if (bead) g += use('drop', x, y, 0, bead)
+    }
     g += many(b.n === 7 ? 3 : 1, (i) => {
       const u = x - 154 - i * 30,
         v = y - 47
@@ -569,6 +572,7 @@ function waterBead(q, s) {
 let lastRun, doorPose, beadTrail
 function stagePose(s) {
   if (!s) return s
+  if (state === 'won') s = celebrationPose(s, age, data.reduce)
   if (state === 'won' && b.n === 11) {
     const door = data.reduce ? s.door : 1 - clamp((age - 0.56) * 1.9)
     const toys = s.toys.map((p) => (p.kind === 'seesaw' && p.load ? { ...p, down: door } : p))
@@ -702,8 +706,8 @@ function draw() {
   $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
   const links = hooks(b).length ? connections(s, pose) : { back: '', front: '' }
   const light = b.sun ? sunlight(s, t) : { front: '' }
-  paint('fixtures', scenery(s, t, light) + links.back)
-  let toys = '',
+  let rear = '',
+    toys = '',
     fx = light.front,
     above = '',
     drafts = windArt(s, t, editing && !s.t)
@@ -711,13 +715,17 @@ function draw() {
     if (!q.done) {
       let img = use(q.kind, q.x, q.y, data.reduce ? 0 : (q.spin * 180) / Math.PI)
       if (held?.id === q.id) img = `<g opacity=".23">${img}</g>`
-      if (q.kind === 'drop') above += waterBead(q, s)
+      if (q.fade !== undefined)
+        rear += `<g opacity="${1 - q.fade}">${use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI, 1 - q.fade * 0.65)}</g>`
+      else if (q.kind === 'drop') above += waterBead(q, s)
       else if (b.n === 6 || (q.kind === 'orange' && !q.held)) above += img
       else toys += img
     }
+  paint('fixtures', rear + scenery(s, t, light) + links.back)
+  const toyTime = state === 'won' ? s.t + (data.reduce ? 0 : age) : state === 'run' ? s.t : t * 0.23
   for (const p of (held ? sim : s).toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
-    let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
+    let img = piece(p, toyTime)
     if (p.bump && !data.reduce && s.t - p.bump < 0.32) {
       const u = (s.t - p.bump) / 0.32
       fx += many(5, (i) =>

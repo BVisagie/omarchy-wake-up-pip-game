@@ -18,7 +18,7 @@ const settings =
     'JSON.stringify(value)); return true } catch { return false }',
   )
 // Inline plain modules so local launches need neither fetch nor a web server.
-const bundle = ['boards', 'sim', 'save', 'props', 'actors', 'audio', 'stage', 'clues', 'interface', 'game']
+const bundle = ['boards', 'sim', 'presentation', 'save', 'props', 'actors', 'audio', 'stage', 'clues', 'interface', 'game']
   .map((name) =>
     read(name + '.js')
       .replace(/^import [^;]*? from ['"][^'"]+['"];?/gm, '')
