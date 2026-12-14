@@ -8,8 +8,10 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 
 1. Choose **Play**. Run the first machine once with the rail still in the tray.
 2. Pick a toy, then tap a peg. Tap a placed toy to move it, and use **Turn** to aim it. Press **Run** and watch what happens.
-3. Pick **Next** or open the clock to jump to any morning. From Morning 6, some toys can stay in the tray.
+3. When Pip wakes, watch the celebration or pick **Skip** to see your choices. Pick **Next** or open the clock to jump to any morning. From Morning 6, some toys can stay in the tray.
 4. Choose a completed morning to replay its saved picture, edit a copy, continue your last draft or open **Tinker**. Tinker has its own working copy and draws from toys seen in solved mornings.
+
+Stopping a saved replay takes you back to your draft. If you have no draft, the picture stays on the board until you edit it. After a replay, **Edit a copy** lets you build on the picture. Undo brings back your previous draft.
 
 Try **Swap weight** on 3, aim the second drum on 4 and choose a drum or toaster on 6. Look for different ways to steer the drops on 7. On 8, pick up the orange and choose a slot in either bank. Left and Right jump the gap. In the tower, check what the cord is already pulling.
 
