@@ -852,6 +852,9 @@ function build() {
     if (button?.dataset.action === 'next' && e.detail && nextPress !== button) return
     if (button && !button.disabled) action(button.dataset.action)
   })
+  // With a click target of its own, the stage keeps a touch that lands on a
+  // peg just below the corner button, instead of the browser handing it over.
+  $('stage').addEventListener('click', () => {})
   addEventListener('pointerdown', (e) => {
     audio.unlock()
     nextPress = performance.now() >= nextTapAt ? e.target.closest('[data-action="next"]') : null

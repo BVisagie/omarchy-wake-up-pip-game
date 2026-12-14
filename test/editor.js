@@ -191,6 +191,18 @@ try {
     () => JSON.parse(localStorage.getItem('omarchy-game:wake-up-pip-challenge:state')).work[4],
   )
   assert.ok(placed.some((p) => p.kind === 'drum' && !p.fixed && p.x === 128 && p.y === 96))
+  // A finger on the same peg places the toy too.
+  await tap('undo')
+  await tap('pick-drum')
+  await tapAt(128, 96)
+  assert.equal(await t.locator('#box').getAttribute('data-mode'), 'edit')
+  assert.ok(
+    (
+      await t.evaluate(
+        () => JSON.parse(localStorage.getItem('omarchy-game:wake-up-pip-challenge:state')).work[4],
+      )
+    ).some((p) => p.kind === 'drum' && !p.fixed && p.x === 128 && p.y === 96),
+  )
   await resize(840, 600)
   await tap('dial')
   await tap('level-8')

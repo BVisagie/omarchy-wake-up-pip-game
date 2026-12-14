@@ -179,8 +179,9 @@ button.play {
   width: 100%;
   justify-content: center;
 }
-/* The corner button grows in a small window, up and to the left, so its
-   lower edge never reaches the first row of pegs. */
+/* The corner button grows upward in a small window, so its lower edge
+   never reaches the first row of pegs. Its focus ring is drawn inside and
+   it does not lift on hover, so neither is cut off by the frame above. */
 .tool {
   --grow: min(var(--hud, 1), 1.22);
   zoom: var(--grow);
@@ -194,6 +195,13 @@ button.play {
   border: 3px solid #517887;
   font-size: 31px;
   box-shadow: 0 5px #11223242;
+}
+.tool:hover:enabled {
+  transform: none;
+}
+.tool.focus,
+.tool:focus-visible {
+  outline-offset: -5px;
 }
 .tool b {
   border-radius: 50%;
