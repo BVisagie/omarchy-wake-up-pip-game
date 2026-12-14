@@ -4,13 +4,21 @@ Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a
 
 **Playtest build for Omarchy 4.6+.** Tested on 4.6.1. Open `index.html` in Chromium with the adjacent `vendor` folder. The game runs offline. No build, account or local server is required.
 
+## Try Challenge
+
+Choose **Try Challenge** on the Classic title screen or open `challenge.html` beside `vendor`. Both files include both campaigns. Classic remains the default in the Omarchy launcher. Challenge starts with an empty clock and keeps its own pictures, drafts, Tinker creations, finale and backups. Choose **Classic** on the title screen to go back.
+
+The quiet stage and contextual tray now run through all twelve Challenge mornings. Try **Swap weight** on 3, aim the second drum on 4 and choose a drum or toaster on 6. Look for different ways to steer the drops on 7. On 8, pick up the orange and choose a slot in either bank. Left and Right jump the gap. In the tower, check what the cord is already pulling.
+
+The bulb gives two clues. After the second, run the machine once. Even a stopped attempt counts. **Example** then offers a ghost layout. Escape dismisses it without changing your invention. **Compare** on the Challenge title starts a temporary original or revised puzzle session with the same tray controls and clue policy. End practice from the pause menu. Neither session changes saved progress.
+
 ## Roomier stage prototype
 
 Open `prototype.html` from the extracted trial ZIP or run `node tools/build.js --trial` in a checkout to create it. The **Stage trial** buttons on the title screen take you directly to Mornings 1, 6 and 8. The rest of the clock still uses the original layout. On a solved morning, choose **Fresh** to try a new machine.
 
-The trial has a separate save. It copies regular progress once if the browser can see it. Some browsers isolate local files. To bring in progress manually, use **Pause → Save backup** in the regular game and **Pause → Load backup** in the trial. A trial backup only loads into the trial. To try the variant at the same browser location as a regular save, open this revision’s `index.html#trial=room` and reload. Remove the fragment and reload to return to regular play.
+The trial has a separate save. It copies regular progress once if the browser can see it. Some browsers isolate local files. Each edition accepts its own backups only. To try the variant at the same browser location as a regular save, open this revision’s `index.html#trial=room` and reload. Remove the fragment and reload to return to regular play.
 
-## Try it
+## Classic controls
 
 1. Choose **Play**. Run the first machine once with the rail still in the tray.
 2. Select the rail, then click a peg between the ball and the drum. Press **Run** and watch the feather. The lightbulb offers a placement clue.
@@ -69,6 +77,9 @@ node test/persistence.js
 node test/review.js
 node test/editor.js
 node test/audio.js
+node tools/build.js --challenge
+node test/challenge.js
+node test/challenge-controls.js
 node tools/build.js --trial
 node test/trial.js
 node test/keyboard.js --trial

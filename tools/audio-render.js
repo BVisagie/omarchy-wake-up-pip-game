@@ -115,9 +115,10 @@ async function renderOffline({level=1, mode='run', duration, events=[], mix=[1,1
   return metrics
 }
 
-export function performanceFor(solution, speed=1) {
+export function performanceFor(solution, speed=1, s=run(solution)) {
   const level = solution[0], events = [[0,'run']]
-  const s = run(solution)
+  if (s.layout.some(p=>p.kind==='fan')) events.push([0,'fan'])
+  if (level===11) events.push([0,'door'])
   for (const e of s.events) events.push([e.tick/120/speed,e.name,(e.x-720)/720,e.strength])
   events.push([s.at/speed,'_scene',level,'won'])
   return {level, duration:s.at/speed+2.55, events}

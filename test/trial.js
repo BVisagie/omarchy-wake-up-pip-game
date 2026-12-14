@@ -69,7 +69,7 @@ try {
   await p.goto(base + '#trial=room')
   await p.reload()
   await state('title')
-  assert.equal(await saved(trial), text)
+  assert.deepEqual(JSON.parse(await saved(trial)), { ...real, edition: 'trial' })
   await shot('title')
   await start(6)
   await click('pause')

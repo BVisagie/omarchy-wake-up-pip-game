@@ -1,5 +1,7 @@
 import { withRenderer, performanceFor } from '../tools/audio-render.js'
 import { drumBreeze, solutions } from './examples.js'
+import { challengeRoutes, design, simulate } from './challenge-examples.js'
+import { challengeBoards } from '../src/boards.js'
 import assert from 'node:assert/strict'
 await withRenderer(async (render) => {
   for (const [level, loop] of [
@@ -18,10 +20,16 @@ await withRenderer(async (render) => {
     console.log('Room', level, 'four loop boundaries passed, peak', meters.peak, 'mono RMS', meters.rms)
   }
   let peak = 0
-  const examples = [...solutions, drumBreeze]
-  for (const example of examples)
+  const examples = [
+    ...[...solutions, drumBreeze].map((example) => [example]),
+    ...challengeRoutes.map((example) => [
+      example,
+      simulate(challengeBoards[example[0] - 1], design(example)),
+    ]),
+  ]
+  for (const [example, simulation] of examples)
     for (const speed of [1, 0.5, 2]) {
-      const m = await render(performanceFor(example, speed))
+      const m = await render(performanceFor(example, speed, simulation))
       assert.ok(m.peak < 0.95 && m.rms > 0.003 && m.delta < 0.2, JSON.stringify([example, speed, m]))
       peak = Math.max(peak, m.peak)
     }

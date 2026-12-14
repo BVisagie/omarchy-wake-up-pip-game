@@ -15,6 +15,19 @@ The draft stays open for hands-on review. The game is in English. The launcher i
 
 Open the root game page at the selected revision. The test scripts use the same editor and controls as players. Rebuilding the page is optional at these checkpoints.
 
+## Challenge playtest
+
+Start with **Try Challenge** or open [challenge.html](../challenge.html). Choose any hour. For the family comparison, use **Compare** and alternate which puzzle set goes first. Start each session at the same window size and volume. Both practice clocks start empty. Pause and choose **End practice** to return to the saved Challenge clock.
+
+- **1–4**. Can a player see what powers the wheel, swap a ball without moving the rail and predict which way the drum will bounce?
+- **5–6**. Try the cord and fan separately. On 6, test a ball strike and a toast strike. Both should lift the same latch.
+- **7–8**. Can a player predict the path of a drop? Watch whether they move the orange, find the two banks of slots and discover the short fan solution. Compare how much thinking the two mornings take.
+- **9–11**. Try leaving the wheel on its cord, then making the connection yourself. Watch the cloud from both sides. Test the wrong end of the lever before sending the cuckoo for a ride.
+- **12**. Try both sources with both covers. After the first finale, **Try the other way** starts a fresh machine if just one wake picture is filled.
+- **Clues**. Check the first two highlights. Request an example before trying the machine, then run, stop and request it again. Choose a route, dismiss it with Escape, edit, and check that the choice remains highlighted.
+
+The [difficulty plan](../DIFFICULTY.md) gives the comparison protocol. The automated sweep found no single-change wins after Morning 4. All 19 suggested Challenge designs have at least three winning nearby positions for each movable piece when varied individually. The separate orange track and the lever support row each allow three adjacent working stops in the relevant examples. The production Morning 7 sweep found 2,271 winning pairs among 2,539,408 legal combinations. The two example routes have four to six working positions per piece in their immediate neighbourhood. These are engineering checks. Difficulty for ages 6–10 still needs observation.
+
 ## Roomier stage trial
 
 Compare the trial and regular builds in the same window size. Keep the camera, toy sizes and Pip fixed. The tower is a visual comparison only.
@@ -27,10 +40,10 @@ Compare the trial and regular builds in the same window size. Keep the camera, t
 
 ## Measured checks
 
-- The simulation runs 120 steps per second of machine time. Thirty-five Node tests cover 14 stamp routes and the extra drum solution, 100 repeated event sequences per stamp route, early placement tolerance, varied breath phases, starting angles, spare toys, misses, Tinker, invalid saves and trial compatibility.
-- Offline Chromium ran the campaign by clicking, plus both choices on 8 and 12 by keyboard. Separate checks cover invalid drops, moving a corded lever, deleting and undoing, restoring a backup, restarting the browser and replacing the page at the same path. Undo history is session-only.
+- The simulation runs 120 steps per second of machine time. 72 Node tests cover 23 Challenge routes, 14 Classic stamp routes and the extra drum solution, 100 repeated event sequences per stamp route, early placement tolerance, varied breath phases, starting angles, spare toys, misses, Tinker, invalid saves and trial compatibility.
+- Offline Chromium ran all 23 Challenge routes by clicking. Keyboard checks include the orange track, weight swap, example choices, the tower sequence, a connected wheel in Tinker, and both Classic choices on 8 and 12. Separate checks cover invalid drops, moving a corded lever, deleting and undoing, restoring a backup, restarting the browser and replacing the page at the same path. Undo history is session-only.
 - Editor checks cover the Turn button, picking the wheel beside the basket on Morning 12, unhooking a cord with the keyboard while the cursor is over another toy, and picking up a swinging feather by its plume.
-- The full-volume audio render covered all 14 stamp routes and the extra drum solution at normal, double and half speed. The largest absolute sample was 0.637 or less on a scale where 1 is full scale. Each room passed four consecutive loop-boundary tests. The tests also check mute, zero mix and stopping a queued sneeze.
+- The full-volume audio render covered 114 performances across 23 Challenge and 15 Classic routes at normal, double and half speed. The largest absolute sample was 0.637 or less on a scale where 1 is full scale. Each room passed four consecutive loop-boundary tests. The tests also check mute, zero mix and stopping a queued sneeze.
 - Omarchy 4.6.1 accepted the plugin and Game Vibes installers in an isolated test home. Studio loaded Three.js r180 and returned to the launcher from pause. The Kids page loaded offline from the installed path. The QML button was checked offscreen with its launch command intercepted. A live click on an enabled desktop bar remains to be checked.
 - A headless Chromium sample on this computer at `6fb1cfa` reached the title in about 140–150 ms. Over 120 frames during the opening machine, median and 95th-percentile animation frame intervals were both approximately 16.7 ms. The browser reported approximately 10 MB of JS heap. This excludes GPU and native audio memory. Timing on a low-power device needs a separate run.
 

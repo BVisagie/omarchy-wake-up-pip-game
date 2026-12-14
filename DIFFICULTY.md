@@ -1,8 +1,8 @@
 # Wake Up, Pip! · Twelve mornings worth figuring out
 
-Design proposal against draft 233a898. Keep the existing game, stage trial and saves unchanged pending owner sign-off. The two versions of Morning 7 in the standalone study (see [rebuild instructions](#reproduce-the-evidence)) are playable now. The other changes below are proposals. This document takes precedence over older puzzle and clue descriptions only if approved.
+The owner approved this design for a separate Challenge playtest. Fable’s planning review informed the wind, timing and comparison rules. Classic remains the default. The baseline and study measurements below describe the design work against draft 233a898.
 
-**Review status.** Fable 5.2 High requested revisions to wind, timing and the playtest comparison. All three are addressed below using the resolutions it specified as needing no further review. This remains a proposal for the owner. No game changes have been shipped.
+**Play the implementation.** Open [Challenge](challenge.html) or select **Try Challenge** in [Classic](index.html). **Compare** runs temporary original and revised puzzles without recording progress. See [playtest notes](docs/playtest.md) for the latest results and the remaining hands-on checks.
 
 ## Decision for the next playtest
 
@@ -42,7 +42,7 @@ I ran [the audit](planning/campaign-audit.mjs) with Node on the regular game. At
 
 I also replayed the fourteen reference stamp routes and the drum alternative, tried deleting each listed operation individually and checked nearby legal snaps. No single deletion left a valid winning reference layout. This is not an exhaustive search over combinations. Hidden gems include lever-to-lid on 8, basket-to-mask and wheel-to-quilt on 12. Preserve these alongside the advertised answers.
 
-## Proposed campaign
+## Challenge campaign
 
 ### Workshop · learn to predict
 
@@ -141,13 +141,13 @@ Pair each animation with a readable held pose. Use a bent streamer, a raised cap
 
 These are solver probes, separate from a child playtest. On 7 neither toy alone worked across 676 rail and 3,856 fan layouts. The first study checked 3,792 fan layouts. Extending the sweep through the last legal column added 64 more misses. Around the two examples each piece kept 4–6 wins in its local 3×3 square including centre. Offline clicks worked for both orders in the study. Two independent sweeps found 2,139 winning pairs in 2,539,408 legal combinations. Of those wins, 350 used both starting angles. Fable also found 289 where air crossed the gutter line. Neither the number of winning positions nor a successful simulation establishes child comprehension.
 
-For 8 I used the study's wind solver with the proposed spout, free peg placement and the fixed orange relocated per run. At x=192, five rail and 24 fan placements delivered cold water in the sampled grid. At x=192,224,256 the lever could pull the lid. At x=608,640,672,704,736 the basket could power scent. From x=96 a rail, fan or drum alone never won in the sample. This checks physics only. Geometry, editor, art and release track controls are unbuilt. The [kitchen audit](planning/kitchen-audit.mjs) uses a clean export of the exact study solver and reproduced these numbers. It also found rail-fed baskets from the initial orange position. Check clearance in the art before choosing those examples.
+For 8 I used the study's wind solver with the proposed spout, free peg placement and the fixed orange relocated per run. At x=192, five rail and 24 fan placements delivered cold water in the sampled grid. At x=192,224,256 the lever could pull the lid. At x=608,640,672,704,736 the basket could power scent. From x=96 a rail, fan or drum alone never won in the sample. This checks physics only. This early study excluded the release track controls and artwork. The [kitchen audit](planning/kitchen-audit.mjs) uses a clean export of the exact study solver and reproduced these numbers. It also found rail-fed baskets from the initial orange position. Check clearance in the art before choosing those examples.
 
 ### Tower
 
 On 9, Classic misses with a fan at (192,320) driving the wheel at (448,320) in all 20 breath phases. In an isolated test of the proposed tether and timing, temporarily suppressing the premature idle check for a driven wheel let it click three times and wake Pip at 5.44 s at phase zero. It worked for all 20 phases. Both an absent and a misplaced fan, with the wheel away from Pip’s breath, still missed at 1.56 s. This test models the fix. The regular game still ends that run early.
 
-The proposed samples on 9–11 passed layout validation and solved across 20 starting phases. The Morning 10 tests use a rightward fan. The new directional cloud still needs explicit left, right and vertical checks. The following counts vary one piece at a time at phase zero. The denominator counts distinct legal positions within one peg of the example, including the example. No new board is signed off for shipping.
+The proposed samples on 9–11 passed layout validation and solved across 20 starting phases. The Morning 10 tests use a rightward fan. The implementation now covers left, right and vertical jets in [wind tests](test/wind.test.js). The following counts vary one piece at a time at phase zero. The denominator counts distinct legal positions within one peg of the example, including the example. No new board is signed off for shipping.
 
 | Candidate | Sample coordinates in stage units | Successful positions |
 |---|---|---|
@@ -159,11 +159,11 @@ The proposed samples on 9–11 passed layout validation and solved across 20 sta
 
 ### Reproduce the evidence
 
-Use a checkout containing 233a898 and the planning files. Run `node planning/campaign-audit.mjs` against the 233a898 game sources for the baseline, contact counts, tower examples and the timing regression. Run `node planning/kitchen-audit.mjs` for the two kitchen probes. Add `--all` for the full rail × fan sweep. These checks do not touch player storage.
+Run `node planning/campaign-audit.mjs` for the Classic baseline, contact counts, tower examples and the timing regression. Use `node planning/campaign-audit.mjs --challenge` to check the revised machines. Run `node planning/kitchen-audit.mjs` for the two kitchen probes. Pass `--challenge` to use the current game instead of the study. Add `--all` for the full rail × fan sweep. These checks do not touch player storage.
 
 The study is a local artifact. Use `node planning/tea-study.mjs` to recreate it from a temporary export of 233a898 using [the study patch](planning/tea-study.patch). Add `--check` to compare with the existing study instead of writing it. Both example positions match the reviewed build. Carry this document and the planning sources into the single draft PR with the first approved implementation checkpoint. Keep generated studies and scratch files out of the PR.
 
-## Delivery after approval
+## Delivery
 
 ### One draft PR
 
