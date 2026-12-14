@@ -406,7 +406,10 @@ function stopMachine() {
 }
 function update() {
   const start = sim.events.length
+  const cloud = sim.cloud
   step(sim)
+  // The cloud's runner knocks once when it reaches either end of its rod.
+  runnerStop(cloud, sim.cloud, audio.cue)
   if (hinge) {
     for (const [tick, cue, pan] of hinge.cues) if (tick === sim.tick) audio.cue(cue, pan)
   }

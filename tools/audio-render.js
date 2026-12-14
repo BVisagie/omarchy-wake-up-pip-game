@@ -1,13 +1,18 @@
 // Feed the real score and simulator events to Chromium's offline audio engine.
-// Run "node tools/audio-render.js" for stereo audition WAVs in a temp folder.
+// Run "node tools/audio-render.js" for stereo audition WAVs in a temp folder,
+// or "node tools/audio-render.js <folder> <suffix>" to choose where they go.
 // Set PIP_CHROMIUM to a Chromium executable if there is no Playwright cache.
+// Set PIP_AUDIO_SOURCE to another audio.js to render an earlier revision.
 import {spawn} from 'node:child_process'
-import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {homedir, tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {run, routes} from '../test/examples.js'
+import {design, drumBreeze, run, routes, toastBreeze} from '../test/examples.js'
+import {runnerStop} from '../src/audio.js'
+import {boards} from '../src/boards.js'
 import {doorReturnAt, hingeRig} from '../src/presentation.js'
+import {machine, step} from '../src/sim.js'
 
 const cache = join(homedir(), '.cache/ms-playwright')
 const shells = existsSync(cache) ? readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).reverse() : []
@@ -50,7 +55,9 @@ export async function withRenderer(task) {
   try {
     const {targetId} = await send('Target.createTarget',{url:'about:blank'})
     ;({sessionId} = await send('Target.attachToTarget',{targetId,flatten:true}))
-    const source = readFileSync(new URL('../src/audio.js',import.meta.url),'utf8')
+    // The page is one scope without modules, so drop the exports as the build does.
+    const source = readFileSync(process.env.PIP_AUDIO_SOURCE || new URL('../src/audio.js',import.meta.url),'utf8')
+      .replace(/^export /gm,'')
     await send('Runtime.evaluate',{expression:
       'function factory(AudioContext,setInterval,clearInterval){'+source+'\nreturn createPipAudio('+doorReturnAt+')}\n'+renderOffline.toString()})
     return await task(async options=>{
@@ -93,13 +100,17 @@ async function renderOffline({level=1, mode='run', duration, events=[], mix=[1,1
   const left = output.getChannelData(0), right = output.getChannelData(1)
   function meter([a,b]) {
     const start = Math.round(rate*a), end = Math.min(left.length,Math.round(rate*b))
-    let peak = 0, sum = 0, delta = 0
+    let peak = 0, sum = 0, delta = 0, edges = 0
     for (let i=start; i<end; i++) {
       peak = Math.max(peak,Math.abs(left[i]),Math.abs(right[i]))
       sum += ((left[i]+right[i])/2)**2
-      if (i) delta = Math.max(delta,Math.abs(left[i]-left[i-1]),Math.abs(right[i]-right[i-1]))
+      if (i) {
+        delta = Math.max(delta,Math.abs(left[i]-left[i-1]),Math.abs(right[i]-right[i-1]))
+        edges += ((left[i]+right[i]-left[i-1]-right[i-1])/2)**2
+      }
     }
-    return {peak,rms:Math.sqrt(sum/(end-start)),delta}
+    // "bright" weights treble, so a teacup or a bell shows above the band.
+    return {peak,rms:Math.sqrt(sum/(end-start)),delta,bright:Math.sqrt(edges/(end-start))}
   }
   const metrics = {...meter([0,duration]), intervals:intervals.map(meter)}
   if (wave) {
@@ -123,13 +134,37 @@ export function performanceFor(solution, speed=1, s=run(solution)) {
     for (const [tick, cue, pan] of hingeRig(s.layout).cues)
       if (tick <= s.tick) events.push([tick/120/speed, cue, pan])
   }
+  if (boards[level-1].cloud) {
+    // Follow the runner tick by tick, exactly as the game does.
+    const replay = machine(boards[level-1], design(solution), s.phase)
+    let cloud = 0
+    while (replay.tick < s.tick) {
+      step(replay)
+      cloud = runnerStop(cloud, replay.cloud, (cue,pan)=>events.push([replay.tick/120/speed,cue,pan]))
+    }
+  }
   for (const e of s.events) events.push([e.tick/120/speed,e.name,(e.x-720)/720,e.strength])
   events.push([s.at/speed,'_scene',level,s.outcome==='miss'?'miss':'won'])
   return {level, duration:s.at/speed+2.55, events}
 }
 
+// Several attempts at one morning, one after another, as a player would retry.
+export function attempts(solutions, pause=1.9) {
+  const level = solutions[0][0], events = []
+  let start = .3
+  for (const solution of solutions) {
+    const take = performanceFor(solution)
+    events.push([start,'_scene',level,'run'], ...take.events.map(([at,...rest])=>[start+at,...rest]))
+    start += take.duration - 2.55 + pause
+    events.push([start-.2,'_scene',level,'edit'])
+  }
+  return {level, mode:'edit', duration:start+.9, events}
+}
+
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const dir = mkdtempSync(join(tmpdir(),'pip-listening-'))
+  const [folder, suffix=''] = process.argv.slice(2)
+  const dir = folder ? resolve(folder) : mkdtempSync(join(tmpdir(),'pip-listening-'))
+  mkdirSync(dir,{recursive:true})
   console.log(dir)
   await withRenderer(async render=>{
     async function save(name,options) {
@@ -148,9 +183,25 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
       header.writeUInt16LE(32,34)
       header.write('data',36)
       header.writeUInt32LE(data.length,40)
-      writeFileSync(join(dir,name+'.wav'),Buffer.concat([header,data]))
-      console.log(name, 'peak',peak.toFixed(3),'mono RMS',rms.toFixed(3))
+      writeFileSync(join(dir,name+suffix+'.wav'),Buffer.concat([header,data]))
+      console.log(name+suffix, 'peak',peak.toFixed(3),'mono RMS',rms.toFixed(3))
     }
+    // Three trips round each room, then the first pass of a later morning.
+    const game = [.68,.82,false], foley = [0,1,false]
+    for (const [name,level,loop] of [['workshop',1,16*6*.234],['kitchen',5,16*12*.18],['tower',9,16*6*.3]]) {
+      await save('room-'+name+'-passes-1-to-3',{level,mode:'edit',duration:loop*3+1.2,mix:game})
+      await save('room-'+name+'-morning-'+(level+2)+'-first-pass',{level:level+2,mode:'edit',duration:loop+1.2,mix:game})
+    }
+    const miss = [1] // Nothing placed. The ball just drops.
+    for (const [name,options] of [['morning-06-toast-win',performanceFor(toastBreeze)],
+      ['morning-06-drum-win',performanceFor(drumBreeze)],
+      ['morning-09-fan-teeth',performanceFor(routes.find(([n,,fan])=>n===9&&fan[0]==='fan'))],
+      ['morning-10-fan-runner',performanceFor(routes.find(([n])=>n===10))],
+      ['three-misses-morning-01',attempts([miss,miss,miss])]]) {
+      await save(name,{...options,mix:game})
+      await save(name+'-effects-only',{...options,mix:foley})
+    }
+    if (folder) return
     for (const [level,mode,duration] of [[1,'title',8],[1,'dial',24],[1,'edit',27],[5,'edit',39],[9,'edit',36],[12,'ending',28]]) {
       const events = mode==='title' ? [[0,'opening']] : mode==='ending' ? [[0,'ending']] : []
       await save(mode+'-'+level,{level,mode,duration,events})
