@@ -346,16 +346,16 @@ function jugArt(s, x, y, angle) {
   )
 }
 function birdDoor(s) {
-  const y = 260 + 78 * s.door
+  const { x, y } = s.arm
   return `<g>
     ${path('M700 320H1036', '#1a233e', 32)}
     ${path('M700 320H1036', '#477390', 24)}
     ${many(11, (i) => circle(704 + 32 * i, 320, 7, '#13283f', '#99c4c6', 3))}
-    ${rod(`M1140 266L870 ${y}`, 21)}
-    ${rod(`M1140 266L870 ${y - 19}`, 7)}
+    ${rod(`M1140 266L${x} ${y}`, 21)}
+    ${rod(`M1140 266L${x} ${y - 19}`, 7)}
     ${screw(1140, 266)}
-    ${circle(870, y, 16, 'url(#pr-red)', '#512738', 4)}
-    ${screw(870, y)}
+    ${circle(x, y, 16, 'url(#pr-red)', '#512738', 4)}
+    ${screw(x, y)}
     </g>`
 }
 function skyRunner(s, t) {
@@ -573,11 +573,6 @@ let lastRun, doorPose, beadTrail
 function stagePose(s) {
   if (!s) return s
   if (state === 'won') s = celebrationPose(s, age, data.reduce)
-  if (state === 'won' && b.n === 11) {
-    const door = data.reduce ? s.door : 1 - clamp((age - 0.56) * 1.9)
-    const toys = s.toys.map((p) => (p.kind === 'seesaw' && p.load ? { ...p, down: door } : p))
-    return { ...s, door, toys }
-  }
   if (state === 'run') {
     if (lastRun !== s) {
       doorPose = null
@@ -672,7 +667,10 @@ function draw() {
   const t = data.reduce || state === 'miss' ? 0 : clock,
     idle = (clock / 1.76) % 1
   const editing = editable(),
-    s = stagePose(sim)
+    machinePose = stagePose(sim)
+  const s = isBoard() && b.n === 11
+    ? hingePose(machinePose, editing ? hingeRig(machinePose.layout) : hinge, state === 'won' ? age : null, data.reduce)
+    : machinePose
   const phase = state === 'run' || state === 'won' ? s.breath : idle
   const nearNose = s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
   const pose = animateActors({
@@ -685,6 +683,7 @@ function draw() {
     mask: s?.mask,
     quilt: s?.quilt,
     door: s?.door,
+    arm: s?.arm,
     contact: state === 'miss' && missFocus(s),
     sniffing: nearNose && (b.n !== 12 || s.quilt > 0.8),
     blown: b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),

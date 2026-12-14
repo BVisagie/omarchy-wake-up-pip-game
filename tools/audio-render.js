@@ -7,6 +7,7 @@ import {homedir, tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {run, routes} from '../test/examples.js'
+import {doorReturnAt, hingeRig} from '../src/presentation.js'
 
 const cache = join(homedir(), '.cache/ms-playwright')
 const shells = existsSync(cache) ? readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).reverse() : []
@@ -51,7 +52,7 @@ export async function withRenderer(task) {
     ;({sessionId} = await send('Target.attachToTarget',{targetId,flatten:true}))
     const source = readFileSync(new URL('../src/audio.js',import.meta.url),'utf8')
     await send('Runtime.evaluate',{expression:
-      'function factory(AudioContext,setInterval,clearInterval){'+source+'\nreturn createPipAudio()}\n'+renderOffline.toString()})
+      'function factory(AudioContext,setInterval,clearInterval){'+source+'\nreturn createPipAudio('+doorReturnAt+')}\n'+renderOffline.toString()})
     return await task(async options=>{
       const {result} = await send('Runtime.evaluate', {expression:'renderOffline('+JSON.stringify(options)+')',
         returnByValue:true, awaitPromise:true})
@@ -118,9 +119,12 @@ async function renderOffline({level=1, mode='run', duration, events=[], mix=[1,1
 export function performanceFor(solution, speed=1, s=run(solution)) {
   const level = solution[0], events = [[0,'run']]
   if (s.layout.some(p=>p.kind==='fan')) events.push([0,'fan'])
-  if (level===11) events.push([0,'door'])
+  if (level===11) {
+    for (const [tick, cue, pan] of hingeRig(s.layout).cues)
+      if (tick <= s.tick) events.push([tick/120/speed, cue, pan])
+  }
   for (const e of s.events) events.push([e.tick/120/speed,e.name,(e.x-720)/720,e.strength])
-  events.push([s.at/speed,'_scene',level,'won'])
+  events.push([s.at/speed,'_scene',level,s.outcome==='miss'?'miss':'won'])
   return {level, duration:s.at/speed+2.55, events}
 }
 

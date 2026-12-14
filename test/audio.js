@@ -38,4 +38,23 @@ await withRenderer(async (render) => {
     intervals: [[1, 2.4]],
   })
   assert.equal(cancel.intervals[0].peak, 0)
+  // Isolate the moving hinge. Even a very short drop must release cleanly.
+  for (const [cue, time] of [['doorLand', 0.021], ['doorEnd', 1], ['_stop', 0.15]]) {
+    const m = await render({
+      level: 11,
+      duration: 1.6,
+      mix: [0, 1, false],
+      events: [[0, 'doorSlide', 0.4], [time, cue]],
+      intervals: [[time + 0.4, 1.6]],
+    })
+    assert.ok(m.peak > 0 && m.delta < 0.2)
+    assert.equal(m.intervals[0].peak, 0)
+  }
+  for (const route of [[11], [11, 'miss', ['seesaw', 736, 288]]]) {
+    for (const speed of [0.5, 1, 2]) {
+      const m = await render({ ...performanceFor(route, speed), mix: [0, 1, false] })
+      assert.ok(m.peak < 0.95 && m.rms > 0.003 && m.delta < 0.2)
+    }
+  }
+  console.log('Hinge release, Stop, missing lever and wrong arm passed')
 })

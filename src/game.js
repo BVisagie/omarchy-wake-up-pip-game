@@ -1,4 +1,4 @@
-const audio = createPipAudio()
+const audio = createPipAudio(doorReturnAt)
 const temporary = FIXED_SEED
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
 let state = 'title',
@@ -8,6 +8,7 @@ let state = 'title',
   data = blank(),
   speed = 1,
   sim,
+  hinge,
   b = boards[0],
   layout = []
 let undo = [],
@@ -383,11 +384,11 @@ function runMachine() {
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
   sim = machine(b, layout, data.phase)
+  hinge = b.n === 11 ? hingeRig(layout) : null
   sim.tinker = tinker
   mode('run')
   audio.cue('run')
   if (layout.some((p) => p.kind === 'fan')) audio.cue('fan')
-  if (b.n === 11) audio.cue('door')
 }
 function stopMachine() {
   audio.stop()
@@ -402,6 +403,9 @@ function stopMachine() {
 function update() {
   const start = sim.events.length
   step(sim)
+  if (hinge) {
+    for (const [tick, cue, pan] of hinge.cues) if (tick === sim.tick) audio.cue(cue, pan)
+  }
   for (let i = start; i < sim.events.length; i++) {
     const e = sim.events[i]
     audio.cue(e.name, e.x / 720 - 1, e.strength)

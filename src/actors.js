@@ -281,6 +281,7 @@ function createActors(group, level) {
     quilt = 0,
     mask = 0,
     door = 0,
+    arm,
     reduce = false,
     contact,
     sniffing = false,
@@ -591,7 +592,8 @@ function createActors(group, level) {
     const fluff = blown ? 1 + 0.12 * motion * Math.sin(clock * 3) : 0
     const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
     const birdX = end ? 1293 : 1227 - 246 * step
-    const birdY = end ? 553 : 191 - 31 * flit + 30 * onDoor
+    const feet = arm ? perchHeight(arm, birdX) : 253
+    const birdY = end ? 553 : feet - 62 - 31 * flit
     // The beak points left. Keep the impact in view even with motion off.
     const bearing = contact ? Math.atan2(birdY - contact[1], Math.max(70, birdX - contact[0])) : 0
     const turnHead = end
@@ -607,7 +609,7 @@ function createActors(group, level) {
             11 * step +
             (title ? 21 * pulse(0.01, 0.71) : 0))
     move('bird', tr(birdX, birdY) + scale(end ? 1.23 : 1))
-    move('perch', tr(-246 * step, 30 * onDoor) + pivot(1227, 258, 1 - 0.26 * flit, 1))
+    move('perch', tr(-246 * step, feet - 253) + pivot(1227, 258, 1 - 0.26 * flit, 1))
     opacity('perch', end ? 0 : 0.35)
     move(
       'birdBody',
@@ -616,8 +618,10 @@ function createActors(group, level) {
         scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
     )
     const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
-    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 - 12 * toeTap}l-14 4m14 -4l6 3`)
-    path('legB', `M${12 - 11 * lean} 34L14 62l-14 4m14 -4l6 3`)
+    const leftFoot = arm ? perchHeight(arm, birdX - 13) - feet : 0
+    const rightFoot = arm ? perchHeight(arm, birdX + 14) - feet : 0
+    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 + leftFoot - 12 * toeTap}l-14 4m14 -4l6 3`)
+    path('legB', `M${12 - 11 * lean} 34L14 ${62 + rightFoot}l-14 4m14 -4l6 3`)
     opacity('legA', end ? 0 : 1)
     opacity('legB', end ? 0 : 1)
     const spread = Math.max(step, flit, 0.45 * oops)

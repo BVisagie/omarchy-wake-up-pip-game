@@ -1,6 +1,6 @@
 // Wake Up, Pip! — original score, instruments and Foley. No samples to fetch.
 // Everything runs on the audio clock. Only unlock() needs a user gesture.
-function createPipAudio() {
+function createPipAudio(doorReturnAt) {
   let ac, master, musicBus, fxBus, accompaniment, lead, accents, duck;
   let timer, paused = false, muted = false, music = .75, effects = .85;
   let level = 1, mode = 'title', score, origin, cursor, pass;
@@ -381,8 +381,13 @@ function createPipAudio() {
   }
 
   function cue(name, pan = 0, strength = 1) {
-    if (!ac || paused || muted || strength <= 0) return;
+    if (!ac || paused) return;
     const now = ac.currentTime;
+    // End the hinge at contact even if speed or mute changed during travel.
+    if (name === 'doorLand' || name === 'doorEnd' || wakes.has(name)) {
+      for (const voice of playing) if (voice.cue === 'doorSlide') release(voice, now);
+    }
+    if (name === 'doorEnd' || muted || strength <= 0) return;
     if (name === 'cuckoo' && now < answeringUntil) return;
     if (now - (last.get(name) ?? -Infinity) < (quietTime[name] ?? .033)) return;
     cueName = name;
@@ -629,10 +634,19 @@ function createPipAudio() {
         wind(.086, .358, 365, 186, .018);
         hit(.404, 'oak', 247, .063, .121);
         break;
-      case 'door':
-        tap(0, 789, .066);
-        tap(.111, 686, .091);
-        creak(.142, .34, 466, 239);
+      case 'doorSlide':
+        // Sustain for the longest possible descent (half speed). The contact
+        // tick releases the voice, including when playback changes mid-swing.
+        vowel(0, 1.02, 'squeal', (_, a) => (236 + 230 * Math.exp(-4 * a)) * (1 + .03 * Math.sin(103 * a)),
+          .069, p, (u, a) => (1 - Math.exp(-110 * a)) * (1 - u ** 6) * (.72 + .24 * Math.sin(159 * a)));
+        wind(0, .36, 750, 470, .013, p, .14);
+        break;
+      case 'doorLand':
+        hit(0, 'oak', 262, .127, .15);
+        tap(.022, 631, .063);
+        break;
+      case 'doorReturn':
+        creak(0, .351, 313, 888);
         break;
       case 'rope':
         wind(0, .146, 815, 1604, .024);
@@ -711,7 +725,7 @@ function createPipAudio() {
         flick(.586, 772);
         vowel(.729, .463, 'ah', u => 219 + 165 * Math.sin(Math.PI * u ** .74), .143);
         if (level === 11) {
-          creak(1.14, .351, 313, 888, -.37);
+          creak(doorReturnAt, .351, 313, 888, .32);
           bird(1.506, .37);
         } else if (level === 6) {
           hit(1.221, 'china', 781, .123, .842, -.37);

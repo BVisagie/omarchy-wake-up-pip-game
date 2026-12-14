@@ -1401,6 +1401,61 @@ function celebrationPose(s, age, reduced) {
   return pose
 }
 
+// The knob rests 16 px above the lever's top edge, 6 px above its axis.
+// Both the renderer and the sound schedule use the gap at the placed peg.
+const doorReturnAt = 0.56
+function hingeRig(layout) {
+  const lever = layout.find((p) => {
+    const dx = Math.abs(p.x - 870)
+    return p.kind === 'seesaw' && dx > 55 && dx < 158 && Math.abs(p.y - 320) < 55
+  })
+  // Keep the knob over the copper end even at the outermost lever peg.
+  const x = lever ? clamp(870, lever.x - 120, lever.x + 120) : 870
+  const gap = lever ? lever.y - 22 - 260 : 78
+  const reach = lever ? Math.abs(x - lever.x) : 0
+  const stroke = Math.max(78, gap + reach * Math.tan((14 * Math.PI) / 180))
+  const contact = gap / stroke
+  const cues = [
+    [120, 'doorSlide', 0.4],
+    [120 + Math.ceil(60 * contact), lever ? 'doorLand' : 'doorEnd', x / 720 - 1],
+    [540, 'doorReturn', 0.4], // The unlatched door comes back at 4.5 s on a miss.
+  ]
+  return { lever, x, reach, stroke, contact, cues }
+}
+
+// The sill blends into the upper rail. Sample each foot independently on the slope.
+function perchHeight(arm, x) {
+  const rail = 266 - 7 + ((1140 - x) / (1140 - arm.x)) * (arm.y - 19 - 266)
+  return 253 + (rail - 253) * easePose((1100 - x) / 30)
+}
+
+function hingePose(s, rig, winAge, reduced) {
+  const { lever, x, reach, stroke, contact } = rig
+  let door = s.door
+  const won = winAge != null
+  if (won && !reduced && door > 0) {
+    const settle = door + (1 - door) * easePose(winAge / 0.12)
+    door = settle * (1 - easePose((winAge - doorReturnAt) / 0.52))
+  }
+  const arm = { x, y: 260 + door * stroke }
+  // Before the bird moves, Tinker may already have loaded a lever with a ball.
+  // On the return stroke use the displayed position all the way back to zero.
+  if (!lever || !s.door) return { ...s, arm, door }
+  const down = easePose((door - contact) / (1 - contact))
+  if (door >= contact) {
+    const tilt = (14 * Math.PI * down) / 180
+    arm.y = lever.y + reach * Math.tan(tilt) - 6 / Math.cos(tilt) - 16
+  }
+  const toys = s.toys.map((p) => (p.id === lever.id ? { ...p, down } : p))
+  const pulls = lever.x > x && s.layout.some((p) => p.from === lever.id && p.to === 'quilt')
+  // Leave Pip uncovered when the bird steps back into the clock.
+  const quilt = pulls ? (won && !reduced && winAge >= doorReturnAt ? 1 : down) : s.quilt
+  const balls = s.balls.map((q) =>
+    q.held?.id === lever.id ? { ...q, y: lever.y - q.r - 13 + 27 * down } : q,
+  )
+  return { ...s, door, arm, toys, quilt, balls }
+}
+
 
 const rules = 1
 // Every save names its campaign. Saves from the retired Classic campaign and
@@ -2133,6 +2188,7 @@ function createActors(group, level) {
     quilt = 0,
     mask = 0,
     door = 0,
+    arm,
     reduce = false,
     contact,
     sniffing = false,
@@ -2443,7 +2499,8 @@ function createActors(group, level) {
     const fluff = blown ? 1 + 0.12 * motion * Math.sin(clock * 3) : 0
     const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
     const birdX = end ? 1293 : 1227 - 246 * step
-    const birdY = end ? 553 : 191 - 31 * flit + 30 * onDoor
+    const feet = arm ? perchHeight(arm, birdX) : 253
+    const birdY = end ? 553 : feet - 62 - 31 * flit
     // The beak points left. Keep the impact in view even with motion off.
     const bearing = contact ? Math.atan2(birdY - contact[1], Math.max(70, birdX - contact[0])) : 0
     const turnHead = end
@@ -2459,7 +2516,7 @@ function createActors(group, level) {
             11 * step +
             (title ? 21 * pulse(0.01, 0.71) : 0))
     move('bird', tr(birdX, birdY) + scale(end ? 1.23 : 1))
-    move('perch', tr(-246 * step, 30 * onDoor) + pivot(1227, 258, 1 - 0.26 * flit, 1))
+    move('perch', tr(-246 * step, feet - 253) + pivot(1227, 258, 1 - 0.26 * flit, 1))
     opacity('perch', end ? 0 : 0.35)
     move(
       'birdBody',
@@ -2468,8 +2525,10 @@ function createActors(group, level) {
         scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
     )
     const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
-    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 - 12 * toeTap}l-14 4m14 -4l6 3`)
-    path('legB', `M${12 - 11 * lean} 34L14 62l-14 4m14 -4l6 3`)
+    const leftFoot = arm ? perchHeight(arm, birdX - 13) - feet : 0
+    const rightFoot = arm ? perchHeight(arm, birdX + 14) - feet : 0
+    path('legA', `M${-13 - 11 * lean} 34L-13 ${62 + leftFoot - 12 * toeTap}l-14 4m14 -4l6 3`)
+    path('legB', `M${12 - 11 * lean} 34L14 ${62 + rightFoot}l-14 4m14 -4l6 3`)
     opacity('legA', end ? 0 : 1)
     opacity('legB', end ? 0 : 1)
     const spread = Math.max(step, flit, 0.45 * oops)
@@ -2518,7 +2577,7 @@ function createActors(group, level) {
 
 // Wake Up, Pip! — original score, instruments and Foley. No samples to fetch.
 // Everything runs on the audio clock. Only unlock() needs a user gesture.
-function createPipAudio() {
+function createPipAudio(doorReturnAt) {
   let ac, master, musicBus, fxBus, accompaniment, lead, accents, duck;
   let timer, paused = false, muted = false, music = .75, effects = .85;
   let level = 1, mode = 'title', score, origin, cursor, pass;
@@ -2899,8 +2958,13 @@ function createPipAudio() {
   }
 
   function cue(name, pan = 0, strength = 1) {
-    if (!ac || paused || muted || strength <= 0) return;
+    if (!ac || paused) return;
     const now = ac.currentTime;
+    // End the hinge at contact even if speed or mute changed during travel.
+    if (name === 'doorLand' || name === 'doorEnd' || wakes.has(name)) {
+      for (const voice of playing) if (voice.cue === 'doorSlide') release(voice, now);
+    }
+    if (name === 'doorEnd' || muted || strength <= 0) return;
     if (name === 'cuckoo' && now < answeringUntil) return;
     if (now - (last.get(name) ?? -Infinity) < (quietTime[name] ?? .033)) return;
     cueName = name;
@@ -3147,10 +3211,19 @@ function createPipAudio() {
         wind(.086, .358, 365, 186, .018);
         hit(.404, 'oak', 247, .063, .121);
         break;
-      case 'door':
-        tap(0, 789, .066);
-        tap(.111, 686, .091);
-        creak(.142, .34, 466, 239);
+      case 'doorSlide':
+        // Sustain for the longest possible descent (half speed). The contact
+        // tick releases the voice, including when playback changes mid-swing.
+        vowel(0, 1.02, 'squeal', (_, a) => (236 + 230 * Math.exp(-4 * a)) * (1 + .03 * Math.sin(103 * a)),
+          .069, p, (u, a) => (1 - Math.exp(-110 * a)) * (1 - u ** 6) * (.72 + .24 * Math.sin(159 * a)));
+        wind(0, .36, 750, 470, .013, p, .14);
+        break;
+      case 'doorLand':
+        hit(0, 'oak', 262, .127, .15);
+        tap(.022, 631, .063);
+        break;
+      case 'doorReturn':
+        creak(0, .351, 313, 888);
         break;
       case 'rope':
         wind(0, .146, 815, 1604, .024);
@@ -3229,7 +3302,7 @@ function createPipAudio() {
         flick(.586, 772);
         vowel(.729, .463, 'ah', u => 219 + 165 * Math.sin(Math.PI * u ** .74), .143);
         if (level === 11) {
-          creak(1.14, .351, 313, 888, -.37);
+          creak(doorReturnAt, .351, 313, 888, .32);
           bird(1.506, .37);
         } else if (level === 6) {
           hit(1.221, 'china', 781, .123, .842, -.37);
@@ -3693,16 +3766,16 @@ function jugArt(s, x, y, angle) {
   )
 }
 function birdDoor(s) {
-  const y = 260 + 78 * s.door
+  const { x, y } = s.arm
   return `<g>
     ${path('M700 320H1036', '#1a233e', 32)}
     ${path('M700 320H1036', '#477390', 24)}
     ${many(11, (i) => circle(704 + 32 * i, 320, 7, '#13283f', '#99c4c6', 3))}
-    ${rod(`M1140 266L870 ${y}`, 21)}
-    ${rod(`M1140 266L870 ${y - 19}`, 7)}
+    ${rod(`M1140 266L${x} ${y}`, 21)}
+    ${rod(`M1140 266L${x} ${y - 19}`, 7)}
     ${screw(1140, 266)}
-    ${circle(870, y, 16, 'url(#pr-red)', '#512738', 4)}
-    ${screw(870, y)}
+    ${circle(x, y, 16, 'url(#pr-red)', '#512738', 4)}
+    ${screw(x, y)}
     </g>`
 }
 function skyRunner(s, t) {
@@ -3920,11 +3993,6 @@ let lastRun, doorPose, beadTrail
 function stagePose(s) {
   if (!s) return s
   if (state === 'won') s = celebrationPose(s, age, data.reduce)
-  if (state === 'won' && b.n === 11) {
-    const door = data.reduce ? s.door : 1 - clamp((age - 0.56) * 1.9)
-    const toys = s.toys.map((p) => (p.kind === 'seesaw' && p.load ? { ...p, down: door } : p))
-    return { ...s, door, toys }
-  }
   if (state === 'run') {
     if (lastRun !== s) {
       doorPose = null
@@ -4019,7 +4087,10 @@ function draw() {
   const t = data.reduce || state === 'miss' ? 0 : clock,
     idle = (clock / 1.76) % 1
   const editing = editable(),
-    s = stagePose(sim)
+    machinePose = stagePose(sim)
+  const s = isBoard() && b.n === 11
+    ? hingePose(machinePose, editing ? hingeRig(machinePose.layout) : hinge, state === 'won' ? age : null, data.reduce)
+    : machinePose
   const phase = state === 'run' || state === 'won' ? s.breath : idle
   const nearNose = s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
   const pose = animateActors({
@@ -4032,6 +4103,7 @@ function draw() {
     mask: s?.mask,
     quilt: s?.quilt,
     door: s?.door,
+    arm: s?.arm,
     contact: state === 'miss' && missFocus(s),
     sniffing: nearNose && (b.n !== 12 || s.quilt > 0.8),
     blown: b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),
@@ -4675,7 +4747,7 @@ function showPanel() {
   }
 }
 
-const audio = createPipAudio()
+const audio = createPipAudio(doorReturnAt)
 const temporary = FIXED_SEED
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
 let state = 'title',
@@ -4685,6 +4757,7 @@ let state = 'title',
   data = blank(),
   speed = 1,
   sim,
+  hinge,
   b = boards[0],
   layout = []
 let undo = [],
@@ -5060,11 +5133,11 @@ function runMachine() {
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
   sim = machine(b, layout, data.phase)
+  hinge = b.n === 11 ? hingeRig(layout) : null
   sim.tinker = tinker
   mode('run')
   audio.cue('run')
   if (layout.some((p) => p.kind === 'fan')) audio.cue('fan')
-  if (b.n === 11) audio.cue('door')
 }
 function stopMachine() {
   audio.stop()
@@ -5079,6 +5152,9 @@ function stopMachine() {
 function update() {
   const start = sim.events.length
   step(sim)
+  if (hinge) {
+    for (const [tick, cue, pan] of hinge.cues) if (tick === sim.tick) audio.cue(cue, pan)
+  }
   for (let i = start; i < sim.events.length; i++) {
     const e = sim.events[i]
     audio.cue(e.name, e.x / 720 - 1, e.strength)
