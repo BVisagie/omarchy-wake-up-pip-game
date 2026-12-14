@@ -245,7 +245,8 @@ button.play {
 }
 #message {
   position: absolute;
-  bottom: 157px;
+  /* Sit just above the tray, however tall it is and however much this zooms. */
+  bottom: calc((var(--tray, 132px) + 25px) / var(--hud, 1));
   left: 50%;
   transform: translateX(-50%);
   background: #102539f5;
@@ -272,8 +273,6 @@ button.play {
   width: 760px;
   top: 586px;
   gap: 28px;
-}
-.launch {
   /* Grow from the tray edge so the buttons stay clear of the cast. */
   transform: scale(min(var(--hud, 1), 1.2));
   transform-origin: 50% 100%;
@@ -2274,8 +2273,9 @@ function createActors(group, level) {
     // up by hand. In sunlight, squint and stretch out of the quilt.
     const uncover = n === 12 && sniff ? ease(0.71, 0.49) : 0
     // The paw hooks the mask, carries it up, lets go at the forehead and
-    // comes back to rest on the quilt.
-    const hook = n === 12 && sniff ? (0.58 * ease(0.46, 0.25) + 0.42 * uncover) * (1 - ease(1.2, 0.4)) : 0
+    // comes back to rest on the quilt. With motion off it stays resting.
+    const hook =
+      n === 12 && sniff ? motion * (0.58 * ease(0.46, 0.25) + 0.42 * uncover) * (1 - ease(1.2, 0.4)) : 0
     const sunStretch = n === 12 && sun ? ease(0.78, 0.47) : 0
     const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
     const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
@@ -2384,6 +2384,7 @@ function createActors(group, level) {
         pivot(1130, 530, 1 - 0.42 * foldEar, 1 - 0.66 * foldEar + 0.16 * twitch),
     )
     opacity('ear', n === 3 && play ? 1 : 1 - hideEar)
+    move('otherEar', tr(-22 * sit, -16 * sit) + pivot(1047, 476, 1 - 0.23 * foldEar, 1 - 0.23 * foldEar))
     opacity('otherEar', 1 - hideEar)
     if (n === 12) {
       opacity('mask', play ? 1 : 0)
@@ -2405,7 +2406,7 @@ function createActors(group, level) {
       1 + 0.115 * wrinkle + 0.17 * surprise + motion * (0.03 * inhale + 0.1 * Math.sin(age * 38) * ah)
     move('nose', tr(974 + 60 * turn - 5 * wrinkle, 548 - 6 * wrinkle + 3 * snore) + scale(nosePulse))
     // The third drop stays on the nose as one cold bead, then slips off.
-    const slip = chill ? ease(1.25, 0.34) : 0
+    const slip = chill ? motion * ease(1.25, 0.34) : 0
     move('bead', tr(-7 * slip, 20 * slip) + scale(1 - 0.35 * slip + 0.1 * motion * surprise))
     opacity('bead', chill ? ease(0.01, 0.19) - ease(1.38, 0.2) : 0)
     const reach = miss && n === 1 ? pulse(0, 0.71) - 0.6 * pulse(0.75, 0.73) : 0
@@ -4069,7 +4070,7 @@ function scenery(s, t, light) {
   }
   if (b.n === 3)
     g +=
-      string(`M863 ${552 - s.cap * 26}V228H1060V${398 - s.cap * 86}`) +
+      string(`M863 ${552 - s.cap * 26}V228H1060`) +
       use('pulley', 863, 228) +
       use('pulley', 1060, 228)
   if (b.water) {
@@ -4255,9 +4256,10 @@ const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
 // Pip's drawing comes back for the finale. This time it shows the player's
 // own machine from the last morning they solved, in his crayon.
 function keepsake() {
-  const n = boards.findLast((board) => data.wins[board.n])?.n
+  const saved = (board) => Object.values(data.wins[board.n] || {})[0]
+  const n = boards.findLast(saved)?.n
   if (!n) return ''
-  const design = Object.values(data.wins[n])[0]
+  const design = saved(boards[n - 1])
   const at = (x, y) => [Math.round((x - 720) * 0.158), Math.round((y - 350) * 0.158)]
   const marks = {
     rail: 'M-30 3h60',
@@ -4275,8 +4277,9 @@ function keepsake() {
   for (const p of design) {
     const [x, y] = at(p.x, p.y)
     if (p.kind === 'cord') {
-      const from = design.find((v) => v.id === p.from)
-      if (from) ink += `<path d="M${at(...outlet(from))}L${at(...hookPoint(boards[n - 1], p.to))}" stroke-dasharray="1 6"/>`
+      const from = design.find((v) => v.id === p.from),
+        to = hookPoint(boards[n - 1], p.to)
+      if (from && to) ink += `<path d="M${at(...outlet(from))}L${at(...to)}" stroke-dasharray="1 6"/>`
     } else if (ballKinds.includes(p.kind))
       dots += `<circle cx="${x}" cy="${y}" r="${p.kind === 'light' ? 4 : 5}" fill="${p.kind === 'orange' ? '#f59238' : '#e2533f'}"/>`
     else if (marks[p.kind]) {
@@ -4436,11 +4439,11 @@ function draw() {
   }
   if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
   if (b.n === 3) {
-    const h = 399 - 86 * s.cap
-    // The cord is pinned to the hem of the ear flap and folds it upward.
+    // The cord runs from its pulley to a pin on the hem of the ear flap,
+    // and folds the flap upward.
     const [x, y] = pose.pin
-    fx += string(`M1060 ${h}L${x} ${y}`) + screw(x, y)
-    if (s.cap > 0 && s.cap < 0.4) fx += path('M1084 389l-8 -15m25 11v-18', '#fff1aa', 5)
+    fx += string(`M1060 228L${x} ${y}`) + screw(x, y)
+    if (s.cap > 0 && s.cap < 0.4) fx += path(`M${x - 24} ${y - 14}l-13 -9m19 -3l-4 -16`, '#fff1aa', 5)
   }
   if (b.n === 6) {
     if (s.latchHit) fx += shine(s.latchHit, latchBar.y, 1.65)

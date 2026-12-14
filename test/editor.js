@@ -193,6 +193,16 @@ try {
     return parseFloat(getComputedStyle(el).fontSize) * zoom
   })
   assert.ok(label >= 12.5, 'toy label ' + label)
+  // A message sits above the taller, stacked tray and never over its buttons.
+  await tap('hint')
+  await tap('hint')
+  await t.locator('#message:not(:empty)').waitFor()
+  const gap = await t.evaluate(
+    () =>
+      document.getElementById('tray').getBoundingClientRect().top -
+      document.getElementById('message').getBoundingClientRect().bottom,
+  )
+  assert.ok(gap >= 0, 'message overlaps the tray by ' + -gap)
   await tap('pause')
   const fits = await t.locator('.panel').evaluate((el) => {
     const r = el.getBoundingClientRect()

@@ -237,7 +237,8 @@ button.play {
 }
 #message {
   position: absolute;
-  bottom: 157px;
+  /* Sit just above the tray, however tall it is and however much this zooms. */
+  bottom: calc((var(--tray, 132px) + 25px) / var(--hud, 1));
   left: 50%;
   transform: translateX(-50%);
   background: #102539f5;
@@ -264,8 +265,6 @@ button.play {
   width: 760px;
   top: 586px;
   gap: 28px;
-}
-.launch {
   /* Grow from the tray edge so the buttons stay clear of the cast. */
   transform: scale(min(var(--hud, 1), 1.2));
   transform-origin: 50% 100%;

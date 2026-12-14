@@ -53,6 +53,8 @@ const shot = async (n) => {
 try {
   await page.goto(url)
   await mode('title')
+  // Both ears follow the head when Pip sits up.
+  assert.ok(await page.locator('[data-act="otherEar"]').getAttribute('transform'))
   await shot('title')
   await click('dial')
   const stage = await page.locator('#stage').boundingBox()
@@ -124,6 +126,7 @@ try {
       await mode('ending')
       await btn('another').waitFor()
       // Pip's drawing of the player's own Morning 12 machine is on the wall.
+      await page.locator('#keepsake[opacity="1"]').waitFor()
       assert.ok((await page.locator('#keepsake path[stroke-dasharray]').count()) > 0)
       await shot('ending')
     }

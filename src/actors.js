@@ -334,8 +334,9 @@ function createActors(group, level) {
     // up by hand. In sunlight, squint and stretch out of the quilt.
     const uncover = n === 12 && sniff ? ease(0.71, 0.49) : 0
     // The paw hooks the mask, carries it up, lets go at the forehead and
-    // comes back to rest on the quilt.
-    const hook = n === 12 && sniff ? (0.58 * ease(0.46, 0.25) + 0.42 * uncover) * (1 - ease(1.2, 0.4)) : 0
+    // comes back to rest on the quilt. With motion off it stays resting.
+    const hook =
+      n === 12 && sniff ? motion * (0.58 * ease(0.46, 0.25) + 0.42 * uncover) * (1 - ease(1.2, 0.4)) : 0
     const sunStretch = n === 12 && sun ? ease(0.78, 0.47) : 0
     const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
     const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
@@ -444,6 +445,7 @@ function createActors(group, level) {
         pivot(1130, 530, 1 - 0.42 * foldEar, 1 - 0.66 * foldEar + 0.16 * twitch),
     )
     opacity('ear', n === 3 && play ? 1 : 1 - hideEar)
+    move('otherEar', tr(-22 * sit, -16 * sit) + pivot(1047, 476, 1 - 0.23 * foldEar, 1 - 0.23 * foldEar))
     opacity('otherEar', 1 - hideEar)
     if (n === 12) {
       opacity('mask', play ? 1 : 0)
@@ -465,7 +467,7 @@ function createActors(group, level) {
       1 + 0.115 * wrinkle + 0.17 * surprise + motion * (0.03 * inhale + 0.1 * Math.sin(age * 38) * ah)
     move('nose', tr(974 + 60 * turn - 5 * wrinkle, 548 - 6 * wrinkle + 3 * snore) + scale(nosePulse))
     // The third drop stays on the nose as one cold bead, then slips off.
-    const slip = chill ? ease(1.25, 0.34) : 0
+    const slip = chill ? motion * ease(1.25, 0.34) : 0
     move('bead', tr(-7 * slip, 20 * slip) + scale(1 - 0.35 * slip + 0.1 * motion * surprise))
     opacity('bead', chill ? ease(0.01, 0.19) - ease(1.38, 0.2) : 0)
     const reach = miss && n === 1 ? pulse(0, 0.71) - 0.6 * pulse(0.75, 0.73) : 0

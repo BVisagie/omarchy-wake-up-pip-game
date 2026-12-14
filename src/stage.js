@@ -471,7 +471,7 @@ function scenery(s, t, light) {
   }
   if (b.n === 3)
     g +=
-      string(`M863 ${552 - s.cap * 26}V228H1060V${398 - s.cap * 86}`) +
+      string(`M863 ${552 - s.cap * 26}V228H1060`) +
       use('pulley', 863, 228) +
       use('pulley', 1060, 228)
   if (b.water) {
@@ -657,9 +657,10 @@ const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
 // Pip's drawing comes back for the finale. This time it shows the player's
 // own machine from the last morning they solved, in his crayon.
 function keepsake() {
-  const n = boards.findLast((board) => data.wins[board.n])?.n
+  const saved = (board) => Object.values(data.wins[board.n] || {})[0]
+  const n = boards.findLast(saved)?.n
   if (!n) return ''
-  const design = Object.values(data.wins[n])[0]
+  const design = saved(boards[n - 1])
   const at = (x, y) => [Math.round((x - 720) * 0.158), Math.round((y - 350) * 0.158)]
   const marks = {
     rail: 'M-30 3h60',
@@ -677,8 +678,9 @@ function keepsake() {
   for (const p of design) {
     const [x, y] = at(p.x, p.y)
     if (p.kind === 'cord') {
-      const from = design.find((v) => v.id === p.from)
-      if (from) ink += `<path d="M${at(...outlet(from))}L${at(...hookPoint(boards[n - 1], p.to))}" stroke-dasharray="1 6"/>`
+      const from = design.find((v) => v.id === p.from),
+        to = hookPoint(boards[n - 1], p.to)
+      if (from && to) ink += `<path d="M${at(...outlet(from))}L${at(...to)}" stroke-dasharray="1 6"/>`
     } else if (ballKinds.includes(p.kind))
       dots += `<circle cx="${x}" cy="${y}" r="${p.kind === 'light' ? 4 : 5}" fill="${p.kind === 'orange' ? '#f59238' : '#e2533f'}"/>`
     else if (marks[p.kind]) {
@@ -838,11 +840,11 @@ function draw() {
   }
   if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
   if (b.n === 3) {
-    const h = 399 - 86 * s.cap
-    // The cord is pinned to the hem of the ear flap and folds it upward.
+    // The cord runs from its pulley to a pin on the hem of the ear flap,
+    // and folds the flap upward.
     const [x, y] = pose.pin
-    fx += string(`M1060 ${h}L${x} ${y}`) + screw(x, y)
-    if (s.cap > 0 && s.cap < 0.4) fx += path('M1084 389l-8 -15m25 11v-18', '#fff1aa', 5)
+    fx += string(`M1060 228L${x} ${y}`) + screw(x, y)
+    if (s.cap > 0 && s.cap < 0.4) fx += path(`M${x - 24} ${y - 14}l-13 -9m19 -3l-4 -16`, '#fff1aa', 5)
   }
   if (b.n === 6) {
     if (s.latchHit) fx += shine(s.latchHit, latchBar.y, 1.65)
