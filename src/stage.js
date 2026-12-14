@@ -36,6 +36,44 @@ function buildStage() {
   $('symbols').innerHTML =
     propDefs() +
     `<defs>
+    <radialGradient id="sun-halo">
+      <stop stop-color="#fffdd5"/>
+      <stop offset=".22" stop-color="#ffe995" stop-opacity=".73"/>
+      <stop offset=".55" stop-color="#ffbf52" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#ff943b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun-shaft" x2="0" y2="1">
+      <stop stop-color="#ffb02e" stop-opacity="0"/>
+      <stop offset=".23" stop-color="#ffca54" stop-opacity=".34"/>
+      <stop offset=".5" stop-color="#fff1a1" stop-opacity=".85"/>
+      <stop offset=".77" stop-color="#ffd867" stop-opacity=".37"/>
+      <stop offset="1" stop-color="#ffae4e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sun-fan">
+      <stop stop-color="#fffde1" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#ffea93" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#ffbc41" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="sun-falloff">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".1" stop-color="white"/>
+      <stop offset=".86" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="sun-ends" maskUnits="userSpaceOnUse" x="0" y="-104" width="600" height="208">
+      <rect y="-104" width="600" height="208" fill="url(#sun-falloff)"/>
+    </mask>
+    <g id="sunlight" mask="url(#sun-ends)">
+      <path d="M0 -46L600 -101V101L0 46Z" fill="url(#sun-shaft)" opacity=".72"/>
+      <g fill="url(#sun-fan)">
+        <path d="M0 -21L600 -62V62L0 21Z" opacity=".36"/>
+        <path d="M0 -11L600 -42V14L0 11Z" opacity=".6"/>
+        <path d="M0 4L600 15V33L0 12Z" opacity=".52"/>
+        <path d="M0 -19L600 -63V-53L0 -15Z" opacity=".38"/>
+        <path d="M0 15L600 50V62L0 19Z" opacity=".28"/>
+      </g>
+      <path d="M0 -5L600 -15V15L0 5Z" fill="url(#sun-shaft)" opacity=".66"/>
+    </g>
     <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4, 5, 3, '#87d7cc', 'none')}${circle(4, 3.8, 3, '#051c2d')}</pattern>
     ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k, b.challenge)}</g>`).join('')}
   </defs>`
@@ -226,10 +264,64 @@ function piece(p, t) {
       return use(k, x, y, a, scaleOf(b, p))
   }
 }
-function beam(pts, lit) {
-  return lit
-    ? line(pts, '#ffe46635', 64) + line(pts, '#ffed8a85', 36) + line(pts, '#fff6b8', 9)
-    : line(pts, '#ffec9aac', 4, 'stroke-dasharray="9 13"')
+// Keep the light behind Pip and the toys. Only the reflection and warm spill
+// sit in front. Every shaft uses the same endpoints as the chalk guide.
+const halo = (x, y, r) => circle(x, y, r, 'url(#sun-halo)')
+function sunlight(s, t) {
+  const throughBlind = b.n === 2
+  const pts = throughBlind
+    ? [
+        [526, 231],
+        [1047, 520],
+      ]
+    : s.ray.length
+      ? s.ray
+      : sunbeam(s).points
+  // The blind rises in thirds. Let the glow spread during the last lift.
+  const opening = throughBlind ? clamp((s.blind - 0.72) / 0.26) : 1
+  if (!opening) return { back: '', front: '' }
+  const lit = throughBlind || ((b.n === 12 || s.shutter > 0.9) && (challengeArt() ? s.t > 0 : !editable()))
+  if (!lit) return { back: line(pts, '#ffec9aac', 4, 'stroke-dasharray="9 13"'), front: '' }
+  const [x, y] = pts[0]
+  let back = '',
+    front = ''
+  for (let i = 1; i < pts.length; i++) {
+    const [u, v] = pts[i - 1],
+      [ex, ey] = pts[i]
+    const len = Math.hypot(ex - u, ey - v)
+    if (len < 0.01) continue
+    const a = (Math.atan2(ey - v, ex - u) * 180) / Math.PI
+    const spread = throughBlind ? 1 : 0.62
+    back += `<use href="#sunlight" transform="translate(${u} ${v}) rotate(${a}) scale(${len / 600} ${spread})"/>`
+    if (i > 1) front += halo(u, v, 54) + shine(u, v, 1.24 + 0.15 * Math.sin(t * 4))
+    // Fixed phases keep dust still in reduced motion and leave gameplay RNG untouched.
+    const count = Math.floor(len / 30)
+    back +=
+      `<g transform="translate(${u} ${v}) rotate(${a})">` +
+      many(count, (j) => {
+        const phase = j * 2.4 + i,
+          drift = t * 0.83 + phase
+        const px = (len * (j + 0.5)) / count + Math.sin(drift) * 6
+        const py = (Math.sin(phase * 1.7) * (21 + (32 * j) / count) + Math.cos(drift) * 9) * spread
+        const glow = 0.62 + 0.36 * Math.sin(phase + t * 1.85)
+        return j % 5 === 1
+          ? shine(px, py, 0.27 + 0.32 * glow)
+          : circle(px, py, 1 + glow * 1.5, `rgba(255,251,198,${glow})`)
+      }) +
+      '</g>'
+  }
+  back += halo(x, y, throughBlind ? 115 : 73)
+  if (throughBlind)
+    back += many(8, (i) =>
+      path('M0 -33v-10', '#fffde0', 4, `transform="translate(${x} ${y}) rotate(${i * 45})"`),
+    )
+  back += circle(x, y, throughBlind ? 19 : 13, '#fffef0') + shine(x, y, throughBlind ? 1.9 : 1.55)
+  if (s.outcome === 'light') {
+    const [ex, ey] = pts.at(-1)
+    front += `<g opacity=".43">${halo(ex - 19, ey - 12, 112)}</g>`
+  }
+  if (opening < 1) back = `<g opacity="${opening}">${back}</g>`
+  return { back, front }
 }
 function orangeTrack(p, open) {
   const stops = b.orangeStops
@@ -340,7 +432,7 @@ function connections(s, pose) {
     }
   return { back, front }
 }
-function scenery(s, t) {
+function scenery(s, t, light) {
   let g = ''
   const revised = challengeArt()
   for (const p of s.toys) {
@@ -381,14 +473,7 @@ function scenery(s, t) {
         circle(598 - 23 * i, 343 - h, 6, i < Math.round(3 * s.blind) ? '#fff1af' : '#173849', '#f7be6e', 2),
       )
     }
-    if (s.blind > 0.96)
-      g += beam(
-        [
-          [536, 228],
-          [1047, 520],
-        ],
-        true,
-      )
+    g += light.back
   }
   if (b.n === 3)
     g +=
@@ -447,17 +532,10 @@ function scenery(s, t) {
     g += circle(704, 124, 44, '#fff6c1', '#ffbc63', 10) + shine(704, 124, 2)
     if (b.cloud)
       g += revised ? rod('M409 320H999', 9) + screw(409, 320) + screw(999, 320) : rod('M621 319H962', 9)
-    const rays = s.ray.length ? s.ray : sunbeam(s).points
-    g += beam(rays, (b.n === 12 || s.shutter > 0.9) && (revised ? s.t > 0 : !editable()))
+    g += light.back
     if (b.n !== 12) g += rod(`M${642 - 124 * s.shutter} 178h124`, 25)
     if (revised && b.n !== 12) {
-      g += beam(
-        [
-          [704, 125],
-          [704, 159],
-        ],
-        true,
-      )
+      g += halo(704, 145, 33)
       g += many(3, (i) =>
         circle(
           661 + 24 * i - 124 * s.shutter,
@@ -681,9 +759,10 @@ function draw() {
     $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
   }
   const links = revised && hooks(b).length ? connections(s, pose) : { back: '', front: '' }
-  paint('fixtures', scenery(s, t) + links.back)
+  const light = b.sun ? sunlight(s, t) : { front: '' }
+  paint('fixtures', scenery(s, t, light) + links.back)
   let toys = '',
-    fx = '',
+    fx = light.front,
     above = '',
     drafts = revised ? windArt(s, t, editing && !s.t) : ''
   for (const q of s.balls)
