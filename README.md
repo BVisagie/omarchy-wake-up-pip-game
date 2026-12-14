@@ -15,7 +15,7 @@ Stopping a saved replay takes you back to your draft. If you have no draft, the 
 
 Try **Swap weight** on 3, aim the second drum on 4 and choose a drum or toaster on 6. Look for different ways to steer the drops on 7. On 8, pick up the orange and choose a slot in either bank. Left and Right jump the gap. In the tower, check what the cord is already pulling.
 
-The bulb gives two clues. After the second, run the machine once. Even a stopped attempt counts. **Example** then offers a ghost layout. Escape dismisses it without changing your invention.
+The bulb gives two clues. After the second, run the machine once. Even a stopped attempt counts. **Example** then offers a ghost layout. It stays in view while you carry a toy to its place. Escape dismisses it, and puts back a toy you are holding, without changing your invention.
 
 | Action | Controls |
 |---|---|
