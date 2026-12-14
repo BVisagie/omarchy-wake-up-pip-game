@@ -14,7 +14,7 @@ body {
 }
 #box {
   width: 1440px;
-  height: 860px;
+  height: calc(728px + var(--tray, 132px));
   position: absolute;
   top: 50%;
   left: 50%;
@@ -71,6 +71,29 @@ body {
   background: linear-gradient(#173346, #0f2433);
   border-top: 5px solid #375262;
   justify-content: space-between;
+}
+/* A small, tall window stacks the tray: toys above, controls below, both enlarged. */
+.stack #tray {
+  zoom: var(--ui);
+  width: calc(1440px / var(--ui));
+  height: 222px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 10px 22px;
+  padding-block: 8px;
+}
+.stack #inventory {
+  flex-basis: 100%;
+  justify-content: center;
+  min-height: 98px;
+}
+/* The corner button, clues and messages grow in a small window too. */
+.tool,
+.clue,
+.success,
+#message {
+  zoom: var(--hud, 1);
 }
 button,
 input {
@@ -188,7 +211,8 @@ button.play {
   min-width: 98px;
   height: 98px;
   padding: 3px 8px;
-  font-size: 19px;
+  /* Toy names stay near 12.5 px on screen when the window shrinks. */
+  font-size: clamp(19px, 12.5px / (var(--scale, 1) * var(--ui, 1)), 23px);
   border-radius: 20px;
 }
 .slot svg {
@@ -205,7 +229,7 @@ button.play {
 .clue {
   position: absolute;
   inset: 14px auto auto 176px;
-  max-width: 844px;
+  max-width: min(844px, 1420px / var(--hud, 1) - 176px);
   font-size: 23px;
   background: #0e263bed;
   padding: 14px 22px;
@@ -240,6 +264,11 @@ button.play {
   width: 760px;
   top: 586px;
   gap: 28px;
+}
+.launch {
+  /* Grow from the tray edge so the buttons stay clear of the cast. */
+  transform: scale(min(var(--hud, 1), 1.2));
+  transform-origin: 50% 100%;
 }
 .launch button {
   min-width: 273px;
@@ -348,6 +377,7 @@ input[type='range'] {
 }
 .face .row {
   margin-top: 14px;
+  zoom: min(var(--hud, 1), 1.3);
 }
 .hour {
   position: absolute;
@@ -471,5 +501,5 @@ button.example-label {
   padding: 4px 6px;
   flex-direction: column;
   gap: 0;
-  font-size: 18px;
+  font-size: clamp(18px, 12px / (var(--scale, 1) * var(--ui, 1)), 21px);
 }

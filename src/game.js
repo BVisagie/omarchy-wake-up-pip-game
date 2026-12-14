@@ -788,11 +788,28 @@ function stagePoint(e) {
   const r = $('stage').getBoundingClientRect()
   return [((e.clientX - r.left) * 1440) / r.width, ((e.clientY - r.top) * 728) / r.height]
 }
+// Fit the stage to the window. A small, tall window has room under the stage,
+// so the tray stacks into two rows of larger controls there. The stage and its
+// peg coordinates never change, and it gives up at most 6% of its size.
+const stackedTray = 222
+let hudZoom = 1
+function fit() {
+  const row = Math.min(innerWidth / 1440, innerHeight / 860)
+  let zoom = Math.min(1.6, 60 / (76 * row), (innerHeight / (0.94 * row) - 728) / stackedTray)
+  const stack = zoom >= 1.15
+  if (!stack) zoom = 1
+  const tray = stack ? stackedTray * zoom : 132
+  const scale = Math.min(innerWidth / 1440, innerHeight / (728 + tray))
+  hudZoom = clamp(0.68 / scale, 1, 1.5)
+  const style = document.documentElement.style
+  for (const [key, value] of Object.entries({ scale, ui: zoom, tray: tray + 'px', hud: hudZoom }))
+    style.setProperty('--' + key, value)
+  $('box').classList.toggle('stack', stack)
+  if (dialog) showPanel()
+}
 function build() {
-  const resize = () =>
-    document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1440, innerHeight / 860))
-  resize()
-  addEventListener('resize', resize)
+  fit()
+  addEventListener('resize', fit)
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!temporary) {
     try {

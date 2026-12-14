@@ -22,7 +22,7 @@ body {
 }
 #box {
   width: 1440px;
-  height: 860px;
+  height: calc(728px + var(--tray, 132px));
   position: absolute;
   top: 50%;
   left: 50%;
@@ -79,6 +79,29 @@ body {
   background: linear-gradient(#173346, #0f2433);
   border-top: 5px solid #375262;
   justify-content: space-between;
+}
+/* A small, tall window stacks the tray: toys above, controls below, both enlarged. */
+.stack #tray {
+  zoom: var(--ui);
+  width: calc(1440px / var(--ui));
+  height: 222px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 10px 22px;
+  padding-block: 8px;
+}
+.stack #inventory {
+  flex-basis: 100%;
+  justify-content: center;
+  min-height: 98px;
+}
+/* The corner button, clues and messages grow in a small window too. */
+.tool,
+.clue,
+.success,
+#message {
+  zoom: var(--hud, 1);
 }
 button,
 input {
@@ -196,7 +219,8 @@ button.play {
   min-width: 98px;
   height: 98px;
   padding: 3px 8px;
-  font-size: 19px;
+  /* Toy names stay near 12.5 px on screen when the window shrinks. */
+  font-size: clamp(19px, 12.5px / (var(--scale, 1) * var(--ui, 1)), 23px);
   border-radius: 20px;
 }
 .slot svg {
@@ -213,7 +237,7 @@ button.play {
 .clue {
   position: absolute;
   inset: 14px auto auto 176px;
-  max-width: 844px;
+  max-width: min(844px, 1420px / var(--hud, 1) - 176px);
   font-size: 23px;
   background: #0e263bed;
   padding: 14px 22px;
@@ -248,6 +272,11 @@ button.play {
   width: 760px;
   top: 586px;
   gap: 28px;
+}
+.launch {
+  /* Grow from the tray edge so the buttons stay clear of the cast. */
+  transform: scale(min(var(--hud, 1), 1.2));
+  transform-origin: 50% 100%;
 }
 .launch button {
   min-width: 273px;
@@ -356,6 +385,7 @@ input[type='range'] {
 }
 .face .row {
   margin-top: 14px;
+  zoom: min(var(--hud, 1), 1.3);
 }
 .hour {
   position: absolute;
@@ -479,7 +509,7 @@ button.example-label {
   padding: 4px 6px;
   flex-direction: column;
   gap: 0;
-  font-size: 18px;
+  font-size: clamp(18px, 12px / (var(--scale, 1) * var(--ui, 1)), 21px);
 }
 
 </style>
@@ -4674,6 +4704,14 @@ function panel(title, content) {
     ? $(active.id)
     : overlay.querySelector('[data-action="' + active?.dataset.action + '"]')
   ;(next || overlay.querySelector('button'))?.focus({ preventScroll: true })
+  // Enlarge the panel in a small window, and never let it outgrow the box.
+  const card = overlay.querySelector('.panel')
+  card.style.zoom = 1
+  card.style.zoom = Math.min(
+    hudZoom,
+    (0.95 * overlay.offsetHeight) / card.offsetHeight,
+    (0.95 * overlay.offsetWidth) / card.offsetWidth,
+  )
 }
 function showPanel() {
   if (!dialog) {
@@ -5537,11 +5575,28 @@ function stagePoint(e) {
   const r = $('stage').getBoundingClientRect()
   return [((e.clientX - r.left) * 1440) / r.width, ((e.clientY - r.top) * 728) / r.height]
 }
+// Fit the stage to the window. A small, tall window has room under the stage,
+// so the tray stacks into two rows of larger controls there. The stage and its
+// peg coordinates never change, and it gives up at most 6% of its size.
+const stackedTray = 222
+let hudZoom = 1
+function fit() {
+  const row = Math.min(innerWidth / 1440, innerHeight / 860)
+  let zoom = Math.min(1.6, 60 / (76 * row), (innerHeight / (0.94 * row) - 728) / stackedTray)
+  const stack = zoom >= 1.15
+  if (!stack) zoom = 1
+  const tray = stack ? stackedTray * zoom : 132
+  const scale = Math.min(innerWidth / 1440, innerHeight / (728 + tray))
+  hudZoom = clamp(0.68 / scale, 1, 1.5)
+  const style = document.documentElement.style
+  for (const [key, value] of Object.entries({ scale, ui: zoom, tray: tray + 'px', hud: hudZoom }))
+    style.setProperty('--' + key, value)
+  $('box').classList.toggle('stack', stack)
+  if (dialog) showPanel()
+}
 function build() {
-  const resize = () =>
-    document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1440, innerHeight / 860))
-  resize()
-  addEventListener('resize', resize)
+  fit()
+  addEventListener('resize', fit)
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   if (!temporary) {
     try {

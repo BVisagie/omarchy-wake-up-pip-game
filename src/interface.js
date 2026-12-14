@@ -220,6 +220,14 @@ function panel(title, content) {
     ? $(active.id)
     : overlay.querySelector('[data-action="' + active?.dataset.action + '"]')
   ;(next || overlay.querySelector('button'))?.focus({ preventScroll: true })
+  // Enlarge the panel in a small window, and never let it outgrow the box.
+  const card = overlay.querySelector('.panel')
+  card.style.zoom = 1
+  card.style.zoom = Math.min(
+    hudZoom,
+    (0.95 * overlay.offsetHeight) / card.offsetHeight,
+    (0.95 * overlay.offsetWidth) / card.offsetWidth,
+  )
 }
 function showPanel() {
   if (!dialog) {

@@ -136,7 +136,8 @@ try {
   await at(704, 480)
   const toaster = (await read()).work[6].find((v) => v.kind === 'toaster')
   assert.deepEqual([toaster.x, toaster.y], [704, 480])
-  // Taps alone build and run a machine, and a small tiled window keeps every button on screen.
+  // Taps alone build and run a machine. A small tiled window stacks the tray, which keeps
+  // every button on screen and at least 48 px in both directions.
   const t = await browser.newPage({ offline: true, viewport: { width: 840, height: 600 }, hasTouch: true })
   t.setDefaultTimeout(5000)
   t.on('pageerror', (e) => issues.push(e.message))
@@ -150,10 +151,23 @@ try {
       Array.from(document.querySelectorAll('#tray button,#hud button'))
         .filter((el) => {
           const r = el.getBoundingClientRect()
-          return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1
+          return (
+            r.left < 0 ||
+            r.top < 0 ||
+            r.right > innerWidth + 1 ||
+            r.bottom > innerHeight + 1 ||
+            r.width < 48 ||
+            r.height < 48
+          )
         })
         .map((el) => el.dataset.action),
     )
+  // The page refits on its resize event, which lands a frame after the viewport changes.
+  const resize = async (width, height) => {
+    await t.setViewportSize({ width, height })
+    await t.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  }
+  const stacked = () => t.evaluate(() => document.getElementById('box').classList.contains('stack'))
   await t.goto(url)
   await tap('dial')
   await tap('level-1')
@@ -168,6 +182,27 @@ try {
   await t.locator('.clue').waitFor()
   await tap('pick-rail')
   await tapAt(672, 416)
+  assert.deepEqual(await offscreen(), [])
+  assert.ok(await stacked())
+  // Half of a small laptop screen: the toy names stay readable and dialogs fit.
+  await resize(673, 740)
+  assert.deepEqual(await offscreen(), [])
+  await tap('done')
+  const label = await t.locator('[data-action="pick-fan"]').evaluate((el) => {
+    const zoom = el.getBoundingClientRect().height / el.offsetHeight
+    return parseFloat(getComputedStyle(el).fontSize) * zoom
+  })
+  assert.ok(label >= 12.5, 'toy label ' + label)
+  await tap('pause')
+  const fits = await t.locator('.panel').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+  })
+  assert.ok(fits)
+  await tap('close')
+  // A window with the stage's own proportions has no spare room, so the tray stays in one row.
+  await resize(1280, 720)
+  assert.equal(await stacked(), false)
   assert.deepEqual(await offscreen(), [])
   assert.deepEqual(issues, [])
   console.log(
