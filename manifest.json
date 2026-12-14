@@ -4,6 +4,7 @@
   "name": "Wake Up, Pip!",
   "version": "0.1.0",
   "author": "Wake Up, Pip! contributors",
+  "license": "MIT",
   "description": "Build a chain reaction to wake a sleepy dormouse.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },

@@ -87,4 +87,4 @@ node test/keyboard.js --trial
 
 The browser test writes scene captures to `.artifacts`. Run `node tools/audio-render.js` for 48 kHz stereo WAV listening copies of the scores and wake sequences in a temporary directory. The instruments, music, character sounds and mechanical effects run from the same original Web Audio score in the game. There are no sampled recordings.
 
-The game uses Omarchy's palette, seeded randomness, storage and fixed-step clock. The editor uses a custom input map. Three.js renders the clockwork behind an SVG puppet stage. The Kids launcher loads the pinned r180 runtime and Game Vibes supplies its own. See [third-party notices](THIRD_PARTY_NOTICES.md). An owner decision on the licence for original work is pending.
+The game uses Omarchy's palette, seeded randomness, storage and fixed-step clock. The editor uses a custom input map. Three.js renders the clockwork behind an SVG puppet stage. The Kids launcher loads the pinned r180 runtime and Game Vibes supplies its own. See [third-party notices](THIRD_PARTY_NOTICES.md). The game, including its art and music, is released under the [MIT licence](LICENSE).
