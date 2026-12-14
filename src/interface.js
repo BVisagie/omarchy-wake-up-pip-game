@@ -144,7 +144,7 @@ function ui() {
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
-        lineUI(btn('again', 'Replay', 'turn') + btn('edit', 'Edit') + btn('tinker', 'Tinker')) +
+        lineUI(btn('again', 'Replay', 'turn') + btn('edit', replaying ? 'Edit a copy' : 'Edit') + btn('tinker', 'Tinker')) +
         lineUI(
           btn(
             'next',
@@ -169,7 +169,9 @@ function ui() {
         btn('redo', '', 'redo', '', !redo.length || !editable(), 'Redo · Y')
       const run = editable()
         ? btn('run', 'Run', 'play', 'accent play' + (hint === 2 && !triedClue ? ' suggested' : ''))
-        : btn('stop', 'Stop', 'stop', 'gold play')
+        : state === 'won'
+          ? btn('skip', 'Skip', 'next', 'gold play')
+          : btn('stop', 'Stop', 'stop', 'gold play')
       let inventory = slots + (pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : '')
       const p = held || layout.find((v) => v.id === selected)
       if (p && editable()) {
@@ -283,7 +285,7 @@ function showPanel() {
       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
-    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() && !replaying ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,

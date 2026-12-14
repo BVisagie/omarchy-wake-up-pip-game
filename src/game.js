@@ -26,6 +26,7 @@ let stamped = 0,
   intro = false,
   tinker = false,
   revealed = false,
+  nextTapAt = 0,
   chosen = 1,
   finaleDue = false,
   replaying = false,
@@ -390,6 +391,11 @@ function runMachine() {
 }
 function stopMachine() {
   audio.stop()
+  if (replaying) {
+    // Without a draft, keep the picture in memory until the first edit.
+    replaying = false
+    if (data.work[b.n]) layout = structuredClone(data.work[b.n])
+  }
   sim = machine(b, layout)
   mode('edit')
 }
@@ -403,6 +409,7 @@ function update() {
   if (sim.tinker && sim.events.length > 80) sim.events.length = 0
   if (!sim.outcome) return
   if (sim.outcome === 'miss') {
+    if (replaying) return stopMachine()
     trace = sim.trace
     lastContact = sim.lastContact
     sim = machine(b, layout)
@@ -501,6 +508,7 @@ function action(cmd) {
       runMachine()
       return
     case 'reset':
+      if (replaying) return
       resetClues()
       audio.stop()
       modal('')
@@ -510,6 +518,9 @@ function action(cmd) {
       if (finaleDue && !tinker) home('ending')
       else if (b.n === 12 || tinker) home()
       else enter(b.n + 1)
+      return
+    case 'skip':
+      revealWin()
       return
     case 'speed':
       speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1
@@ -631,8 +642,10 @@ function nextZone(dir) {
   if (zone === 'hooks') focusedPort()
   focusRing()
 }
-function revealWin() {
+function revealWin(guardTap = true) {
+  if (state !== 'won' || revealed) return
   revealed = true
+  nextTapAt = performance.now() + (guardTap ? 400 : 0)
   zone = ''
   audio.cue('stamp')
   ui()
@@ -693,6 +706,7 @@ function keypress(e) {
     return
   }
   if (k === 'Escape') {
+    if (state === 'won' && !revealed) return revealWin(false)
     if (hint) {
       hint = false
       ui()
@@ -752,7 +766,7 @@ function keypress(e) {
   if (k === 'Space' || k === 'Enter') {
     if (state === 'title' || state === 'dial') return action('continue')
     if (state === 'ending') return home()
-    if (state === 'won') return revealed ? action('next') : revealWin()
+    if (state === 'won') return revealed ? action('next') : revealWin(false)
     return action(editable() ? 'run' : 'stop')
   }
   if (!isBoard()) return
@@ -799,12 +813,16 @@ function build() {
   roomArt()
   ui()
   addEventListener('keydown', keypress)
+  // Skip and Next can occupy the same spot. Accept only a fresh press on Next.
+  let nextPress
   addEventListener('click', (e) => {
     const button = e.target.closest('button')
+    if (button?.dataset.action === 'next' && e.detail && nextPress !== button) return
     if (button && !button.disabled) action(button.dataset.action)
   })
   addEventListener('pointerdown', (e) => {
     audio.unlock()
+    nextPress = performance.now() >= nextTapAt ? e.target.closest('[data-action="next"]') : null
     if (dialog || !editable() || e.button !== 0) return
     zone = ''
     focusRing()

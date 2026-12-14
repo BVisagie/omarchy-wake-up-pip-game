@@ -67,6 +67,83 @@ try {
   await press('Enter')
   assert.equal(await p.evaluate(() => document.activeElement.dataset.action), 'reduce')
   await press('Escape')
+  // A replay must never become the working layout without an explicit copy.
+  const replay = async () => {
+    await click('dial')
+    await click('level-1')
+    await click('replay-tickle')
+    await mode('run')
+  }
+  const pauseReplay = async () => {
+    await press('p')
+    assert.equal(await p.locator('[data-action="reset"]').count(), 0)
+    await press('Escape')
+  }
+  const moveRail = async (x, y) => {
+    await p.mouse.click(x, y)
+    await p.mouse.click(288, 384)
+    assert.equal((await read()).work[1].at(-1).x, 288)
+    await click('undo')
+  }
+  for (const draft of [true, false]) {
+    const saved = structuredClone(all)
+    if (!draft) delete saved.work[1]
+    await load(saved)
+    for (const keyboard of [true, false]) {
+      await replay()
+      await pauseReplay()
+      if (keyboard) await press('Space')
+      else await click('stop')
+      await mode('edit')
+      assert.deepEqual((await read()).work[1], saved.work[1])
+    }
+    if (draft) await moveRail(352, 384)
+    else await moveRail(320, 416)
+    await p.reload()
+    await mode('title')
+    assert.deepEqual((await read()).work[1], saved.work[1] || all.wins[1].tickle)
+  }
+  await load(all)
+  await replay()
+  await press('v')
+  await mode('won')
+  assert.equal(await p.locator('[data-action="stop"]').count(), 0)
+  await pauseReplay()
+  await press('Escape')
+  assert.equal(await p.locator('[data-action="edit"]').innerText(), 'Edit a copy')
+  await pauseReplay()
+  await click('dial')
+  await p.reload()
+  await mode('title')
+  assert.deepEqual((await read()).work[1], all.work[1])
+  await replay()
+  await press('v')
+  await mode('won')
+  await click('skip')
+  await click('next')
+  await mode('won')
+  await click('edit')
+  assert.deepEqual((await read()).work[1], all.wins[1].tickle)
+  await click('undo')
+  await press('p')
+  await click('reset')
+  await click('undo')
+  await p.reload()
+  await mode('title')
+  assert.deepEqual((await read()).work[1], all.work[1])
+  await replay()
+  await press('v')
+  await mode('won')
+  // Hold a press across the automatic reveal, then release after the tap guard.
+  await p.locator('[data-action="skip"]').hover()
+  await p.mouse.down()
+  await p.locator('[data-action="next"]').waitFor()
+  await p.waitForTimeout(430)
+  await p.mouse.up()
+  await mode('won')
+  await click('next')
+  await mode('ending')
+  assert.deepEqual((await read()).work[1], all.work[1])
   const damaged = structuredClone(all)
   damaged.work[1][0].x++
   await load(damaged)
@@ -97,7 +174,7 @@ try {
   assert.deepEqual(await read(), damaged)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed draft resume and undo, both route controls, finale, focus, recovery and quota protection',
+    'Passed replay stops, guarded wins, draft resume and undo, both route controls, finale, focus, recovery and quota protection',
   )
 } finally {
   await browser.close()
