@@ -123,6 +123,8 @@ try {
       await click('next')
       await mode('ending')
       await btn('another').waitFor()
+      // Pip's drawing of the player's own Morning 12 machine is on the wall.
+      assert.ok((await page.locator('#keepsake path[stroke-dasharray]').count()) > 0)
       await shot('ending')
     }
     await click('dial')

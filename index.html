@@ -4252,6 +4252,55 @@ function cinnamon(pts, blocked) {
   )
 }
 const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
+// Pip's drawing comes back for the finale. This time it shows the player's
+// own machine from the last morning they solved, in his crayon.
+function keepsake() {
+  const n = boards.findLast((board) => data.wins[board.n])?.n
+  if (!n) return ''
+  const design = Object.values(data.wins[n])[0]
+  const at = (x, y) => [Math.round((x - 720) * 0.158), Math.round((y - 350) * 0.158)]
+  const marks = {
+    rail: 'M-30 3h60',
+    drum: 'M-13 0h26v9h-26Z',
+    fan: 'M9 0a9 9 0 1 0 -18 0a9 9 0 1 0 18 0M-5 -5l10 10m0 -10l-10 10M13 0h7m-3 -3l3 3 -3 3',
+    wheel: 'M0 0l9 -9M0 0l9 9M0 0l-9 9M0 0l-9 -9M0 9v9',
+    basket: 'M-16 1q16 17 32 0Z',
+    seesaw: 'M-22 -1h44M0 0l-7 11h14Z',
+    mirror: 'M-9 0h18',
+    toaster: 'M-10 -2h20v12h-20ZM-5 -2v-7h10v7',
+    feather: 'M0 0q-8 9 0 15q8 -7 0 -15',
+  }
+  let ink = '',
+    dots = ''
+  for (const p of design) {
+    const [x, y] = at(p.x, p.y)
+    if (p.kind === 'cord') {
+      const from = design.find((v) => v.id === p.from)
+      if (from) ink += `<path d="M${at(...outlet(from))}L${at(...hookPoint(boards[n - 1], p.to))}" stroke-dasharray="1 6"/>`
+    } else if (ballKinds.includes(p.kind))
+      dots += `<circle cx="${x}" cy="${y}" r="${p.kind === 'light' ? 4 : 5}" fill="${p.kind === 'orange' ? '#f59238' : '#e2533f'}"/>`
+    else if (marks[p.kind]) {
+      const a = p.kind === 'drum' ? 0 : angles(p)[p.a] || 0
+      const size = p.kind === 'rail' ? 1 : 1.25
+      ink += `<path d="${marks[p.kind]}" transform="translate(${x} ${y}) rotate(${a}) scale(${size})"/>`
+    }
+  }
+  const [x, y] = at(1090, 535)
+  const shown = data.reduce ? 1 : clamp((age - 1.1) / 0.5)
+  return `<g id="keepsake" transform="translate(626 ${531 + 9 * (1 - shown)}) rotate(-5)" opacity="${shown}">
+    <path d="M-124 -74q112 8 248 -4l4 150q-124 -6 -256 6Z" fill="#fff1bc" stroke="#2a2135" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-104 -84l42 5l-3 17l-42 -5ZM70 -80l41 -6l3 17l-41 6Z" fill="#ffd27c" stroke="#2a2135" stroke-width="3" opacity=".9"/>
+    <g fill="none" stroke="#824138" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      ${ink}
+      <g transform="translate(${x} ${y})">
+        <circle r="11"/><circle cx="-9" cy="-11" r="5"/><circle cx="9" cy="-11" r="5"/>
+        <path d="M-4 -2v2m8 -2v2M-4 4q4 4 8 0"/>
+      </g>
+      <g stroke="#eb7739"><circle cx="-96" cy="-49" r="8" fill="#ffcb4b"/><path d="M-96 -63v-3m0 31v3m-14 -17h-3m31 0h3"/></g>
+    </g>
+    <g stroke="#824138" stroke-width="2.5">${dots}</g>
+  </g>`
+}
 // The saved feather position identifies its hook. Use the actual swinging
 // plume for drawing, hit testing and the selection ring.
 function featherPose(
@@ -4302,6 +4351,7 @@ function draw() {
       enter(data.last)
       return
     }
+    if (state === 'ending') paint('fixtures', keepsake())
     if (state === 'ending' && age > 3 && !revealed) {
       revealed = true
       ui()
