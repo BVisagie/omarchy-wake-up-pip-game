@@ -212,15 +212,12 @@ button.play {
 }
 .clue {
   position: absolute;
-  bottom: 103px;
-  left: 29px;
-  max-width: 755px;
+  inset: 14px auto auto 176px;
+  max-width: 844px;
+  font-size: 23px;
   background: #0e263bed;
-  padding: 17px 23px;
+  padding: 14px 22px;
   border-radius: 26px;
-}
-.clue:only-child {
-  bottom: 22px;
 }
 #message {
   position: absolute;
@@ -447,12 +444,6 @@ input[type='range'] {
   top: 16px;
   left: 26px;
   padding-right: 16px;
-}
-.roomy .clue {
-  inset: 14px auto auto 176px;
-  max-width: 844px;
-  font-size: 23px;
-  padding: 14px 22px;
 }
 .roomy #tray {
   padding-inline: 22px;
@@ -1143,7 +1134,6 @@ function jetLength(s, p, c, d) {
   return Math.max(0, end - 49)
 }
 function fanStreams(s) {
-  const b = s.b
   s.air = []
   for (const p of s.toys)
     if (p.kind === 'fan') {
@@ -1321,7 +1311,6 @@ function drive(s, dt) {
       s[line.to] = clamp(p.down)
     }
   }
-  if (b.auto) s.shutter = s.toys.find((p) => p.kind === 'wheel')?.down || 0
 }
 function step(s) {
   if (s.outcome) return

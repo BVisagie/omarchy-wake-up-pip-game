@@ -93,7 +93,10 @@ try {
     await click('remove')
     assert.ok(!(await read()).inventions[5].some((v) => v.kind === 'feather'))
   } else issues.push('Missed feather')
+  // Moving a toy dismisses an open clue.
   await start(2)
+  await click('hint')
+  await p.locator('.clue').waitFor()
   await at(448, 352)
   await at(448, 544)
   if (await p.locator('.clue').count()) issues.push('Wheel clue still visible')

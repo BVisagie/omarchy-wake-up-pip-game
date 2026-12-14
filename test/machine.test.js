@@ -26,10 +26,27 @@ test('the first four mornings forgive a peg either way and any breath phase', ()
     }
   }
 })
+test('tray pieces start at their planned angles', () => {
+  const facing = {
+    3: { rail: 1 },
+    4: { drum: 2 },
+    5: { fan: 7 },
+    7: { rail: 1, fan: 7 },
+    8: { fan: 7 },
+    10: { fan: 6 },
+    11: { fan: 6 },
+    12: { rail: 1 },
+  }
+  for (const b of boards)
+    for (const kind of b.tray.filter((k) => k !== 'cord'))
+      assert.equal(trayAngle(b, fresh(b), kind, false), facing[b.n]?.[kind] ?? 0, b.n + ' ' + kind)
+})
 test('an example turns a tray piece only when its starting angle would not work', () => {
   for (const [n, event, ...items] of routes) {
     const b = boards[n - 1]
     const layout = fresh(b)
+    const uses = (kind) => items.some(([k]) => k === kind)
+    const needsTurn = [3, 4, 5, 7, 9, 10, 11].includes(n) || (n === 8 && uses('fan')) || (n === 12 && uses('rail'))
     let turned = false
     const unturned = items.map(([kind, x, y, a = 0]) => {
       if (!b.tray.includes(kind) || kind === 'cord') return [kind, x, y, a]
@@ -40,6 +57,7 @@ test('an example turns a tray piece only when its starting angle would not work'
       if (start !== a) turned = true
       return [kind, x, y, start]
     })
+    assert.equal(turned, needsTurn, n + ' ' + event)
     assert.equal(run([n, event, ...unturned]).outcome === event, !turned, n + ' ' + event)
     const saved = blank()
     saved.work[n] = design([n, event, ...items])

@@ -330,7 +330,6 @@ function jetLength(s, p, c, d) {
   return Math.max(0, end - 49)
 }
 function fanStreams(s) {
-  const b = s.b
   s.air = []
   for (const p of s.toys)
     if (p.kind === 'fan') {
@@ -508,7 +507,6 @@ function drive(s, dt) {
       s[line.to] = clamp(p.down)
     }
   }
-  if (b.auto) s.shutter = s.toys.find((p) => p.kind === 'wheel')?.down || 0
 }
 export function step(s) {
   if (s.outcome) return
