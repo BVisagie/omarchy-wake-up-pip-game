@@ -2,7 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
 const read = (name) => readFileSync('src/' + name, 'utf8')
 const trialBuild = process.argv.includes('--trial')
-const output = trialBuild ? 'prototype.html' : 'index.html'
+const challengeBuild = process.argv.includes('--challenge')
+const output = challengeBuild ? 'challenge.html' : trialBuild ? 'prototype.html' : 'index.html'
 const frame = read('template.html')
 const part = (start, end) => frame.slice(frame.indexOf(start), frame.indexOf(end, frame.indexOf(start)))
 const head = part('<!doctype', '<style>')
@@ -10,15 +11,25 @@ const head = part('<!doctype', '<style>')
     'Dodge the falling blocks for as long as you can',
     'Build a little machine to wake a very sleepy mouse. Twelve mornings of clockwork puzzles.',
   )
-  .replace('Dodge', trialBuild ? 'Wake Up, Pip! · Roomier stage trial' : 'Wake Up, Pip!')
+  .replace(
+    'Dodge',
+    challengeBuild
+      ? 'Wake Up, Pip! · Challenge'
+      : trialBuild
+        ? 'Wake Up, Pip! · Roomier stage trial'
+        : 'Wake Up, Pip!',
+  )
 const settings =
-  part('const NAME', 'const BEST_IS').replace("'dodge'", "TRIAL ? 'wake-up-pip-trial' : 'wake-up-pip'") +
+  part('const NAME', 'const BEST_IS').replace(
+    "'dodge'",
+    "CHALLENGE ? 'wake-up-pip-challenge' : TRIAL ? 'wake-up-pip-trial' : 'wake-up-pip'",
+  ) +
   part('function launchParam', '// Without WebGL').replace(
     'JSON.stringify(value)); } catch {}',
     'JSON.stringify(value)); return true } catch { return false }',
   )
 // Inline plain modules so local launches need neither fetch nor a web server.
-const bundle = ['boards', 'sim', 'save', 'props', 'actors', 'audio', 'stage', 'interface', 'game']
+const bundle = ['boards', 'sim', 'save', 'props', 'actors', 'audio', 'stage', 'clues', 'interface', 'game']
   .map((name) =>
     read(name + '.js')
       .replace(/^import [^;]*? from ['"][^'"]+['"];?/gm, '')
@@ -31,6 +42,11 @@ const loop = part('const STEP =', "  if (wasPressed('mute')").replace(
 )
 const js = `async function startPip(){
 const TRIAL = ${trialBuild} || launchParam('trial') === 'room'
+const CHALLENGE = !TRIAL && (launchParam('edition') ? launchParam('edition')==='challenge' : ${challengeBuild})
+const EDITION = CHALLENGE ? 'challenge' : TRIAL ? 'trial' : 'classic'
+const comparison=CHALLENGE && ['original','revised'].includes(launchParam('compare')) ? launchParam('compare') : ''
+if(CHALLENGE) document.title = 'Wake Up, Pip! · Challenge'
+else if(!TRIAL) document.title = 'Wake Up, Pip!'
 ${settings}
 ${bundle}
 ${loop}

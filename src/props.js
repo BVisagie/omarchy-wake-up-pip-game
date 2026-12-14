@@ -33,7 +33,7 @@ function propDefs() {
   </defs>`;
 }
 
-function prop(kind) {
+function prop(kind, challenge = false) {
   const wood = '#582d2c', ink = '#182f43';
   const group = body => `<g stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
   const repeat = (count, draw) => Array.from({length: count}, (_, i) => draw(i)).join('');
@@ -85,12 +85,14 @@ function prop(kind) {
           <path d="M-27 -4Q0 3 27 -4" fill="none" stroke="#ffd58d" stroke-width="2"/>
           ${[-20,0,20].map(x=>`<circle cx="${x}" cy="${x ? 3 : 5}" r="2.6" fill="#68343a"/><circle cx="${x-.6}" cy="${x ? 2 : 4}" r="1.6" fill="#ffdf92"/>`).join('')}
         </g>
-        <path d="M-18 -14Q-14 -20 -6 -21" fill="none" stroke="#d7ece6" stroke-width="5"/>`);
+        <path d="M-18 -14Q-14 -20 -6 -21" fill="none" stroke="#d7ece6" stroke-width="5"/>
+        ${challenge ? '<path d="M-11 13v9m11 -9v9m11 -9v9" stroke="#fff1bc" stroke-width="5"/>' : ''}`);
     case 'light':
       return group(`
         <circle r="16.5" fill="none" stroke="${ink}" stroke-width="15"/>
         <circle r="16.5" fill="none" stroke="url(#pr-mint)" stroke-width="9"/>
-        <path d="M-15 -9Q-11 -16 -4 -17M3 13Q10 11 12 6" fill="none" stroke="#ffffc2" stroke-width="3.6"/>`);
+        <path d="M-15 -9Q-11 -16 -4 -17M3 13Q10 11 12 6" fill="none" stroke="#ffffc2" stroke-width="3.6"/>
+        ${challenge ? '<path d="M0 12v9" stroke="#14364b" stroke-width="9"/><path d="M0 12v9" stroke="#fff1bc" stroke-width="5"/>' : ''}`);
     case 'orange':
       return group(`
         <circle cy="2" r="26.2" transform="scale(1.0714 1)" fill="url(#pr-peel)" stroke="#783529" stroke-width="3.6"/>

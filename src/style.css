@@ -477,3 +477,31 @@ input[type='range'] {
   min-width: 194px;
   padding-inline: 24px;
 }
+.edition {
+  color: #ffdf8c;
+  font-size: 30px;
+  font-weight: 900;
+  padding-left: 18px;
+}
+.idea {
+  height: 128px;
+  min-width: 185px;
+  flex-direction: column;
+  gap: 2px;
+}
+.idea svg {
+  width: 92px;
+  height: 70px;
+}
+button.suggested {
+  outline: 5px dashed #ffdc82;
+  outline-offset: 3px;
+}
+
+button.example-label {
+  min-width: 99px;
+  padding: 4px 6px;
+  flex-direction: column;
+  gap: 0;
+  font-size: 18px;
+}

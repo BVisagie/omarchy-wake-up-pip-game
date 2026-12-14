@@ -1,6 +1,6 @@
 const audio = createPipAudio()
-const trialMornings = [1, 6, 8]
-if (TRIAL) for (const n of trialMornings) boards[n - 1].roomy = true
+const campaign = comparison === 'original' ? comparisonBoards : boardsFor(EDITION)
+const temporary = FIXED_SEED || !!comparison
 const roomy = () => isBoard() && b.roomy
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
 const hints = [
@@ -43,10 +43,10 @@ let state = 'title',
   age = 0,
   clock = 0,
   dialog = '',
-  data = blank(),
+  data = blank(EDITION),
   speed = 1,
   sim,
-  b = boards[0],
+  b = campaign[0],
   layout = []
 let undo = [],
   redo = [],
@@ -55,6 +55,9 @@ let undo = [],
   held = null,
   selected = '',
   hint = false,
+  clueStage = 0,
+  triedClue = false,
+  exampleIndex = 0,
   page = 0
 let stamped = 0,
   idleSwing = 0,
@@ -88,7 +91,7 @@ function notify(text) {
   messageTimer = setTimeout(() => ($('message').textContent = ''), 2300)
 }
 function persist() {
-  if (!FIXED_SEED && (writesBlocked || !saved.set('state', data)))
+  if (!temporary && (writesBlocked || !saved.set('state', data)))
     notify(
       TRIAL
         ? 'Temporary trial. Save a trial backup in Pause.'
@@ -128,7 +131,7 @@ function home(next = 'dial') {
   cancel()
   modal('')
   audio.stop()
-  b = boards[0]
+  b = campaign[0]
   sim = null
   mode(next)
   roomArt()
@@ -139,18 +142,52 @@ function home(next = 'dial') {
   }
   if (next === 'ending' || next === 'title') audio.cue(next === 'title' ? 'opening' : next)
 }
+function resetClues() {
+  hint = false
+  clueStage = 0
+  triedClue = false
+  exampleIndex = 0
+}
+function showClue() {
+  if (clueStage < 2) hint = ++clueStage
+  else if (!triedClue) {
+    hint = 2
+    notify('Try a run to see an example.')
+  } else if (plansFor(b).length > 1) modal('examples')
+  else hint = 3
+}
+function canSwap(p) {
+  return (
+    CHALLENGE &&
+    b.n === 3 &&
+    !tinker &&
+    p &&
+    ['light', 'heavy'].includes(p.kind) &&
+    layout.some((v) => v.id === p.id)
+  )
+}
+function changeEdition(edition, compare = '') {
+  // Keep the host, palette and seed. Reloading this same file also works in a
+  // Game Vibes installation containing only index.html.
+  const hash = new URLSearchParams(location.hash.slice(1))
+  hash.set('edition', edition)
+  if (compare) hash.set('compare', compare)
+  else hash.delete('compare')
+  location.replace('#' + hash)
+  location.reload()
+}
 function enter(n, how = 'work', answer) {
   if (dialog) modal('')
   cancel()
   audio.stop()
-  b = boards[n - 1]
+  b = campaign[n - 1]
   tinker = how === 'sandbox'
   replaying = how === 'replay'
   const first = Object.values(data.wins[n] || {})[0]
   const source = tinker ? data.inventions[n] || first : how === 'fresh' ? null : answer || data.work[n]
   layout = structuredClone(source || fresh(b))
   sim = machine(b, layout)
-  hint = false
+  resetClues()
   trace = []
   // A fresh start or saved answer can be undone to get back to the last draft.
   const previous = data.work[n]
@@ -182,7 +219,8 @@ function restoreEdit(next, cue, focus) {
   cancel()
   selected = focus
   layout = next
-  if (b.roomy && selected && angles(current()).length === 1) selected = ''
+  if (CHALLENGE) hint = false
+  if (b.roomy && selected && !canSwap(current()) && angles(current()).length === 1) selected = ''
   trace = []
   sim = machine(b, layout)
   replaying = false
@@ -201,6 +239,7 @@ function pick(k) {
   cancel()
   titleUntil = 0
   trayOrigin = k
+  if (CHALLENGE) hint = false
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -296,6 +335,10 @@ function dropAt(x, y) {
 }
 function boardAction(x, y, focused) {
   if (!editable() || dialog) return
+  if (CHALLENGE && hint) {
+    hint = false
+    ui()
+  }
   pointer = [x, y]
   if (held?.kind === 'cord') {
     const port = focused || nearestPort(x, y)
@@ -346,6 +389,7 @@ function boardAction(x, y, focused) {
       return
     }
     if (p.kind !== 'cord') held = { ...p }
+    if (b.orangeStops && p.kind === 'orange') pointer = [p.x, p.y]
     audio.cue('pick')
   }
   ui()
@@ -382,6 +426,10 @@ function removePart() {
   )
 }
 function runMachine() {
+  if (CHALLENGE && clueStage === 2) {
+    triedClue = true
+    notify('')
+  }
   cancel()
   hint = false
   trace = []
@@ -443,6 +491,20 @@ function action(cmd) {
   audio.unlock()
   const [key, arg] = cmd.split('-')
   switch (key) {
+    case 'edition':
+      return changeEdition(arg)
+    case 'compare':
+      if (!arg) return modal('compare')
+      return changeEdition('challenge', arg === 'exit' ? '' : arg)
+    case 'example':
+      exampleIndex = Number(arg)
+      hint = 3
+      zone = ''
+      modal('')
+      return
+    case 'another':
+      enter(12, 'fresh')
+      return
     case 'mute':
       data.muted = !data.muted
       mix()
@@ -480,7 +542,7 @@ function action(cmd) {
       else enter(chosen)
       return
     case 'continue':
-      if (state === 'title' && !intro && !data.work[data.last] && !data.reduce && !FIXED_SEED) {
+      if (state === 'title' && !intro && !data.work[data.last] && !data.reduce && !temporary) {
         intro = true
         age = 0
         audio.cue('opening')
@@ -513,6 +575,7 @@ function action(cmd) {
       runMachine()
       return
     case 'reset':
+      resetClues()
       audio.stop()
       modal('')
       commit(fresh(b))
@@ -535,13 +598,15 @@ function action(cmd) {
       return
     case 'original':
     case 'backup': {
-      const payload = TRIAL ? { trial: 'room', progress: data } : data
+      const payload = TRIAL ? { trial: 'room', edition: EDITION, progress: data } : data
       const url = URL.createObjectURL(
         new Blob([key === 'original' ? originalSave : JSON.stringify(payload)], { type: 'application/json' }),
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = (TRIAL ? 'pip-trial-' : 'pip-') + (key === 'original' ? 'original.json' : 'mornings.json')
+      a.download =
+        (CHALLENGE ? 'pip-challenge-' : TRIAL ? 'pip-trial-' : 'pip-') +
+        (key === 'original' ? 'original.json' : 'mornings.json')
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -563,12 +628,15 @@ function action(cmd) {
       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
       break
     case 'hint':
-      hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
+      if (CHALLENGE) showClue()
+      else hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
       audio.cue('click')
       break
     case 'done':
     case 'cancel': {
       const keyboard = !!zone
+      const origin = current()
+      if (keyboard && held && origin && CHALLENGE) pointer = [origin.x, origin.y]
       cancel()
       ui()
       if (b.roomy && keyboard) focusTray()
@@ -577,6 +645,17 @@ function action(cmd) {
     case 'pick':
       pick(arg)
       return
+    case 'swap': {
+      const p = held || current()
+      if (!canSwap(p)) return
+      const kind = p.kind === 'heavy' ? 'light' : 'heavy'
+      commit(
+        layout.map((v) => (v.id === p.id ? { ...v, kind } : v)),
+        'place',
+        p.id,
+      )
+      return
+    }
     case 'turn':
       turn()
       return
@@ -692,6 +771,11 @@ function keypress(e) {
     return
   }
   if (k === 'Escape') {
+    if (CHALLENGE && hint) {
+      hint = false
+      ui()
+      return
+    }
     if (intro) return action('continue')
     if (held || (roomy() && selected)) {
       if (roomy() && !zone) zone = 'board'
@@ -709,6 +793,12 @@ function keypress(e) {
       if (!held && selected) {
         selected = ''
         ui()
+      }
+      if (b.orangeStops && held?.kind === 'orange') {
+        const stops = b.orangeStops
+        const index = stops.indexOf(orangeStop(b, pointer[0]))
+        pointer = [stops[clamp(index + dir[0] + dir[1], 0, stops.length - 1)], 160]
+        return
       }
       pointer = [
         clamp(snap(pointer[0]) + dir[0] * 32, 32, 1376),
@@ -764,11 +854,11 @@ function build() {
   resize()
   addEventListener('resize', resize)
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
-  if (!FIXED_SEED) {
+  if (!temporary) {
     try {
       const key = 'omarchy-game:' + NAME + ':state'
       if (TRIAL) seedTrial(localStorage, key)
-      const restored = readProgress(localStorage, key)
+      const restored = readProgress(localStorage, key, EDITION)
       if (restored.data) data = restored.data
       originalSave = restored.prior
       writesBlocked = !!restored.blocked
@@ -844,12 +934,12 @@ function build() {
     e.target.value = ''
     if (!file) return
     try {
-      if (file.size > 256 * 1024) throw Error()
+      if (comparison || file.size > 256 * 1024) throw Error()
       const raw = JSON.parse(await file.text())
-      backup = restore(TRIAL && raw?.trial === 'room' ? raw.progress : raw)
+      backup = readBackup(raw, EDITION)
       modal('restore')
     } catch {
-      notify('That is not a Pip backup.')
+      notify('Use a backup from this edition of Pip.')
     }
   }
   document.addEventListener('visibilitychange', () => {
