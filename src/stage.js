@@ -677,6 +677,7 @@ function draw() {
     time: clock,
     breath: phase,
     mode: state,
+    intro,
     age: state === 'run' ? s.t : age,
     event: s?.outcome,
     cap: s?.cap,
@@ -780,7 +781,9 @@ function draw() {
   if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
   if (b.n === 3) {
     const h = 399 - 86 * s.cap
-    fx += string(`M1060 ${h}L1110 ${441 - s.cap * 132}`) + screw(1110, 441 - s.cap * 132)
+    // The cord is pinned to the hem of the ear flap and folds it upward.
+    const [x, y] = pose.pin
+    fx += string(`M1060 ${h}L${x} ${y}`) + screw(x, y)
     if (s.cap > 0 && s.cap < 0.4) fx += path('M1084 389l-8 -15m25 11v-18', '#fff1aa', 5)
   }
   if (b.n === 6) {

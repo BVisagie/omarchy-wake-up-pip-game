@@ -100,7 +100,8 @@ function home(next = 'dial') {
     audio.cue('stamp')
     stamped = 0
   }
-  if (next === 'ending' || next === 'title') audio.cue(next === 'title' ? 'opening' : next)
+  // The opening plays once, when Play starts the introduction.
+  if (next === 'ending') audio.cue(next)
 }
 function resetClues() {
   hint = false
