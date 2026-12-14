@@ -120,10 +120,10 @@ test('trial storage is seeded once, never writes the regular key and fails safel
     },
   }
   seedTrial(storage, trial)
-  assert.equal(map.get(trial), original)
+  assert.deepEqual(JSON.parse(map.get(trial)), { ...JSON.parse(original), edition: 'trial' })
   map.set(normal, 'bad')
   seedTrial(storage, trial)
-  assert.equal(map.get(trial), original)
+  assert.deepEqual(JSON.parse(map.get(trial)), { ...JSON.parse(original), edition: 'trial' })
   map.delete(trial)
   assert.throws(() => seedTrial(storage, trial))
   assert.equal(map.has(trial), false)

@@ -1,8 +1,10 @@
 // Test the exact comparison solver without changing installed files or saves.
 import { studySource } from './tea-study.mjs'
 import assert from 'node:assert/strict'
-const { boards, fresh, makePiece: piece, placement, angles } = await studySource('boards')
-const { machine, step } = await studySource('sim')
+const challenge = process.argv.includes('--challenge')
+const source = (name) => (challenge ? import('../src/' + name + '.js') : studySource(name))
+const { boards, challengeBoards, fresh, makePiece: piece, placement, angles } = await source('boards')
+const { machine, step } = await source('sim')
 function play(b, layout) {
   const s = machine(b, layout)
   while (!s.outcome) {
@@ -17,7 +19,7 @@ function* candidates(b, base, kind) {
       if (placement(b, base, kind, i, j))
         for (const a of angles({ kind }).keys()) yield piece(kind, i, j, kind, { a })
 }
-const tea = { ...boards[6], spout: [260, 216], experiment: true }
+const tea = challenge ? challengeBoards[6] : { ...boards[6], spout: [260, 216], experiment: true }
 for (const kind of ['rail', 'fan']) {
   const options = Array.from(candidates(tea, [], kind))
   const wins = options.filter((p) => play(tea, [p]).outcome === 'cold')
@@ -59,7 +61,7 @@ if (process.argv.includes('--all')) {
   }
   console.log(JSON.stringify({ part, chunks, pairs, wins, asDealt }))
 }
-const b = { ...boards[7], experiment: true, spout: [508, 304] }
+const b = challenge ? challengeBoards[7] : { ...boards[7], experiment: true, spout: [508, 304] }
 for (const x of [96, 192, 224, 256, 608, 640, 672, 704, 736]) {
   const base = fresh(b)
   Object.assign(base[0], { x, y: 160 })

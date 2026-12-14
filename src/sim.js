@@ -3,6 +3,7 @@
 import { angles, scaleOf, ballKinds, targets, clamp, paddle, latchBar } from './boards.js'
 export const stepTime = 1 / 120
 const gravity = 930
+const challengePhysics = (b) => b.challenge && !b.comparison
 const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
 const rad = (a) => (a * Math.PI) / 180
 const approach = (value, dest, rate) => value + clamp(dest - value, -rate, rate)
@@ -70,6 +71,7 @@ export function machine(b, layout, phase = 0) {
       const a = rad(p.angle)
       return { ...p, m: Math.tan(a), half: 190 * Math.cos(a) * scaleOf(b, p) }
     })
+  if (challengePhysics(b)) fanStreams(s)
   return s
 }
 // Pictures from earlier builds can depend on the old proximity trigger.
@@ -153,37 +155,87 @@ function strikesLatch(q, prevX, prevY) {
   return touches(q.x, q.y) && !touches(prevX, prevY)
 }
 
+// A fast drop can cross the lip and leave the rail's span within one tick.
+// Test the sloping surface at the crossing, taking the first rail in flight.
+function dropLanding(s, q, x, y) {
+  let first = Infinity
+  for (const p of s.segs) {
+    if (p.id === q.last) continue
+    const gap = p.y + (x - p.x) * p.m - q.r * Math.hypot(1, p.m) - y
+    const fall = q.y - y - (q.x - x) * p.m
+    // Keep the one-pixel seating tolerance when the spout touches a gutter.
+    if (fall <= 0 || gap < -1 || gap > fall) continue
+    const t = Math.max(0, gap / fall)
+    if (t >= first || Math.abs(x + (q.x - x) * t - p.x) > p.half + 2) continue
+    first = t
+    q.rail = p
+  }
+  if (q.rail) {
+    q.x = x + (q.x - x) * first
+    const p = q.rail
+    q.y = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
+  }
+}
+function crossesNose(q, x, y) {
+  const dx = q.x - x,
+    dy = q.y - y
+  const t = clamp(((974 - x) * dx + (548 - y) * dy) / (dx * dx + dy * dy || 1))
+  return near(x + t * dx, y + t * dy, 974, 548, 42)
+}
+function limitDropSpeed(q) {
+  const speed = Math.hypot(q.vx, q.vy)
+  if (speed > 1600) {
+    q.vx *= 1600 / speed
+    q.vy *= 1600 / speed
+  }
+}
 function roll(s, q, dt) {
   if (q.done || q.held) return
+  const windyDrop = q.kind === 'drop' && challengePhysics(s.b)
   const prev = q.y,
     prevX = q.x
   if (q.rail) {
     const p = q.rail
     const a = (gravity * p.m) / (1 + p.m * p.m) / 1.4
     q.vx += a * dt
-    q.x += q.vx * dt
     q.vy = q.vx * p.m
+    if (windyDrop) limitDropSpeed(q)
+    q.x += q.vx * dt
     q.y = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
     if (Math.abs(q.x - p.x) > p.half + q.r * Math.sin(Math.abs(rad(p.angle)))) {
       q.rail = null
       q.last = p.id
     }
   } else {
+    if (windyDrop) {
+      const wind = s.air.find((f) => airHit(f, q.x, q.y))
+      if (wind) {
+        q.vx += wind.c * 2200 * dt
+        q.vy += wind.d * 2200 * dt
+        q.blown = s.t
+      }
+    }
     q.vy += gravity * dt
+    if (windyDrop) limitDropSpeed(q)
     q.x += q.vx * dt
     q.y += q.vy * dt
-    for (const p of s.segs) {
-      if (q.last === p.id || Math.abs(q.x - p.x) > p.half + 2) continue
-      const h = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
-      if (prev <= h + 1 && q.y >= h && q.vy > p.m * q.vx) {
-        q.rail = p
-        q.y = h
-        q.vx = q.kind === 'drop' ? Math.max(0, q.vx) * 0.95 : 0
-        q.vy = 0
-        s.lastContact = [q.x, q.y + q.r]
-        cue(s, 'roll', q.x, q.kind === 'drop' ? 0.36 : 0.9)
-        break
+    if (windyDrop) dropLanding(s, q, prevX, prev)
+    else {
+      for (const p of s.segs) {
+        if (q.last === p.id || Math.abs(q.x - p.x) > p.half + 2) continue
+        const h = p.y + (q.x - p.x) * p.m - q.r * Math.hypot(1, p.m)
+        if (prev <= h + 1 && q.y >= h && q.vy > p.m * q.vx) {
+          q.rail = p
+          q.y = h
+          break
+        }
       }
+    }
+    if (q.rail) {
+      q.vx = q.kind === 'drop' ? Math.max(0, q.vx) * 0.95 : 0
+      q.vy = 0
+      s.lastContact = [q.x, q.y + q.r]
+      cue(s, 'roll', q.x, q.kind === 'drop' ? 0.36 : 0.9)
     }
   }
   q.spin += (q.vx * dt) / q.r
@@ -251,14 +303,16 @@ function roll(s, q, dt) {
       q.rail = null
     }
   }
-  if (q.kind === 'drop' && near(q.x, q.y, 974, 548, 42)) {
+  if (q.kind === 'drop' && (windyDrop ? crossesNose(q, prevX, prev) : near(q.x, q.y, 974, 548, 42))) {
     q.done = true
     s.hits++
     s.lastDrop = s.t
     cue(s, 'drip', q.x)
     if (s.hits >= (s.b.n === 7 ? 3 : 1)) wake(s, 'cold')
   }
-  if (q.x > 1440 || q.x < 0 || q.y + q.r > 721) {
+  if (windyDrop && (q.y <= -q.r || q.x > 1440 || q.x < 0)) {
+    q.done = true
+  } else if (q.x > 1440 || q.x < 0 || q.y + q.r > 721) {
     q.done = true
     s.spots.push([q.x, 715])
     cue(s, q.kind === 'drop' ? 'drip' : 'drop', q.x, 0.45)
@@ -270,7 +324,25 @@ function airHit(stream, x, y) {
   const l = dx * stream.c + dy * stream.d
   return l >= 0 && l < stream.len && Math.abs(dx * stream.d - dy * stream.c) < stream.width
 }
-function flow(s, dt) {
+function challengeJetLength(s, p, c, d) {
+  // Measure from the fan centre, including the 49 units inside the housing.
+  let end = 840 + 49
+  if (c > 0.001) {
+    const side = (987 - p.x) / c
+    if (side >= 0 && p.y + side * d >= 407) end = Math.min(end, side)
+  }
+  if (d > 0.001) {
+    const cap = (407 - p.y) / d
+    if (cap >= 0 && p.x + cap * c >= 987) end = Math.min(end, cap)
+  }
+  if (s.b.n === 6 && s.open < 0.8 && Math.abs(c) > 0.001) {
+    const vent = (460 - p.x) / c
+    const y = p.y + vent * d
+    if (vent >= 0 && y >= 458 && y <= 621) end = Math.min(end, vent)
+  }
+  return Math.max(0, end - 49)
+}
+function fanStreams(s) {
   const b = s.b
   s.air = []
   for (const p of s.toys)
@@ -278,10 +350,18 @@ function flow(s, dt) {
       const c = Math.cos(rad(p.angle)),
         d = Math.sin(rad(p.angle))
       let len = 840
-      if (c > 0.99) len = Math.min(len, 987 - p.x - 49)
-      if (b.n === 6 && s.open < 0.8 && p.x < 460 && c > 0.99) len = Math.max(0, 460 - p.x - 49)
+      if (challengePhysics(b)) len = challengeJetLength(s, p, c, d)
+      else {
+        if (c > 0.99) len = Math.min(len, 987 - p.x - 49)
+        if (b.n === 6 && s.open < 0.8 && p.x < 460 && c > 0.99) len = Math.max(0, 460 - p.x - 49)
+      }
       s.air.push({ x: p.x + c * 49, y: p.y + d * 49, c, d, len, width: 48 })
     }
+}
+function flow(s, dt) {
+  const b = s.b
+  // Challenge also shows these jets before Run. Only the vent can change their reach.
+  if (!challengePhysics(b) || b.n === 6) fanStreams(s)
   const ex = s.breath > 0.5
   const snore = { x: 955, y: 544, c: -1, d: 0, len: 648, width: 66 }
   const feeds = (x, y) => s.air.some((f) => airHit(f, x, y))
@@ -299,9 +379,13 @@ function flow(s, dt) {
       p.ex = ex
       p.down = approach(p.down, p.clicks / 3, dt * 1.65)
     }
-  if (b.cloud && feeds(704, 320)) {
-    if (!s.cloud) cue(s, 'cloud', 704)
-    s.cloud = clamp(s.cloud + dt * 0.88)
+  if (b.cloud) {
+    const jet = s.air.find((f) => airHit(f, 704, 320) && (!challengePhysics(b) || Math.abs(f.c) > 0.001))
+    if (jet) {
+      if (!s.cloud) cue(s, 'cloud', 704)
+      const direction = challengePhysics(b) ? Math.sign(jet.c) : 1
+      s.cloud = clamp(s.cloud + direction * dt * 0.88, -1, 1)
+    }
   }
   if (b.wind) {
     const strong = b.n === 3 || feeds(b.n === 6 ? 920 : 967, b.n === 6 ? 544 : 481)
@@ -337,7 +421,8 @@ export function sunbeam(s) {
     dx = 0,
     dy = 1
   const points = [[x, y]]
-  if (s.b.cloud && s.cloud < 0.7) return { points: [...points, [704, 320]], hit: false }
+  const clearance = challengePhysics(s.b) ? Math.abs(s.cloud) : s.cloud
+  if (s.b.cloud && clearance < 0.7) return { points: [...points, [704, 320]], hit: false }
   for (let turn = 0; turn <= mirrors.length; turn++) {
     let dist = turn ? 355 : 600,
       hit
@@ -465,10 +550,12 @@ export function step(s) {
   flow(s, dt)
   light(s)
   const busy = s.balls.some((q) => !q.done && !q.held)
+  const firstTooth = s.b.n === 9 && challengePhysics(s.b) && s.t <= 2.3
   const active = s.toys.some(
     (p) =>
       (p.kind === 'seesaw' && p.down < p.load) ||
       (p.kind === 'wheel' && p.clicks > 0 && p.clicks < 3) ||
+      (firstTooth && p.kind === 'wheel' && !p.clicks && p.drive > 0) ||
       (p.pluck && s.t < p.pluck + 1.6) ||
       (p.tip && p.load),
   )

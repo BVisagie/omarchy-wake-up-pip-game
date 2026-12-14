@@ -138,6 +138,39 @@ export const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
   room: Math.floor(i / 4),
   ...options,
 }))
+// Each edition has its own fixture list. Never mutate Classic when loading
+// a trial or validating a picture made by another edition.
+export const trialMornings = [1, 6, 8]
+export const trialBoards = boards.map((b) => ({ ...b, roomy: trialMornings.includes(b.n) }))
+const revisions = {
+  4: { facing: { drum: 2 } },
+  7: { title: 'A Breezy Tea Party', tray: ['rail', 'fan'], spout: [260, 216], facing: { rail: 1, fan: 7 } },
+  8: {
+    tray: ['rail', 'fan', 'cord'],
+    set: [fixed('orange', 96, 160, { move: true }), ...boards[7].set.slice(1)],
+    orangeStops: [96, 128, 160, 192, 224, 256, 608, 640, 672, 704, 736],
+    spout: [508, 304],
+    facing: { fan: 7 },
+  },
+  9: {
+    tray: ['mirror', 'fan'],
+    set: [fixed('wheel', 448, 320, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'shutter' })],
+    auto: false,
+  },
+  10: { tray: ['fan', 'wheel', 'cord'], set: [fixed('mirror', 704, 512, { a: 1 })], auto: false },
+  11: { tray: ['fan', 'seesaw', 'cord'], set: [], facing: { fan: 6 } },
+}
+export const challengeBoards = boards.map((b) => ({ ...b, ...revisions[b.n], challenge: true, roomy: true }))
+export const comparisonBoards = boards.map((b) => ({ ...b, challenge: true, roomy: true, comparison: true }))
+export function boardsFor(edition) {
+  if (edition === 'challenge') return challengeBoards
+  if (edition === 'trial') return trialBoards
+  if (edition === 'classic') return boards
+  throw Error('Unknown edition')
+}
+export function orangeStop(b, x) {
+  return b.orangeStops.reduce((best, p) => (Math.abs(p - x) < Math.abs(best - x) ? p : best))
+}
 export function angles(p) {
   return parts[p.kind]?.[1] || [0]
 }
@@ -152,6 +185,7 @@ export function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
 }
 export function hookPoint(b, id) {
+  if (b.challenge && b.n === 11 && id === 'quilt') return [1120, 449]
   if (id === 'lid') return [(b.bun || targets.bun)[0], (b.bun || targets.bun)[1] - 56]
   return targets[id]
 }
@@ -163,7 +197,7 @@ export const ballKinds = ['ball', 'heavy', 'light', 'orange']
 export const trayFor = (b, tinker, wins) => {
   if (!tinker) return b.tray
   const unlocked = new Set(b.tray)
-  for (const other of boards)
+  for (const other of b.challenge && !b.comparison ? challengeBoards : boards)
     if (wins[other.n]) {
       for (const k of [...other.tray, ...other.set.map((p) => p.kind)])
         if (parts[k] && k !== 'toaster') unlocked.add(k)
@@ -185,7 +219,8 @@ export function stock(b, layout, tinker, wins) {
       )
     if (
       (kind === 'mirror' && !b.ray) ||
-      (kind === 'cord' && b.auto) ||
+      (kind === 'cord' &&
+        (b.auto || (b.challenge && hooks(b).every((id) => b.set.some((p) => p.to === id))))) ||
       (kind === 'cord' && !hooks(b).length) ||
       (kind === 'feather' && !layout.some((p) => p.kind === 'basket'))
     )
@@ -234,13 +269,14 @@ export function placement(b, layout, k, x, y, restoreTinker = false, restoring =
     }
     return basket ? [basket.x, basket.y + 75, basket.id] : null
   }
+  if (k === 'orange' && b.orangeStops) x = orangeStop(b, x)
   x = snap(x)
   y = snap(y)
   if (ballKinds.includes(k)) {
     y = 160
     if (b.n === 3 && x > 384) return null
   }
-  if (k === 'rail' && b.water) {
+  if (k === 'rail' && b.water && (!b.challenge || b.comparison)) {
     for (const [gx, gy] of [
       [320, 288],
       [640, 416],

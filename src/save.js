@@ -1,7 +1,8 @@
-import { boards, fresh, stock, parts, angles, hooks, sources, placement } from './boards.js'
+import { boardsFor, fresh, stock, parts, angles, hooks, sources, placement } from './boards.js'
 export const rules = 1
 export const wakeNames = ['tickle', 'light', 'scent', 'breeze', 'cold']
-export const blank = () => ({
+export const blank = (edition = 'classic') => ({
+  edition,
   rules,
   phase: 0,
   wins: {},
@@ -97,22 +98,24 @@ export function seedTrial(storage, key) {
   if (storage.getItem(key) !== null) return
   const normal = storage.getItem('omarchy-game:wake-up-pip:state')
   const copy = normal === null ? blank() : restore(JSON.parse(normal))
-  storage.setItem(key, JSON.stringify(copy))
+  storage.setItem(key, JSON.stringify({ ...copy, edition: 'trial' }))
 }
-export function restore(raw, recover = false) {
+export function restore(raw, recover = false, edition = 'classic') {
+  const levels = boardsFor(edition)
   if (
     !raw ||
+    (raw.edition === undefined ? edition === 'challenge' : raw.edition !== edition) ||
     raw.rules !== rules ||
     raw.phase !== 0 ||
     ['wins', 'work', 'inventions'].some((k) => !raw[k] || Object.getPrototypeOf(raw[k]) !== Object.prototype)
   )
     throw Error('Different game version')
-  const result = blank()
+  const result = blank(edition)
   for (const k of ['music', 'effects'])
     if (Number.isFinite(raw[k]) && raw[k] >= 0 && raw[k] <= 1) result[k] = raw[k]
   for (const k of ['muted', 'reduce', 'ended']) if (raw[k] !== undefined) result[k] = raw[k] === true
-  if (boards.some((b) => b.n === raw.last)) result.last = raw.last
-  for (const b of boards) {
+  if (levels.some((b) => b.n === raw.last)) result.last = raw.last
+  for (const b of levels) {
     const n = b.n,
       w = raw.wins?.[n]
     if (w) {
@@ -126,7 +129,7 @@ export function restore(raw, recover = false) {
       }
     }
   }
-  for (const b of boards)
+  for (const b of levels)
     for (const k of ['work', 'inventions']) {
       const l = raw[k]?.[b.n]
       if (l === undefined) continue
@@ -141,18 +144,28 @@ export function restore(raw, recover = false) {
 
 // Import stays strict. Only startup may recover individual machines, and the
 // exact original is retained even when the previous version isn't valid JSON.
-export function readProgress(storage, key) {
+export function readBackup(raw, edition) {
+  // Before editions, only the stage trial wrapped its backups.
+  if (edition === 'trial') {
+    if (raw?.trial !== 'room' || (raw.edition !== undefined && raw.edition !== edition))
+      throw Error('Different edition')
+    return restore(raw.progress, false, edition)
+  }
+  if (raw?.trial !== undefined) throw Error('Different edition')
+  return restore(raw, false, edition)
+}
+export function readProgress(storage, key, edition = 'classic') {
   const text = storage.getItem(key)
   const prior = storage.getItem(key + ':recovery')
   if (text === null) return { prior }
   let raw
   try {
     raw = JSON.parse(text)
-    return { data: restore(raw), prior }
+    return { data: restore(raw, false, edition), prior }
   } catch {
     let data
     try {
-      data = restore(raw, true)
+      data = restore(raw, true, edition)
     } catch {
       /* Unknown format. Keep the original. */
     }
