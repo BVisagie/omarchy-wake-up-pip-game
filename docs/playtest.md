@@ -19,12 +19,22 @@ Open the root game page at the selected revision. The test scripts use the same 
 
 Start with **Try Challenge** or open [challenge.html](../challenge.html). Choose any hour. For the family comparison, use **Compare** and alternate which puzzle set goes first. Start each session at the same window size and volume. Both practice clocks start empty. Pause and choose **End practice** to return to the saved Challenge clock.
 
+Switching puzzles or reloading clears the practice clock. Compare the puzzle changes on 7 and 8 first. On 1–3, 5, 6 and 12 the two practice versions share the same starting machine. Use those mornings to judge the revised feedback and wind behaviour separately.
+
 - **1–4**. Can a player see what powers the wheel, swap a ball without moving the rail and predict which way the drum will bounce?
 - **5–6**. Try the cord and fan separately. On 6, test a ball strike and a toast strike. Both should lift the same latch.
 - **7–8**. Can a player predict the path of a drop? Watch whether they move the orange, find the two banks of slots and discover the short fan solution. Compare how much thinking the two mornings take.
 - **9–11**. Try leaving the wheel on its cord, then making the connection yourself. Watch the cloud from both sides. Test the wrong end of the lever before sending the cuckoo for a ride.
 - **12**. Try both sources with both covers. After the first finale, **Try the other way** starts a fresh machine if just one wake picture is filled.
 - **Clues**. Check the first two highlights. Request an example before trying the machine, then run, stop and request it again. Choose a route, dismiss it with Escape, edit, and check that the choice remains highlighted.
+
+Fable 5.2 High and Gemini Neon xHigh independently signed off on `71eb5e4` for draft playtesting. Their reviews suggest a few things to watch during play.
+
+- Can players recognise the cord along the blind on 2? On 6 and 12 a straight bounce can repeat for ten seconds. Do players find **Stop**?
+- Picking up a toy hides the example. Can players still place the gutter on 7? Returning through the clock resets the clues for that morning.
+- Does the rail crossing the basket supports on 8 suggest a collision? Does the green arrow on the loose mirror on 9 make players expect a tap to turn it? A tap picks it up and **Turn** changes its angle.
+- Miss poses last 1.3 seconds. Can players spot the slack cord on 11 and the blocked sunshine or cinnamon on 12 before the scene resets?
+- After a drag, focus can shift to the tray. When reopening the example picker, keyboard focus starts on the first idea, even if a different one is highlighted. Check both when switching input devices.
 
 The [difficulty plan](../DIFFICULTY.md) gives the comparison protocol. The automated sweep found no single-change wins after Morning 4. All 19 suggested Challenge designs have at least three winning nearby positions for each movable piece when varied individually. The separate orange track and the lever support row each allow three adjacent working stops in the relevant examples. The production Morning 7 sweep found 2,271 winning pairs among 2,539,408 legal combinations. The two example routes have four to six working positions per piece in their immediate neighbourhood. These are engineering checks. Difficulty for ages 6–10 still needs observation.
 

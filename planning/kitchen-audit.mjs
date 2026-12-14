@@ -1,8 +1,10 @@
 // Test the exact comparison solver without changing installed files or saves.
-import { studySource } from './tea-study.mjs'
 import assert from 'node:assert/strict'
 const challenge = process.argv.includes('--challenge')
-const source = (name) => (challenge ? import('../src/' + name + '.js') : studySource(name))
+// Only the historical study needs Git history. Challenge also runs in a source archive.
+const source = challenge
+  ? (name) => import('../src/' + name + '.js')
+  : (await import('./tea-study.mjs')).studySource
 const { boards, challengeBoards, fresh, makePiece: piece, placement, angles } = await source('boards')
 const { machine, step } = await source('sim')
 function play(b, layout) {
