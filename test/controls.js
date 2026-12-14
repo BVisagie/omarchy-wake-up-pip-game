@@ -18,11 +18,12 @@ const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
 const { press, move, activate, check } = controls(p)
 const state = () => p.evaluate(() => ({ ...localStorage }))
+// A save left by the retired Classic campaign must never be read or changed.
 const classic = 'omarchy-game:wake-up-pip:state',
-  challenge = 'omarchy-game:wake-up-pip-challenge:state'
-const save = async () => JSON.parse((await state())[challenge])
+  key = 'omarchy-game:wake-up-pip-challenge:state'
+const retired = JSON.stringify({ edition: 'classic', wins: { 1: { tickle: [] } } })
+const save = async () => JSON.parse((await state())[key])
 const btn = (k) => p.locator('[data-action="' + k + '"]').first()
-const edition = (label) => p.locator('.edition').filter({ hasText: label }).waitFor()
 const dial = async (n) => {
   await activate('dial')
   await activate('level-' + n)
@@ -37,14 +38,10 @@ const play = async (n, event) => {
 }
 try {
   await p.goto(pathToFileURL('index.html').href + '#host=kids')
-  await edition('Classic')
-  await press('m')
-  const before = (await state())[classic]
-  assert.ok(before)
-  await activate('edition-challenge')
-  await edition('Challenge')
-  assert.equal((await state())[challenge], undefined)
-  assert.ok(p.url().includes('host=kids'))
+  await p.evaluate(([k, v]) => localStorage.setItem(k, v), [classic, retired])
+  await p.reload()
+  await check('title')
+  assert.equal((await state())[key], undefined)
   await dial(3)
   await press('v')
   await press('m')
@@ -147,7 +144,7 @@ try {
   await press('Enter')
   await play(11, 'breeze')
   await p.reload()
-  await edition('Challenge')
+  await check('title')
   assert.deepEqual((await save()).inventions[9], invention)
   await press('p')
   const download = p.waitForEvent('download')
@@ -157,35 +154,17 @@ try {
   assert.deepEqual(copy, await save())
   await p
     .locator('#file')
-    .setInputFiles({ name: 'pip.json', mimeType: 'application/json', buffer: Buffer.from(before) })
-  await p.getByText('Use a backup from this edition of Pip.').waitFor()
+    .setInputFiles({ name: 'pip.json', mimeType: 'application/json', buffer: Buffer.from(retired) })
+  await p.getByText('This backup is from another version of Pip.').waitFor()
   assert.equal(await btn('confirm').count(), 0)
   await press('m')
   await p.locator('#file').setInputFiles(file)
   await btn('confirm').click()
   await check('dial')
   assert.deepEqual(copy, await save())
-  assert.equal((await state())[classic], before)
-  const baseline = await state()
-  await btn('title').click()
-  for (const variant of ['original', 'revised']) {
-    await btn('compare').click()
-    await btn('compare-' + variant).click()
-    await edition(variant === 'original' ? 'Original puzzles' : 'Revised puzzles')
-    await dial(7)
-    assert.equal(await btn('pick-fan').count(), variant === 'original' ? 0 : 1)
-    await press('m')
-    await press('p')
-    assert.equal(await btn('backup').count(), 0)
-    await btn('compare-exit').click()
-    await edition('Challenge')
-    assert.deepEqual(await state(), baseline)
-  }
-  await activate('edition-classic')
-  await edition('Classic')
-  assert.deepEqual(await state(), baseline)
+  assert.equal((await state())[classic], retired)
   assert.deepEqual(errors, [])
-  console.log('Classic, Challenge, both temporary comparisons, Tinker and backups stayed separate')
+  console.log('Keyboard building, clues, undo, Tinker and backups passed; the retired save was left alone')
 } catch (e) {
   console.error(
     await p.locator('#tray').innerText(),

@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { boards, fresh, makePiece } from '../src/boards.js'
-import { machine, replayMachine, step } from '../src/sim.js'
+import { boards, fresh, makePiece, placement, toasterObstacle } from '../src/boards.js'
+import { machine, step, toastTop } from '../src/sim.js'
 import { validLayout } from '../src/save.js'
-import { arrange, drumBreeze } from './examples.js'
+import { design, drumBreeze } from './examples.js'
 
-const board = { ...boards[5], roomy: true }
+const board = boards[5]
 const rail = makePiece('rail', 320, 320)
 const drum = makePiece('drum', 736, 640)
 const toaster = makePiece('toaster', 864, 608)
@@ -30,26 +30,23 @@ test('Morning 6 screenshot: the ball clears the paddle, then bounces on the drum
     assert.equal(s.outcome, 'miss')
   }
 })
-test('Morning 6 accepts a drum rebound without toast in both editions and in saved pictures', () => {
-  for (const b of [boards[5], board]) {
-    const layout = arrange(drumBreeze)
-    assert.ok(validLayout(b, layout, false, {}))
-    const s = finish(machine(b, layout))
-    assert.equal(s.outcome, 'breeze')
-    assert.deepEqual(
-      events(s).filter((e) => e !== 'snore'),
-      ['roll', 'drum', 'click', 'breeze'],
-    )
-    assert.deepEqual(finish(replayMachine(b, layout, 0)).events, s.events)
-    const noFan = finish(
-      machine(
-        b,
-        layout.filter((p) => p.kind !== 'fan'),
-      ),
-    )
-    assert.equal(noFan.open, 1)
-    assert.equal(noFan.outcome, 'miss')
-  }
+test('Morning 6 accepts a drum rebound without toast', () => {
+  const layout = design(drumBreeze)
+  assert.ok(validLayout(board, layout, false, {}))
+  const s = finish(machine(board, layout))
+  assert.equal(s.outcome, 'breeze')
+  assert.deepEqual(
+    events(s).filter((e) => e !== 'snore'),
+    ['roll', 'drum', 'click', 'breeze'],
+  )
+  const noFan = finish(
+    machine(
+      board,
+      layout.filter((p) => p.kind !== 'fan'),
+    ),
+  )
+  assert.equal(noFan.open, 1)
+  assert.equal(noFan.outcome, 'miss')
 })
 test('Morning 6 screenshot: after removing the toaster, raising the drum brings the ball on target', () => {
   const setup = [...fresh(board), makePiece('rail', 320, 352)]
@@ -97,14 +94,55 @@ test('passing a paddle from the side or below does not press it', () => {
   }
 })
 test('a direct hit visibly presses the paddle once and leaves the ball resting on it', () => {
-  for (const b of [boards[5], board]) {
-    const s = finish(machine(b, [...fresh(b), rail, makePiece('toaster', 704, 512)]))
-    const ball = s.balls[0]
-    assert.equal(s.outcome, 'breeze')
-    assert.equal(events(s).filter((k) => k === 'toast').length, 1)
-    assert.equal(ball.done, false)
-    assert.equal(ball.held?.kind, 'toaster')
-    assert.equal(ball.vy, 0)
-    assert.ok(ball.x < 704 - 78 && ball.y < 512)
+  const s = finish(machine(board, [...fresh(board), rail, makePiece('toaster', 704, 512)]))
+  const ball = s.balls[0]
+  assert.equal(s.outcome, 'breeze')
+  assert.equal(events(s).filter((k) => k === 'toast').length, 1)
+  assert.equal(ball.done, false)
+  assert.equal(ball.held?.kind, 'toaster')
+  assert.equal(ball.vy, 0)
+  assert.ok(ball.x < 704 - 78 && ball.y < 512)
+})
+test('the toaster has free height and keeps clear of the vent, the pulley and the latch', () => {
+  const base = [...fresh(board), makePiece('rail', 320, 320)]
+  const wins = []
+  for (let y = 96; y <= 640; y += 32)
+    for (let x = 128; x <= 1024; x += 32) {
+      const pos = placement(board, base, 'toaster', x, y)
+      if (!pos) continue
+      assert.deepEqual(pos, [x, y])
+      const layout = [...base, makePiece('toaster', x, y)]
+      assert.ok(validLayout(board, layout, false, {}))
+      if (finish(machine(board, layout)).outcome === 'breeze') wins.push(pos)
+    }
+  assert.deepEqual(wins, [
+    [640, 416],
+    [640, 448],
+    [672, 448],
+    [704, 480],
+    [704, 512],
+    [736, 512],
+    [736, 544],
+  ])
+  assert.equal(placement(board, base, 'toaster', 704, 224), null)
+  assert.match(toasterObstacle(704, 288), /latch/)
+  assert.match(toasterObstacle(448, 224), /pulley/)
+  for (const x of [128, 448]) {
+    assert.equal(placement(board, base, 'toaster', x, 512), null)
+    assert.ok(!validLayout(board, [...base, makePiece('toaster', x, 512)], false, {}))
   }
+})
+test('a high toast launch hits the roof visibly, returns to its slot and misses', () => {
+  const layout = [...fresh(board), makePiece('toaster', 320, 288)]
+  const s = machine(board, layout)
+  let min = Infinity
+  const p = s.toys.at(-1)
+  while (!s.outcome) {
+    step(s)
+    if (p.toast) min = Math.min(p.toast[1], min)
+  }
+  assert.equal(s.outcome, 'miss')
+  assert.ok(p.bump)
+  assert.equal(p.toast, null)
+  assert.ok(Math.abs(min - toastTop(288)) < 0.1 && min >= 44)
 })

@@ -2,7 +2,7 @@
 /**
  * @typedef {{id:string,kind:string,x:number,y:number,a:number,fixed?:boolean,
  *   move?:boolean,rotate?:boolean,parent?:string,from?:string,to?:string}} Piece
- * @typedef {{n:number,title:string,hint:string,room:number,tray:string[],set:Piece[]}} Board
+ * @typedef {{n:number,title:string,room:number,tray:string[],set:Piece[]}} Board
  */
 // Part entries give the label, available orientations and maximum loose count.
 export const parts = {
@@ -44,130 +44,75 @@ const sky = { sun: true }
 const feather = { plume: true }
 const breakfast = { food: true }
 const boardRows = [
-  [
-    'Achoo!',
-    'Get the ball into the basket to lower the feather.',
-    ['rail'],
-    [ball(212, 202), fixed('drum', 616, 611), basket(918, 339)],
-    feather,
-  ],
+  ['Achoo!', ['rail'], [ball(212, 202), fixed('drum', 616, 611), basket(918, 339)], feather],
   [
     'Three Snores',
-    'Put the wheel in the path of a snore. Watch the blind.',
     [],
     [fixed('wheel', 448, 352, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'blind' })],
     { ...sky, hook: 'blind' },
   ],
-  [
-    'A Little Leverage',
-    'Turn the rail downhill. A heavy ball gives a bigger push.',
-    ['heavy', 'light', 'rail'],
-    [fixed('seesaw', 744, 552)],
-    { wind: true, facing: { rail: 1 } },
-  ],
+  ['A Little Leverage', ['heavy', 'light', 'rail'], [fixed('seesaw', 744, 552)], { wind: true, facing: { rail: 1 } }],
   [
     'Double Trouble',
-    'Catch the second bounce. Turn the drum to aim.',
     ['drum'],
     [ball(192, 168), fixed('drum', 192, 508, { kick: 1 }), basket(918, 339), rail(403, 456, 0.42)],
-    feather,
+    { ...feather, facing: { drum: 2 } },
   ],
   [
     'Breakfast in Bed',
-    'Connect the basket to the lid. Turn the fan towards Pip.',
     ['cord', 'fan'],
     [ball(190, 158), basket(190, 436)],
     { ...breakfast, hook: 'lid', facing: { fan: 7 } },
   ],
+  ['Pop Goes the Toast', ['rail', 'drum', 'toaster'], [ball(192, 162), fixed('fan', 212, 545)], { wind: true }],
   [
-    'Pop Goes the Toast',
-    'Bump the latch from below to let the breeze through.',
-    ['rail', 'drum', 'toaster'],
-    [ball(192, 162), fixed('fan', 212, 545)],
-    { wind: true },
-  ],
-  [
-    'The Great Tea Party',
-    'Use two gutters to guide cold drops onto Pip’s nose.',
-    ['rail', 'rail'],
+    'A Breezy Tea Party',
+    ['rail', 'fan'],
     [],
-    { water: true, spout: [196, 216], scale: 0.84, facing: { rail: [0, 1] } },
+    { water: true, spout: [260, 216], scale: 0.84, facing: { rail: 1, fan: 7 } },
   ],
   [
     'A Recipe for Disaster',
-    'Try cinnamon or cold water. The orange can power either.',
-    ['rail', 'fan', 'drum', 'cord'],
-    [fixed('orange', 202, 139), fixed('seesaw', 322, 489), basket(690, 535)],
-    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641], facing: { rail: 1 } },
+    ['rail', 'fan', 'cord'],
+    [fixed('orange', 96, 160, { move: true }), fixed('seesaw', 322, 489), basket(690, 535)],
+    {
+      ...breakfast,
+      water: true,
+      hook: 'lid',
+      spout: [508, 304],
+      bun: [837, 641],
+      orangeStops: [96, 128, 160, 192, 224, 256, 608, 640, 672, 704, 736],
+      facing: { fan: 7 },
+    },
   ],
   [
     'Rise and Shine',
-    'Turn the mirror. Let the snores lift the shutter.',
-    ['fan', 'wheel'],
-    [mirror()],
-    { ...sky, ray: true, hook: 'shutter', auto: true },
+    ['mirror', 'fan'],
+    [fixed('wheel', 448, 320, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'shutter' })],
+    { ...sky, ray: true, hook: 'shutter' },
   ],
   [
     'A Patch of Blue',
-    'Point one fan at both the wheel and the cloud.',
-    ['fan', 'mirror'],
-    [fixed('wheel', 467, 321), fixed('mirror', 704, 512, { a: 1 })],
-    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true, facing: { fan: 6 } },
+    ['fan', 'wheel', 'cord'],
+    [fixed('mirror', 704, 512, { a: 1 })],
+    { ...sky, ray: true, hook: 'shutter', cloud: true, facing: { fan: 6 } },
   ],
-  [
-    'All Aboard!',
-    'Link the lever to the quilt. Catch the bird’s door on the same end.',
-    ['basket', 'seesaw', 'cord'],
-    [fixed('fan', 313, 473)],
-    { wind: true, hook: 'quilt' },
-  ],
+  ['All Aboard!', ['fan', 'seesaw', 'cord'], [], { wind: true, hook: 'quilt', facing: { fan: 6 } }],
   [
     'Five More Minutes',
-    'One cord, two covers. Choose sunlight or cinnamon.',
     ['rail', 'wheel', 'cord', 'drum'],
     [ball(181, 153), basket(578, 415), mirror(), fixed('fan', 416, 552, { a: 6, rotate: true })],
     { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648], facing: { rail: 1 } },
   ],
 ]
-export const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
+export const boards = boardRows.map(([title, tray, set, options], i) => ({
   title,
-  hint,
   tray,
   set,
   n: i + 1,
   room: Math.floor(i / 4),
   ...options,
 }))
-// Each edition has its own fixture list. Never mutate Classic when loading
-// a trial or validating a picture made by another edition.
-export const trialMornings = [1, 6, 8]
-export const trialBoards = boards.map((b) => ({ ...b, roomy: trialMornings.includes(b.n) }))
-const revisions = {
-  4: { facing: { drum: 2 } },
-  7: { title: 'A Breezy Tea Party', tray: ['rail', 'fan'], spout: [260, 216], facing: { rail: 1, fan: 7 } },
-  8: {
-    tray: ['rail', 'fan', 'cord'],
-    set: [fixed('orange', 96, 160, { move: true }), ...boards[7].set.slice(1)],
-    orangeStops: [96, 128, 160, 192, 224, 256, 608, 640, 672, 704, 736],
-    spout: [508, 304],
-    facing: { fan: 7 },
-  },
-  9: {
-    tray: ['mirror', 'fan'],
-    set: [fixed('wheel', 448, 320, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'shutter' })],
-    auto: false,
-  },
-  10: { tray: ['fan', 'wheel', 'cord'], set: [fixed('mirror', 704, 512, { a: 1 })], auto: false },
-  11: { tray: ['fan', 'seesaw', 'cord'], set: [], facing: { fan: 6 } },
-}
-export const challengeBoards = boards.map((b) => ({ ...b, ...revisions[b.n], challenge: true, roomy: true }))
-export const comparisonBoards = boards.map((b) => ({ ...b, challenge: true, roomy: true, comparison: true }))
-export function boardsFor(edition) {
-  if (edition === 'challenge') return challengeBoards
-  if (edition === 'trial') return trialBoards
-  if (edition === 'classic') return boards
-  throw Error('Unknown edition')
-}
 export function orangeStop(b, x) {
   return b.orangeStops.reduce((best, p) => (Math.abs(p - x) < Math.abs(best - x) ? p : best))
 }
@@ -185,7 +130,7 @@ export function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
 }
 export function hookPoint(b, id) {
-  if (b.challenge && b.n === 11 && id === 'quilt') return [1120, 449]
+  if (b.n === 11 && id === 'quilt') return [1120, 449]
   if (id === 'lid') return [(b.bun || targets.bun)[0], (b.bun || targets.bun)[1] - 56]
   return targets[id]
 }
@@ -197,7 +142,7 @@ export const ballKinds = ['ball', 'heavy', 'light', 'orange']
 export const trayFor = (b, tinker, wins) => {
   if (!tinker) return b.tray
   const unlocked = new Set(b.tray)
-  for (const other of b.challenge && !b.comparison ? challengeBoards : boards)
+  for (const other of boards)
     if (wins[other.n]) {
       for (const k of [...other.tray, ...other.set.map((p) => p.kind)])
         if (parts[k] && k !== 'toaster') unlocked.add(k)
@@ -219,8 +164,7 @@ export function stock(b, layout, tinker, wins) {
       )
     if (
       (kind === 'mirror' && !b.ray) ||
-      (kind === 'cord' &&
-        (b.auto || (b.challenge && hooks(b).every((id) => b.set.some((p) => p.to === id))))) ||
+      (kind === 'cord' && hooks(b).every((id) => b.set.some((p) => p.to === id))) ||
       (kind === 'cord' && !hooks(b).length) ||
       (kind === 'feather' && !layout.some((p) => p.kind === 'basket'))
     )
@@ -255,7 +199,7 @@ export function toasterObstacle(x, y) {
   if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
   if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'
 }
-export function placement(b, layout, k, x, y, restoreTinker = false, restoring = false) {
+export function placement(b, layout, k, x, y, restoreTinker = false) {
   if (k === 'feather') {
     let basket,
       best = 115
@@ -276,22 +220,8 @@ export function placement(b, layout, k, x, y, restoreTinker = false, restoring =
     y = 160
     if (b.n === 3 && x > 384) return null
   }
-  if (k === 'rail' && b.water && (!b.challenge || b.comparison)) {
-    for (const [gx, gy] of [
-      [320, 288],
-      [640, 416],
-    ])
-      if (Math.hypot(x - gx, y - gy) <= 70) {
-        x = gx
-        y = gy
-      }
-  }
-  if (k === 'toaster') {
-    if (!b.roomy) y = 512
-    // Keep old shelf placements playable even at the edges. New drops
-    // account for the extended paddle, vent, pulley and the latch itself.
-    else if (!(restoring && y === 512) && toasterObstacle(x, y)) return null
-  }
+  // The toaster's extended paddle must clear the vent, the pulley and the latch.
+  if (k === 'toaster' && toasterObstacle(x, y)) return null
   if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
     if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
     x = 918

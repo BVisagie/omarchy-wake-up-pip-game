@@ -210,19 +210,6 @@ button.play {
   top: 1px;
   color: #ffe089;
 }
-.movebar {
-  display: flex;
-  gap: 12px;
-  position: absolute;
-  bottom: 15px;
-  left: 30px;
-}
-.movebar button {
-  height: 64px;
-}
-.movebar button:not(.gold) {
-  background: #132f43ee;
-}
 .clue {
   position: absolute;
   bottom: 103px;
@@ -445,7 +432,8 @@ input[type='range'] {
   animation: paintHour 0.58s ease-out;
 }
 
-/* The trial keeps the board and its hit coordinates at their original scale. */
+/* On a morning, the quiet stage keeps the board and its hit coordinates at
+   their original scale and moves the controls out of the way. */
 .roomy #works {
   opacity: 0.12;
 }
@@ -484,12 +472,6 @@ input[type='range'] {
 .roomy #tray button.play {
   min-width: 194px;
   padding-inline: 24px;
-}
-.edition {
-  color: #ffdf8c;
-  font-size: 30px;
-  font-weight: 900;
-  padding-left: 18px;
 }
 .idea {
   height: 128px;
@@ -534,13 +516,7 @@ button.example-label {
 
 <script>
 async function startPip(){
-const TRIAL = false || launchParam('trial') === 'room'
-const CHALLENGE = !TRIAL && (launchParam('edition') ? launchParam('edition')==='challenge' : false)
-const EDITION = CHALLENGE ? 'challenge' : TRIAL ? 'trial' : 'classic'
-const comparison=CHALLENGE && ['original','revised'].includes(launchParam('compare')) ? launchParam('compare') : ''
-if(CHALLENGE) document.title = 'Wake Up, Pip! · Challenge'
-else if(!TRIAL) document.title = 'Wake Up, Pip!'
-const NAME = CHALLENGE ? 'wake-up-pip-challenge' : TRIAL ? 'wake-up-pip-trial' : 'wake-up-pip';
+const NAME = 'wake-up-pip-challenge';
 const PALETTE = themed({
   mode: 'dark',
   background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
@@ -585,7 +561,7 @@ function random() {
 /**
  * @typedef {{id:string,kind:string,x:number,y:number,a:number,fixed?:boolean,
  *   move?:boolean,rotate?:boolean,parent?:string,from?:string,to?:string}} Piece
- * @typedef {{n:number,title:string,hint:string,room:number,tray:string[],set:Piece[]}} Board
+ * @typedef {{n:number,title:string,room:number,tray:string[],set:Piece[]}} Board
  */
 // Part entries give the label, available orientations and maximum loose count.
 const parts = {
@@ -627,130 +603,75 @@ const sky = { sun: true }
 const feather = { plume: true }
 const breakfast = { food: true }
 const boardRows = [
-  [
-    'Achoo!',
-    'Get the ball into the basket to lower the feather.',
-    ['rail'],
-    [ball(212, 202), fixed('drum', 616, 611), basket(918, 339)],
-    feather,
-  ],
+  ['Achoo!', ['rail'], [ball(212, 202), fixed('drum', 616, 611), basket(918, 339)], feather],
   [
     'Three Snores',
-    'Put the wheel in the path of a snore. Watch the blind.',
     [],
     [fixed('wheel', 448, 352, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'blind' })],
     { ...sky, hook: 'blind' },
   ],
-  [
-    'A Little Leverage',
-    'Turn the rail downhill. A heavy ball gives a bigger push.',
-    ['heavy', 'light', 'rail'],
-    [fixed('seesaw', 744, 552)],
-    { wind: true, facing: { rail: 1 } },
-  ],
+  ['A Little Leverage', ['heavy', 'light', 'rail'], [fixed('seesaw', 744, 552)], { wind: true, facing: { rail: 1 } }],
   [
     'Double Trouble',
-    'Catch the second bounce. Turn the drum to aim.',
     ['drum'],
     [ball(192, 168), fixed('drum', 192, 508, { kick: 1 }), basket(918, 339), rail(403, 456, 0.42)],
-    feather,
+    { ...feather, facing: { drum: 2 } },
   ],
   [
     'Breakfast in Bed',
-    'Connect the basket to the lid. Turn the fan towards Pip.',
     ['cord', 'fan'],
     [ball(190, 158), basket(190, 436)],
     { ...breakfast, hook: 'lid', facing: { fan: 7 } },
   ],
+  ['Pop Goes the Toast', ['rail', 'drum', 'toaster'], [ball(192, 162), fixed('fan', 212, 545)], { wind: true }],
   [
-    'Pop Goes the Toast',
-    'Bump the latch from below to let the breeze through.',
-    ['rail', 'drum', 'toaster'],
-    [ball(192, 162), fixed('fan', 212, 545)],
-    { wind: true },
-  ],
-  [
-    'The Great Tea Party',
-    'Use two gutters to guide cold drops onto Pip’s nose.',
-    ['rail', 'rail'],
+    'A Breezy Tea Party',
+    ['rail', 'fan'],
     [],
-    { water: true, spout: [196, 216], scale: 0.84, facing: { rail: [0, 1] } },
+    { water: true, spout: [260, 216], scale: 0.84, facing: { rail: 1, fan: 7 } },
   ],
   [
     'A Recipe for Disaster',
-    'Try cinnamon or cold water. The orange can power either.',
-    ['rail', 'fan', 'drum', 'cord'],
-    [fixed('orange', 202, 139), fixed('seesaw', 322, 489), basket(690, 535)],
-    { ...breakfast, water: true, hook: 'lid', spout: [492, 336], bun: [837, 641], facing: { rail: 1 } },
+    ['rail', 'fan', 'cord'],
+    [fixed('orange', 96, 160, { move: true }), fixed('seesaw', 322, 489), basket(690, 535)],
+    {
+      ...breakfast,
+      water: true,
+      hook: 'lid',
+      spout: [508, 304],
+      bun: [837, 641],
+      orangeStops: [96, 128, 160, 192, 224, 256, 608, 640, 672, 704, 736],
+      facing: { fan: 7 },
+    },
   ],
   [
     'Rise and Shine',
-    'Turn the mirror. Let the snores lift the shutter.',
-    ['fan', 'wheel'],
-    [mirror()],
-    { ...sky, ray: true, hook: 'shutter', auto: true },
+    ['mirror', 'fan'],
+    [fixed('wheel', 448, 320, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'shutter' })],
+    { ...sky, ray: true, hook: 'shutter' },
   ],
   [
     'A Patch of Blue',
-    'Point one fan at both the wheel and the cloud.',
-    ['fan', 'mirror'],
-    [fixed('wheel', 467, 321), fixed('mirror', 704, 512, { a: 1 })],
-    { ...sky, ray: true, hook: 'shutter', cloud: true, auto: true, facing: { fan: 6 } },
+    ['fan', 'wheel', 'cord'],
+    [fixed('mirror', 704, 512, { a: 1 })],
+    { ...sky, ray: true, hook: 'shutter', cloud: true, facing: { fan: 6 } },
   ],
-  [
-    'All Aboard!',
-    'Link the lever to the quilt. Catch the bird’s door on the same end.',
-    ['basket', 'seesaw', 'cord'],
-    [fixed('fan', 313, 473)],
-    { wind: true, hook: 'quilt' },
-  ],
+  ['All Aboard!', ['fan', 'seesaw', 'cord'], [], { wind: true, hook: 'quilt', facing: { fan: 6 } }],
   [
     'Five More Minutes',
-    'One cord, two covers. Choose sunlight or cinnamon.',
     ['rail', 'wheel', 'cord', 'drum'],
     [ball(181, 153), basket(578, 415), mirror(), fixed('fan', 416, 552, { a: 6, rotate: true })],
     { ...sky, ray: true, food: true, hook: 'mask', bun: [795, 648], facing: { rail: 1 } },
   ],
 ]
-const boards = boardRows.map(([title, hint, tray, set, options], i) => ({
+const boards = boardRows.map(([title, tray, set, options], i) => ({
   title,
-  hint,
   tray,
   set,
   n: i + 1,
   room: Math.floor(i / 4),
   ...options,
 }))
-// Each edition has its own fixture list. Never mutate Classic when loading
-// a trial or validating a picture made by another edition.
-const trialMornings = [1, 6, 8]
-const trialBoards = boards.map((b) => ({ ...b, roomy: trialMornings.includes(b.n) }))
-const revisions = {
-  4: { facing: { drum: 2 } },
-  7: { title: 'A Breezy Tea Party', tray: ['rail', 'fan'], spout: [260, 216], facing: { rail: 1, fan: 7 } },
-  8: {
-    tray: ['rail', 'fan', 'cord'],
-    set: [fixed('orange', 96, 160, { move: true }), ...boards[7].set.slice(1)],
-    orangeStops: [96, 128, 160, 192, 224, 256, 608, 640, 672, 704, 736],
-    spout: [508, 304],
-    facing: { fan: 7 },
-  },
-  9: {
-    tray: ['mirror', 'fan'],
-    set: [fixed('wheel', 448, 320, { move: true }), fixed('cord', 0, 0, { from: 'wheel', to: 'shutter' })],
-    auto: false,
-  },
-  10: { tray: ['fan', 'wheel', 'cord'], set: [fixed('mirror', 704, 512, { a: 1 })], auto: false },
-  11: { tray: ['fan', 'seesaw', 'cord'], set: [], facing: { fan: 6 } },
-}
-const challengeBoards = boards.map((b) => ({ ...b, ...revisions[b.n], challenge: true, roomy: true }))
-const comparisonBoards = boards.map((b) => ({ ...b, challenge: true, roomy: true, comparison: true }))
-function boardsFor(edition) {
-  if (edition === 'challenge') return challengeBoards
-  if (edition === 'trial') return trialBoards
-  if (edition === 'classic') return boards
-  throw Error('Unknown edition')
-}
 function orangeStop(b, x) {
   return b.orangeStops.reduce((best, p) => (Math.abs(p - x) < Math.abs(best - x) ? p : best))
 }
@@ -768,7 +689,7 @@ function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
 }
 function hookPoint(b, id) {
-  if (b.challenge && b.n === 11 && id === 'quilt') return [1120, 449]
+  if (b.n === 11 && id === 'quilt') return [1120, 449]
   if (id === 'lid') return [(b.bun || targets.bun)[0], (b.bun || targets.bun)[1] - 56]
   return targets[id]
 }
@@ -780,7 +701,7 @@ const ballKinds = ['ball', 'heavy', 'light', 'orange']
 const trayFor = (b, tinker, wins) => {
   if (!tinker) return b.tray
   const unlocked = new Set(b.tray)
-  for (const other of b.challenge && !b.comparison ? challengeBoards : boards)
+  for (const other of boards)
     if (wins[other.n]) {
       for (const k of [...other.tray, ...other.set.map((p) => p.kind)])
         if (parts[k] && k !== 'toaster') unlocked.add(k)
@@ -802,8 +723,7 @@ function stock(b, layout, tinker, wins) {
       )
     if (
       (kind === 'mirror' && !b.ray) ||
-      (kind === 'cord' &&
-        (b.auto || (b.challenge && hooks(b).every((id) => b.set.some((p) => p.to === id))))) ||
+      (kind === 'cord' && hooks(b).every((id) => b.set.some((p) => p.to === id))) ||
       (kind === 'cord' && !hooks(b).length) ||
       (kind === 'feather' && !layout.some((p) => p.kind === 'basket'))
     )
@@ -838,7 +758,7 @@ function toasterObstacle(x, y) {
   if (overlaps(430, 200, 490, 260)) return 'Keep the pulley clear'
   if (overlaps(625, 209, 756, 250)) return 'Keep the latch clear'
 }
-function placement(b, layout, k, x, y, restoreTinker = false, restoring = false) {
+function placement(b, layout, k, x, y, restoreTinker = false) {
   if (k === 'feather') {
     let basket,
       best = 115
@@ -859,22 +779,8 @@ function placement(b, layout, k, x, y, restoreTinker = false, restoring = false)
     y = 160
     if (b.n === 3 && x > 384) return null
   }
-  if (k === 'rail' && b.water && (!b.challenge || b.comparison)) {
-    for (const [gx, gy] of [
-      [320, 288],
-      [640, 416],
-    ])
-      if (Math.hypot(x - gx, y - gy) <= 70) {
-        x = gx
-        y = gy
-      }
-  }
-  if (k === 'toaster') {
-    if (!b.roomy) y = 512
-    // Keep old shelf placements playable even at the edges. New drops
-    // account for the extended paddle, vent, pulley and the latch itself.
-    else if (!(restoring && y === 512) && toasterObstacle(x, y)) return null
-  }
+  // The toaster's extended paddle must clear the vent, the pulley and the latch.
+  if (k === 'toaster' && toasterObstacle(x, y)) return null
   if (k === 'basket' && x >= 864 && x <= 928 && y >= 288 && y <= 384) {
     if (layout.some((p) => p.kind === 'basket' && p.x > 840)) return null
     x = 918
@@ -910,7 +816,6 @@ function placement(b, layout, k, x, y, restoreTinker = false, restoring = false)
 
 const stepTime = 1 / 120
 const gravity = 930
-const challengePhysics = (b) => b.challenge && !b.comparison
 const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
 const rad = (a) => (a * Math.PI) / 180
 const approach = (value, dest, rate) => value + clamp(dest - value, -rate, rate)
@@ -978,19 +883,8 @@ function machine(b, layout, phase = 0) {
       const a = rad(p.angle)
       return { ...p, m: Math.tan(a), half: 190 * Math.cos(a) * scaleOf(b, p) }
     })
-  if (challengePhysics(b)) fanStreams(s)
+  fanStreams(s)
   return s
-}
-// Pictures from earlier builds can depend on the old proximity trigger.
-// Only use it to play a stored win that would otherwise turn into a miss.
-function replayMachine(b, layout, phase) {
-  const replay = machine(b, layout, phase)
-  if (replay.toaster) {
-    const check = machine(b, layout, phase)
-    while (!check.outcome) step(check)
-    replay.legacyReplay = check.outcome === 'miss'
-  }
-  return replay
 }
 function cue(s, name, x = 720, strength = 1) {
   s.events.push({ name, x, strength, tick: s.tick })
@@ -1012,7 +906,7 @@ const toastSpeed = 730,
 function toastTop(y) {
   return Math.max(roof, y - 25 - toastSpeed ** 2 / (2 * toastGravity))
 }
-function trialToast(s, p, elapsed) {
+function flyToast(s, p, elapsed) {
   const start = p.y - 25
   const top = toastTop(p.y)
   const riseTime =
@@ -1034,7 +928,6 @@ function trialToast(s, p, elapsed) {
 function pressesPaddle(s, q, prevX, prevY) {
   const p = s.toaster
   if (!p || p.pluck || q.held) return false
-  if (s.legacyReplay) return near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31)
   const face = p.y + paddle.top
   const start = prevY + q.r
   if (q.vy <= 0 || q.y <= prevY || start > face || q.y + q.r < face) return false
@@ -1098,7 +991,7 @@ function limitDropSpeed(q) {
 }
 function roll(s, q, dt) {
   if (q.done || q.held) return
-  const windyDrop = q.kind === 'drop' && challengePhysics(s.b)
+  const windyDrop = q.kind === 'drop'
   const prev = q.y,
     prevX = q.x
   if (q.rail) {
@@ -1210,7 +1103,7 @@ function roll(s, q, dt) {
       q.rail = null
     }
   }
-  if (q.kind === 'drop' && (windyDrop ? crossesNose(q, prevX, prev) : near(q.x, q.y, 974, 548, 42))) {
+  if (windyDrop && crossesNose(q, prevX, prev)) {
     q.done = true
     s.hits++
     s.lastDrop = s.t
@@ -1231,7 +1124,7 @@ function airHit(stream, x, y) {
   const l = dx * stream.c + dy * stream.d
   return l >= 0 && l < stream.len && Math.abs(dx * stream.d - dy * stream.c) < stream.width
 }
-function challengeJetLength(s, p, c, d) {
+function jetLength(s, p, c, d) {
   // Measure from the fan centre, including the 49 units inside the housing.
   let end = 840 + 49
   if (c > 0.001) {
@@ -1256,19 +1149,15 @@ function fanStreams(s) {
     if (p.kind === 'fan') {
       const c = Math.cos(rad(p.angle)),
         d = Math.sin(rad(p.angle))
-      let len = 840
-      if (challengePhysics(b)) len = challengeJetLength(s, p, c, d)
-      else {
-        if (c > 0.99) len = Math.min(len, 987 - p.x - 49)
-        if (b.n === 6 && s.open < 0.8 && p.x < 460 && c > 0.99) len = Math.max(0, 460 - p.x - 49)
-      }
+      const len = jetLength(s, p, c, d)
       s.air.push({ x: p.x + c * 49, y: p.y + d * 49, c, d, len, width: 48 })
     }
 }
 function flow(s, dt) {
   const b = s.b
-  // Challenge also shows these jets before Run. Only the vent can change their reach.
-  if (!challengePhysics(b) || b.n === 6) fanStreams(s)
+  // The jets are measured when the machine is built, so they also show before
+  // Run. Only the vent can change their reach while it runs.
+  if (b.n === 6) fanStreams(s)
   const ex = s.breath > 0.5
   const snore = { x: 955, y: 544, c: -1, d: 0, len: 648, width: 66 }
   const feeds = (x, y) => s.air.some((f) => airHit(f, x, y))
@@ -1287,11 +1176,10 @@ function flow(s, dt) {
       p.down = approach(p.down, p.clicks / 3, dt * 1.65)
     }
   if (b.cloud) {
-    const jet = s.air.find((f) => airHit(f, 704, 320) && (!challengePhysics(b) || Math.abs(f.c) > 0.001))
+    const jet = s.air.find((f) => airHit(f, 704, 320) && Math.abs(f.c) > 0.001)
     if (jet) {
       if (!s.cloud) cue(s, 'cloud', 704)
-      const direction = challengePhysics(b) ? Math.sign(jet.c) : 1
-      s.cloud = clamp(s.cloud + direction * dt * 0.88, -1, 1)
+      s.cloud = clamp(s.cloud + Math.sign(jet.c) * dt * 0.88, -1, 1)
     }
   }
   if (b.wind) {
@@ -1328,8 +1216,7 @@ function sunbeam(s) {
     dx = 0,
     dy = 1
   const points = [[x, y]]
-  const clearance = challengePhysics(s.b) ? Math.abs(s.cloud) : s.cloud
-  if (s.b.cloud && clearance < 0.7) return { points: [...points, [704, 320]], hit: false }
+  if (s.b.cloud && Math.abs(s.cloud) < 0.7) return { points: [...points, [704, 320]], hit: false }
   for (let turn = 0; turn <= mirrors.length; turn++) {
     let dist = turn ? 355 : 600,
       hit
@@ -1413,8 +1300,7 @@ function drive(s, dt) {
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
       p.down = 1 - (1 - clamp(u / 0.12)) ** 3
-      if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) openLatch(s, p.x)
+      if (flyToast(s, p, u)) openLatch(s, p.x)
     }
   }
   for (const q of s.balls)
@@ -1457,7 +1343,7 @@ function step(s) {
   flow(s, dt)
   light(s)
   const busy = s.balls.some((q) => !q.done && !q.held)
-  const firstTooth = s.b.n === 9 && challengePhysics(s.b) && s.t <= 2.3
+  const firstTooth = s.b.n === 9 && s.t <= 2.3
   const active = s.toys.some(
     (p) =>
       (p.kind === 'seesaw' && p.down < p.load) ||
@@ -1477,8 +1363,11 @@ function step(s) {
 
 
 const rules = 1
+// Every save names its campaign. Saves from the retired Classic campaign and
+// the stage trial carry another name, or none, and are never restored.
+const edition = 'challenge'
 const wakeNames = ['tickle', 'light', 'scent', 'breeze', 'cold']
-const blank = (edition = 'classic') => ({
+const blank = () => ({
   edition,
   rules,
   phase: 0,
@@ -1563,36 +1452,26 @@ function validLayout(b, l, tinker, wins) {
       p.x,
       p.y,
       tinker,
-      true,
     )
     if (!pos || pos[0] !== p.x || pos[1] !== p.y || pos[2] !== p.parent) return false
   }
   return true
 }
-// Only the first trial visit may read the regular profile. Validate a copy
-// without invoking recovery or making any writes against the regular key.
-function seedTrial(storage, key) {
-  if (storage.getItem(key) !== null) return
-  const normal = storage.getItem('omarchy-game:wake-up-pip:state')
-  const copy = normal === null ? blank() : restore(JSON.parse(normal))
-  storage.setItem(key, JSON.stringify({ ...copy, edition: 'trial' }))
-}
-function restore(raw, recover = false, edition = 'classic') {
-  const levels = boardsFor(edition)
+function restore(raw, recover = false) {
   if (
     !raw ||
-    (raw.edition === undefined ? edition === 'challenge' : raw.edition !== edition) ||
+    raw.edition !== edition ||
     raw.rules !== rules ||
     raw.phase !== 0 ||
     ['wins', 'work', 'inventions'].some((k) => !raw[k] || Object.getPrototypeOf(raw[k]) !== Object.prototype)
   )
     throw Error('Different game version')
-  const result = blank(edition)
+  const result = blank()
   for (const k of ['music', 'effects'])
     if (Number.isFinite(raw[k]) && raw[k] >= 0 && raw[k] <= 1) result[k] = raw[k]
   for (const k of ['muted', 'reduce', 'ended']) if (raw[k] !== undefined) result[k] = raw[k] === true
-  if (levels.some((b) => b.n === raw.last)) result.last = raw.last
-  for (const b of levels) {
+  if (boards.some((b) => b.n === raw.last)) result.last = raw.last
+  for (const b of boards) {
     const n = b.n,
       w = raw.wins?.[n]
     if (w) {
@@ -1606,7 +1485,7 @@ function restore(raw, recover = false, edition = 'classic') {
       }
     }
   }
-  for (const b of levels)
+  for (const b of boards)
     for (const k of ['work', 'inventions']) {
       const l = raw[k]?.[b.n]
       if (l === undefined) continue
@@ -1621,28 +1500,21 @@ function restore(raw, recover = false, edition = 'classic') {
 
 // Import stays strict. Only startup may recover individual machines, and the
 // exact original is retained even when the previous version isn't valid JSON.
-function readBackup(raw, edition) {
-  // Before editions, only the stage trial wrapped its backups.
-  if (edition === 'trial') {
-    if (raw?.trial !== 'room' || (raw.edition !== undefined && raw.edition !== edition))
-      throw Error('Different edition')
-    return restore(raw.progress, false, edition)
-  }
-  if (raw?.trial !== undefined) throw Error('Different edition')
-  return restore(raw, false, edition)
+function readBackup(raw) {
+  return restore(raw)
 }
-function readProgress(storage, key, edition = 'classic') {
+function readProgress(storage, key) {
   const text = storage.getItem(key)
   const prior = storage.getItem(key + ':recovery')
   if (text === null) return { prior }
   let raw
   try {
     raw = JSON.parse(text)
-    return { data: restore(raw, false, edition), prior }
+    return { data: restore(raw), prior }
   } catch {
     let data
     try {
-      data = restore(raw, true, edition)
+      data = restore(raw, true)
     } catch {
       /* Unknown format. Keep the original. */
     }
@@ -1693,7 +1565,7 @@ function propDefs() {
   </defs>`;
 }
 
-function prop(kind, challenge = false) {
+function prop(kind) {
   const wood = '#582d2c', ink = '#182f43';
   const group = body => `<g stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
   const repeat = (count, draw) => Array.from({length: count}, (_, i) => draw(i)).join('');
@@ -1746,13 +1618,13 @@ function prop(kind, challenge = false) {
           ${[-20,0,20].map(x=>`<circle cx="${x}" cy="${x ? 3 : 5}" r="2.6" fill="#68343a"/><circle cx="${x-.6}" cy="${x ? 2 : 4}" r="1.6" fill="#ffdf92"/>`).join('')}
         </g>
         <path d="M-18 -14Q-14 -20 -6 -21" fill="none" stroke="#d7ece6" stroke-width="5"/>
-        ${challenge ? '<path d="M-11 13v9m11 -9v9m11 -9v9" stroke="#fff1bc" stroke-width="5"/>' : ''}`);
+        <path d="M-11 13v9m11 -9v9m11 -9v9" stroke="#fff1bc" stroke-width="5"/>`);
     case 'light':
       return group(`
         <circle r="16.5" fill="none" stroke="${ink}" stroke-width="15"/>
         <circle r="16.5" fill="none" stroke="url(#pr-mint)" stroke-width="9"/>
         <path d="M-15 -9Q-11 -16 -4 -17M3 13Q10 11 12 6" fill="none" stroke="#ffffc2" stroke-width="3.6"/>
-        ${challenge ? '<path d="M0 12v9" stroke="#14364b" stroke-width="9"/><path d="M0 12v9" stroke="#fff1bc" stroke-width="5"/>' : ''}`);
+        <path d="M0 12v9" stroke="#14364b" stroke-width="9"/><path d="M0 12v9" stroke="#fff1bc" stroke-width="5"/>`);
     case 'orange':
       return group(`
         <circle cy="2" r="26.2" transform="scale(1.0714 1)" fill="url(#pr-peel)" stroke="#783529" stroke-width="3.6"/>
@@ -2222,7 +2094,6 @@ function createActors(group, level) {
     mask = 0,
     door = 0,
     reduce = false,
-    challenge = false,
     contact,
     sniffing = false,
     blown = false,
@@ -2266,8 +2137,8 @@ function createActors(group, level) {
     const shade = sun && n === 2 ? ease(0.95, 0.35) : 0
     // Two endings. Follow the smell with the mask still on, then push it
     // up by hand. In sunlight, squint and stretch out of the quilt.
-    const uncover = challenge && n === 12 && sniff ? ease(0.71, 0.49) : 0
-    const sunStretch = challenge && n === 12 && sun ? ease(0.78, 0.47) : 0
+    const uncover = n === 12 && sniff ? ease(0.71, 0.49) : 0
+    const sunStretch = n === 12 && sun ? ease(0.78, 0.47) : 0
     const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
     const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
     const awake = end
@@ -2325,7 +2196,7 @@ function createActors(group, level) {
         pivot(1155, 618, 0.84 + 0.004 * tuck, 1 + 0.03 * inhale * rest),
     )
     opacity('blanket', n === 1 || toe || end ? 0 : 1)
-    const tug = challenge && n === 3 && cap > 0 && cap < 0.3 ? cap * motion * pulse(0, 0.29) : 0
+    const tug = n === 3 && cap > 0 && cap < 0.3 ? cap * motion * pulse(0, 0.29) : 0
     const flap = play && n === 3 ? Math.max(clamp(cap + tug), sit) : 0
     const woolLift = motion * (ah * 9 + achoo * 19 + pulse(start + 0.2, 0.43) * sit * 10)
     const lag = motion * (sneeze ? 13 * pulse(1.13, 0.37) - 6 * pulse(1.5, 0.29) : 9 * bounce)
@@ -2430,7 +2301,7 @@ function createActors(group, level) {
       // The quilt is hinged at the foot of the bed. The corner moves with
       // the cord while the hem and hand stitching follow its changing curve.
       const pull = clamp(quilt)
-      const x = toe ? 1040 : n === 11 ? (challenge ? 1120 + 130 * pull : 1098 + 134 * pull) : 970 + 227 * pull
+      const x = toe ? 1040 : n === 11 ? 1120 + 130 * pull : 970 + 227 * pull
       const y = toe ? 498 : n === 11 ? 449 - 34 * pull : 565 - 65 * pull - 3 * inhale
       const mid = (x + 1340) / 2,
         sag = n === 11 ? 34 : 24
@@ -2528,7 +2399,7 @@ function createActors(group, level) {
     const underToast = n === 6 && miss ? beat(0.25, 1.24, 0.26) : 0
     const squish = motion * ((toe || n === 6) && miss ? pulse(0, 0.39) : toe && won ? pulse(1.32, 0.37) : 0)
     const flit = motion * (call * (toe ? 0.17 : 0.72) + 0.86 * achoo + 0.45 * surprise)
-    const bow = n === 11 && won ? (challenge ? beat(0.86, 1.77, 0.28) : pulse(1.15, 0.39)) : 0
+    const bow = n === 11 && won ? beat(0.86, 1.77, 0.28) : 0
     const fluff = blown ? 1 + 0.12 * motion * Math.sin(clock * 3) : 0
     const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
     const birdX = end ? 1293 : 1227 - 246 * step
@@ -2553,7 +2424,7 @@ function createActors(group, level) {
     move(
       'birdBody',
       tr(-13 * lean, 9 * lean + 12 * squish + 2 * doze) +
-        rot(contact ? Math.max(-42, Math.min(20, bearing * 55)) : turnHead - (challenge ? 28 * bow : 0)) +
+        rot(contact ? Math.max(-42, Math.min(20, bearing * 55)) : turnHead - 28 * bow) +
         scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
     )
     const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
@@ -2580,7 +2451,7 @@ function createActors(group, level) {
       tr(-2 + 2 * oops, 2 + 1.5 * lean - 6 * underToast - 4 * follow))
     move('birdBrow', rot(-19 * oops, -29, -38) + tr(0, -4 * oops + 4 * shut))
     if (n === 9) {
-      const shades = challenge && sun ? ease(0.1, 0.24) : oops
+      const shades = sun ? ease(0.1, 0.24) : oops
       opacity('shades', shades)
       move('shades', tr(0, -27 * (1 - shades) - 9 * (miss ? pulse(0.88, 0.4) : 0)))
     }
@@ -2599,7 +2470,7 @@ function createActors(group, level) {
       )
       opacity('umbrella', play ? 1 : 0)
     }
-    if (challenge) return { faceX, faceY, sit }
+    return { faceX, faceY, sit }
   }
   update({})
   return update
@@ -3450,7 +3321,6 @@ const screw = (x, y) =>
   circle(x, y, 10, 'url(#pr-rivet)', '#703231') + path(`M${x - 5} ${y + 3}l10 -6`, '#9b4626', 3)
 const string = (d) => path(d, '#33243a', 7) + path(d, '#ffc471', 4)
 const ring = (x, y, r = 35, c = '#fff1aa') => circle(x, y, r, '#aadfff16', c, 4)
-const challengeArt = () => b.challenge && !b.comparison
 let renderer,
   scene,
   camera,
@@ -3511,7 +3381,7 @@ function buildStage() {
       <path d="M0 -5L600 -15V15L0 5Z" fill="url(#sun-shaft)" opacity=".66"/>
     </g>
     <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4, 5, 3, '#87d7cc', 'none')}${circle(4, 3.8, 3, '#051c2d')}</pattern>
-    ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k, b.challenge)}</g>`).join('')}
+    ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k)}</g>`).join('')}
   </defs>`
   if (!window.THREE) return
   const canvas = $('works'),
@@ -3564,7 +3434,7 @@ function buildStage() {
 }
 function roomArt() {
   $('room').className = 'room' + b.room
-  const quiet = roomy()
+  const quiet = isBoard()
   let wall = ''
   if (b.room === 1) {
     wall += many(
@@ -3595,7 +3465,7 @@ function roomArt() {
   )
   wall += many(quiet ? 18 : 110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
   for (const x of [6, 1434]) wall += rod(`M${x} -25V760`, 22)
-  $('wall').innerHTML = wall + (challengeArt() ? '<g id="drafts"></g>' : '')
+  $('wall').innerHTML = wall + '<g id="drafts"></g>'
   animateActors = createActors($('cast'), b.n)
   $('cast').setAttribute('transform', ['title', 'ending'].includes(state) ? 'translate(-100 -3)' : '')
 }
@@ -3611,7 +3481,7 @@ function cradle(p) {
     y = p.y + 42 * p.down
   const top = Math.max(52, y - 100)
   // Keep the five right-hand orange paths clear between the basket's stays.
-  if (challengeArt() && b.n === 8 && p.fixed)
+  if (b.n === 8 && p.fixed)
     return [-1, 1]
       .map((side) => {
         const u = x + side * 126
@@ -3649,19 +3519,17 @@ function piece(p, t) {
   const { kind: k, x, y, down = 0, flash = 0 } = p
   const a = angles(p)[p.a] || 0
   switch (k) {
-    case 'drum':
-      if (challengeArt()) {
-        const nudge = b.n === 4 && !p.fixed && a < 0 && state === 'miss'
-        const recoil = data.reduce ? 0 : flash
-        const spring = nudge ? (data.reduce ? 9 : 13 * Math.sin(age * 8) ** 2) : 0
-        const arrow = `M0 29V${-32 - spring}m-16 16l16 -16 16 16`
-        return `<g transform="translate(${x} ${y})">
-          <g transform="translate(0 ${19 * recoil}) scale(1 ${1 - 0.22 * recoil})">${use(k)}</g>
-          <g transform="rotate(${(p.kick || a) * 32}) translate(0 ${12 * recoil})">
-            ${path(arrow, '#562839', 14)}${path(arrow, '#fff3aa', 7)}
-          </g></g>`
-      }
-      return `<g transform="translate(${x} ${y}) scale(1 ${1 - 0.22 * flash})">${use(k)}${path('M0 33v-58m-15 14L0 -25l15 14', '#fff7bf', 7, `transform="rotate(${(p.kick || a) * 27})"`)}</g>`
+    case 'drum': {
+      const nudge = b.n === 4 && !p.fixed && a < 0 && state === 'miss'
+      const recoil = data.reduce ? 0 : flash
+      const spring = nudge ? (data.reduce ? 9 : 13 * Math.sin(age * 8) ** 2) : 0
+      const arrow = `M0 29V${-32 - spring}m-16 16l16 -16 16 16`
+      return `<g transform="translate(${x} ${y})">
+        <g transform="translate(0 ${19 * recoil}) scale(1 ${1 - 0.22 * recoil})">${use(k)}</g>
+        <g transform="rotate(${(p.kick || a) * 32}) translate(0 ${12 * recoil})">
+          ${path(arrow, '#562839', 14)}${path(arrow, '#fff3aa', 7)}
+        </g></g>`
+    }
     case 'basket':
       return use(k, x, y + 42 * down)
     case 'seesaw':
@@ -3672,24 +3540,18 @@ function piece(p, t) {
     case 'fan':
       return (
         use(k, x, y) +
-        use('blades', x, y, challengeArt() && data.reduce ? 0 : t * 233) +
-        (challengeArt()
-          ? `<g transform="translate(${x} ${y}) rotate(${a})">${streamer(52, -32, 0, Math.sin(t * 16), 0.7)}</g>`
-          : '') +
+        use('blades', x, y, data.reduce ? 0 : t * 233) +
+        `<g transform="translate(${x} ${y}) rotate(${a})">${streamer(52, -32, 0, Math.sin(t * 16), 0.7)}</g>` +
         path(`M${x + 68} ${y}h28l-12 -11m12 11l-12 11`, '#bcffce', 6, `transform="rotate(${a} ${x} ${y})"`)
       )
     case 'wheel':
-      if (challengeArt()) return use(k, x, y, data.reduce ? 30 * (p.clicks || 0) : p.turn || 0) + ratchet(p)
-      return (
-        use(k, x, y, p.turn || 0) +
-        many(3, (i) => circle(x - 22 + 22 * i, y + 88, 8, i < p.clicks ? '#ffe481' : '#1c3745', '#e8a962'))
-      )
+      return use(k, x, y, data.reduce ? 30 * (p.clicks || 0) : p.turn || 0) + ratchet(p)
     case 'toaster': {
       const top = y + paddle.top + paddle.travel * down
       return (
         (p.toast ? use('toast', ...p.toast) : use('toast', x, y - 38)) +
         rod(`M${x + paddle.left + 10} ${top + 10}H${x - 60}`, 14) +
-        (challengeArt() ? path(`M${x + paddle.left + 8} ${top + 10}h44`, '#ea5d40', 14) : '') +
+        path(`M${x + paddle.left + 8} ${top + 10}h44`, '#ea5d40', 14) +
         path(`M${x + paddle.left + 9} ${top + 5}H${x + paddle.right}`, '#fff3b3', 5) +
         use(k, x, y)
       )
@@ -3716,7 +3578,7 @@ function sunlight(s, t) {
   // The blind rises in thirds. Let the glow spread during the last lift.
   const opening = throughBlind ? clamp((s.blind - 0.72) / 0.26) : 1
   if (!opening) return { back: '', front: '' }
-  const lit = throughBlind || ((b.n === 12 || s.shutter > 0.9) && (challengeArt() ? s.t > 0 : !editable()))
+  const lit = throughBlind || ((b.n === 12 || s.shutter > 0.9) && s.t > 0)
   if (!lit) return { back: line(pts, '#ffec9aac', 4, 'stroke-dasharray="9 13"'), front: '' }
   const [x, y] = pts[0]
   let back = '',
@@ -3870,7 +3732,6 @@ function connections(s, pose) {
 }
 function scenery(s, t, light) {
   let g = ''
-  const revised = challengeArt()
   for (const p of s.toys) {
     const { x, y } = p
     if (ballKinds.includes(p.kind)) {
@@ -3886,7 +3747,7 @@ function scenery(s, t, light) {
     if (p.kind === 'basket') g += cradle(p)
   }
   if (b.n === 1) {
-    const r = state === 'won' && !(revised && data.reduce) ? clamp((age - 1.06) / 1.5) : 0
+    const r = state === 'won' && !data.reduce ? clamp((age - 1.06) / 1.5) : 0
     g += rod('M172 707V580') + use('wheel', 172, 580, 1050 * (1 - (1 - r) ** 2), 0.9)
   }
   if (b.n === 2) {
@@ -3900,15 +3761,11 @@ function scenery(s, t, light) {
     g +=
       many(3, (i) => path(`M456 ${100 + ((i + 1) * (247 - h)) / 3}h139`, '#77c1b6', 5)) +
       rod(`M421 ${360 - h}H633`, 18)
-    if (revised) {
-      const breath = data.reduce
-        ? 1
-        : Math.sin(((state === 'run' ? s.breath * 1.76 : t) * 2 * Math.PI) / 1.76)
-      g += streamer(322, 501, 145 - 36 * breath, Math.sin(t * 12), 1.1)
-      g += many(3, (i) =>
-        circle(598 - 23 * i, 343 - h, 6, i < Math.round(3 * s.blind) ? '#fff1af' : '#173849', '#f7be6e', 2),
-      )
-    }
+    const breath = data.reduce ? 1 : Math.sin(((state === 'run' ? s.breath * 1.76 : t) * 2 * Math.PI) / 1.76)
+    g += streamer(322, 501, 145 - 36 * breath, Math.sin(t * 12), 1.1)
+    g += many(3, (i) =>
+      circle(598 - 23 * i, 343 - h, 6, i < Math.round(3 * s.blind) ? '#fff1af' : '#173849', '#f7be6e', 2),
+    )
     g += light.back
   }
   if (b.n === 3)
@@ -3919,32 +3776,22 @@ function scenery(s, t, light) {
   if (b.water) {
     const [x, y] = b.spout
     const a = 45 + (b.n === 7 ? 30 : s.tilt * 30)
-    g += revised ? jugArt(s, x, y, a) : use('jug', x - 70, y - 38, a)
-    if (!revised && b.n === 8) g += rod(`M436 ${482 - s.tilt * 28}V374`)
+    g += jugArt(s, x, y, a)
     if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) g += use('drop', x, y, 0, 0.68 + 0.23 * Math.sin(t * 7))
-    if (!b.challenge && state !== 'run' && state !== 'won')
-      for (const [x, y] of [
-        [320, 288],
-        [640, 416],
-      ])
-        g += ring(x, y, 16, '#95ecff') + circle(x, y, 6, '#a4eaff')
-    if (revised)
-      g += many(b.n === 7 ? 3 : 1, (i) => {
-        const u = x - 154 - i * 30,
-          v = y - 47
-        return (
-          circle(u, v, 14, '#17364c', i < s.hits ? '#fff1ab' : '#739da9', 2) +
-          `<g opacity="${i < s.hits ? 1 : 0.52}">${use('drop', u, v, 0, 0.73)}</g>`
-        )
-      })
-    else if (s.hits)
-      g += many(3, (i) => circle(918 + i * 26, 636, 9, i < s.hits ? '#93ecff' : '#163849', '#b1eeff'))
+    g += many(b.n === 7 ? 3 : 1, (i) => {
+      const u = x - 154 - i * 30,
+        v = y - 47
+      return (
+        circle(u, v, 14, '#17364c', i < s.hits ? '#fff1ab' : '#739da9', 2) +
+        `<g opacity="${i < s.hits ? 1 : 0.52}">${use('drop', u, v, 0, 0.73)}</g>`
+      )
+    })
   }
   if (b.food) {
     const [x, y] = b.bun || targets.bun
     g += rod(`M${x - 86} ${y + 49}h172`, 16) + use('bun', x, y)
     if (b.n !== 12) g += use('lid', x, y - 22 - 149 * s.lid, -9 * s.lid)
-    if (revised && b.n !== 12) {
+    if (b.n !== 12) {
       const top = y - 56 - 149 * s.lid
       const wind = s.t && s.air.find((f) => airHit(f, x, top) || airHit(f, x, top - 24))
       const angle = wind ? (Math.atan2(wind.d, wind.c) * 180) / Math.PI : 63
@@ -3962,15 +3809,13 @@ function scenery(s, t, light) {
       rod(`M460 ${458 - 165 * s.open}v163`, 26) +
       many(4, (i) => path(`M449 ${478 + i * 40 - 165 * s.open}h22`, '#ffdfa0', 6))
   }
-  if (b.n === 11)
-    g += revised ? birdDoor(s) : rod(`M1140 266L870 ${260 + 78 * s.door}`, 22) + screw(1140, 266)
+  if (b.n === 11) g += birdDoor(s)
   if (b.ray) {
     g += circle(704, 124, 44, '#fff6c1', '#ffbc63', 10) + shine(704, 124, 2)
-    if (b.cloud)
-      g += revised ? rod('M409 320H999', 9) + screw(409, 320) + screw(999, 320) : rod('M621 319H962', 9)
+    if (b.cloud) g += rod('M409 320H999', 9) + screw(409, 320) + screw(999, 320)
     g += light.back
     if (b.n !== 12) g += rod(`M${642 - 124 * s.shutter} 178h124`, 25)
-    if (revised && b.n !== 12) {
+    if (b.n !== 12) {
       g += halo(704, 145, 33)
       g += many(3, (i) =>
         circle(
@@ -3983,31 +3828,7 @@ function scenery(s, t, light) {
         ),
       )
     }
-    if (b.cloud) g += revised ? skyRunner(s, t) : use('cloud', 704 + s.cloud * 195, 320)
-  }
-  if (revised) return g
-  for (const p of s.layout
-    .filter((p) => p.kind === 'cord')
-    .concat(b.auto ? [{ from: s.toys.find((p) => p.kind === 'wheel')?.id, to: 'shutter' }] : [])) {
-    const source = s.toys.find((v) => v.id === p.from)
-    if (!source) continue
-    let [x, y] = outlet(source),
-      [u, v] = hookPoint(b, p.to)
-    y += source.down * (source.kind === 'wheel' ? 0 : source.kind === 'seesaw' ? -source.side * 28 || 0 : 42)
-    v -= (s[p.to] || 0) * ({ lid: 149, blind: 123, quilt: 90, mask: 75 }[p.to] || 0)
-    if (p.to === 'shutter') u -= 124 * s.shutter
-    if (p.to === 'quilt' && b.n === 11) {
-      u = 1120 + 130 * s.quilt
-      v = 449 - 34 * s.quilt
-    }
-    if (p.to === 'blind') v = 360 - 244 * s.blind
-    const h = 96
-    g +=
-      string(`M${x} ${y}V${h}H${u}V${v}`) +
-      use('pulley', x, h) +
-      use('pulley', u, h) +
-      use('hook', x, y) +
-      use('hook', u, v)
+    if (b.cloud) g += skyRunner(s, t)
   }
   return g
 }
@@ -4019,7 +3840,7 @@ function paint(id, html) {
   }
 }
 function breeze(x, y, a, len, t, preview = false) {
-  const span = challengeArt() ? 37 : 24
+  const span = 37
   return (
     `<g transform="translate(${x} ${y}) rotate(${a})" opacity="${preview ? 0.42 : 0.76}">` +
     many(3, (i) =>
@@ -4054,7 +3875,7 @@ function waterBead(q, s) {
 // remember its loaded pose as well. Never advance or edit the old machine.
 let lastRun, doorPose, beadTrail
 function stagePose(s) {
-  if (!challengeArt() || !s) return s
+  if (!s) return s
   if (state === 'won' && b.n === 11) {
     const door = data.reduce ? s.door : 1 - clamp((age - 0.56) * 1.9)
     const toys = s.toys.map((p) => (p.kind === 'seesaw' && p.load ? { ...p, down: door } : p))
@@ -4137,7 +3958,7 @@ const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
 // plume for drawing, hit testing and the selection ring.
 function featherPose(
   basket,
-  swing = challengeArt() && data.reduce ? 0 : 46 * Math.sin((clock / 1.76) * Math.PI * 2),
+  swing = data.reduce ? 0 : 46 * Math.sin((clock / 1.76) * Math.PI * 2),
 ) {
   const x = basket.x - 12,
     y = basket.y + 104 + 42 * (basket.down || 0)
@@ -4151,17 +3972,12 @@ function draw() {
     renderer.render(scene, camera)
     prevClock = clock
   }
-  const t = data.reduce || (challengeArt() && state === 'miss') ? 0 : clock,
+  const t = data.reduce || state === 'miss' ? 0 : clock,
     idle = (clock / 1.76) % 1
   const editing = editable(),
-    revised = challengeArt(),
     s = stagePose(sim)
   const phase = state === 'run' || state === 'won' ? s.breath : idle
-  const nearNose = revised && s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
-  if (!revised && b.n === 11 && state === 'won') {
-    s.door = 1 - clamp((age - 0.56) * 1.9)
-    for (const lever of s.toys) if (lever.kind === 'seesaw' && lever.load) lever.down = s.door
-  }
+  const nearNose = s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
   const pose = animateActors({
     time: clock,
     breath: phase,
@@ -4172,10 +3988,9 @@ function draw() {
     mask: s?.mask,
     quilt: s?.quilt,
     door: s?.door,
-    challenge: revised,
-    contact: revised && state === 'miss' && missFocus(s),
+    contact: state === 'miss' && missFocus(s),
     sniffing: nearNose && (b.n !== 12 || s.quilt > 0.8),
-    blown: revised && b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),
+    blown: b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),
     reduce: data.reduce,
   })
   if (!isBoard()) {
@@ -4190,26 +4005,24 @@ function draw() {
     }
     return
   }
-  if (b.roomy) {
-    if (clock >= titleUntil) $('scene-title')?.remove()
-    $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
-  }
-  const links = revised && hooks(b).length ? connections(s, pose) : { back: '', front: '' }
+  if (clock >= titleUntil) $('scene-title')?.remove()
+  $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
+  const links = hooks(b).length ? connections(s, pose) : { back: '', front: '' }
   const light = b.sun ? sunlight(s, t) : { front: '' }
   paint('fixtures', scenery(s, t, light) + links.back)
   let toys = '',
     fx = light.front,
     above = '',
-    drafts = revised ? windArt(s, t, editing && !s.t) : ''
+    drafts = windArt(s, t, editing && !s.t)
   for (const q of s.balls)
     if (!q.done) {
-      let img = use(q.kind, q.x, q.y, revised && data.reduce ? 0 : (q.spin * 180) / Math.PI)
-      if (revised && held?.id === q.id) img = `<g opacity=".23">${img}</g>`
-      if (revised && q.kind === 'drop') above += waterBead(q, s)
-      else if (b.n === 6 || (revised && q.kind === 'orange' && !q.held)) above += img
+      let img = use(q.kind, q.x, q.y, data.reduce ? 0 : (q.spin * 180) / Math.PI)
+      if (held?.id === q.id) img = `<g opacity=".23">${img}</g>`
+      if (q.kind === 'drop') above += waterBead(q, s)
+      else if (b.n === 6 || (q.kind === 'orange' && !q.held)) above += img
       else toys += img
     }
-  for (const p of (revised && held ? sim : s).toys) {
+  for (const p of (held ? sim : s).toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
     if (p.bump && !data.reduce && s.t - p.bump < 0.32) {
@@ -4219,27 +4032,22 @@ function draw() {
       )
     }
     if (p.kind === 'basket' && ((b.plume && p.fixed) || s.toys.some((v) => v.parent === p.id))) {
-      const drift = revised && data.reduce ? 0 : 46 * Math.sin(phase * Math.PI * 2)
+      const drift = data.reduce ? 0 : 46 * Math.sin(phase * Math.PI * 2)
       const swing =
         p.swing === undefined
           ? drift
-          : state === 'run' && s.t < 0.15 && !(revised && data.reduce)
+          : state === 'run' && s.t < 0.15 && !data.reduce
             ? p.swing + (idleSwing - p.swing) * (1 - s.t / 0.15)
             : p.swing
       const { x, y } = featherPose(p, swing)
       img += string(`M${x} ${y - 46}v46`) + use('feather', x, y, -swing) + screw(x, y)
     }
-    if (p.kind === 'fan' && !revised) {
-      const f = s.air.find((f) => Math.hypot(f.x - p.x, f.y - p.y) < 52)
-      const len = f ? f.len + 49 : b.n === 6 ? 247 : Math.min(880, 970 - p.x)
-      fx += breeze(p.x, p.y, p.angle, len, t, editing)
-    }
-    if (b.roomy && held?.id === p.id) img = `<g opacity=".23">${img}</g>`
+    if (held?.id === p.id) img = `<g opacity=".23">${img}</g>`
     if (p.kind === 'basket') above += img
     else toys += img
   }
-  if ([1, 2, 4, 9, 12].includes(b.n) || (revised && b.n === 10) || s.toys.some((p) => p.kind === 'wheel')) {
-    const still = revised && (data.reduce || state === 'miss')
+  if ([1, 2, 4, 9, 10, 12].includes(b.n) || s.toys.some((p) => p.kind === 'wheel')) {
+    const still = data.reduce || state === 'miss'
     const ex = still || phase > 0.5,
       frac = still ? 0.48 : (phase * 2) % 1,
       len = [1, 4].includes(b.n) ? 199 : 648
@@ -4258,33 +4066,32 @@ function draw() {
           const u = (frac + i / 3) % 1
           return circle(945 - len * u, 544, 6 + u * 46, 'none', `rgba(174,245,219,${0.45 * (1 - u)})`, 4)
         })
-      if (revised) drafts += breath
-      else fx += breath
+      drafts += breath
     }
   }
-  if (revised) paint('drafts', drafts)
+  paint('drafts', drafts)
   if (b.n === 7 && s.hits && s.hits < 3 && s.t - s.lastDrop < 0.32) {
-    const u = revised && data.reduce ? 0.92 : Math.sin(((s.t - s.lastDrop) * Math.PI) / 0.32)
+    const u = data.reduce ? 0.92 : Math.sin(((s.t - s.lastDrop) * Math.PI) / 0.32)
     fx +=
       path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#602839', 17) +
       path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#ff8480', 10)
     fx += use('drop', 974, 556, 0, u * 0.68)
   }
   if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
-  if (revised && b.n === 3) {
+  if (b.n === 3) {
     const h = 399 - 86 * s.cap
     fx += string(`M1060 ${h}L1110 ${441 - s.cap * 132}`) + screw(1110, 441 - s.cap * 132)
     if (s.cap > 0 && s.cap < 0.4) fx += path('M1084 389l-8 -15m25 11v-18', '#fff1aa', 5)
   }
-  if (revised && b.n === 6) {
+  if (b.n === 6) {
     if (s.latchHit) fx += shine(s.latchHit, latchBar.y, 1.65)
     else if (s.t) fx += path('M446 512q-18 -9 -12 -24m12 78q-17 11 -12 24', '#b4ffe8', 5)
   }
-  if (revised && b.n === 12 && s.t && s.mask < 0.88 && sunbeam(s).hit)
+  if (b.n === 12 && s.t && s.mask < 0.88 && sunbeam(s).hit)
     fx += circle(1044, 522, 35, '#ffe86e66') + shine(1044, 522, 1.55)
   if (s.ribbon.length > 1) {
     const stop =
-      revised && b.n === 12 && s.quilt <= 0.8
+      b.n === 12 && s.quilt <= 0.8
         ? s.ribbon.findIndex(([x, y]) => Math.hypot(x - 974, y - 548) < 44)
         : -1
     const ribbon = stop < 0 ? s.ribbon : s.ribbon.slice(0, stop + 1)
@@ -4294,14 +4101,10 @@ function draw() {
     ])
     fx += line(pts, '#e2774e77', 21) + line(pts, '#ffe8a5', 6)
     fx += many(Math.floor(pts.length / 10), (i) => shine(...pts[i * 10], 0.58))
-    if (revised && pts.length > 4) fx += cinnamon(pts, stop >= 0)
+    if (pts.length > 4) fx += cinnamon(pts, stop >= 0)
   }
   if (trace.length && editing) {
-    if (revised) fx += missMarks()
-    else {
-      if (lastContact) fx += ring(...lastContact, 29, '#ffe38b99')
-      fx += many(trace.length, (i) => (i % 2 ? '' : circle(...trace[i], 4, '#ffe38b99')))
-    }
+    fx += missMarks()
     if (state === 'miss' && age > 1.3) {
       state = 'edit'
       ui()
@@ -4345,7 +4148,7 @@ function markers() {
           : [p.x, p.y]
       g += ring(...center, 51)
     }
-    if (challengeArt() && held?.id === p.id) continue
+    if (held?.id === p.id) continue
     if (p.rotate || p.move || p.kind === 'mirror') {
       const x = p.x + 49,
         y = p.y - 51
@@ -4362,8 +4165,6 @@ function markers() {
         )
     }
   }
-  for (const port of portsFor())
-    if (!challengeArt() && !held && zone !== 'hooks') g += use('hook', port.x, port.y)
   if (held?.kind === 'cord' || zone === 'hooks') {
     const ports = portsFor()
     if (held?.from) {
@@ -4375,18 +4176,14 @@ function markers() {
         (g += ring(x, y, i === focusIndex.hooks ? 45 : 33, '#89ffbc') + use('hook', x, y, 0, 1.5)),
     )
   }
-  if (CHALLENGE && hint && hint < 3) {
+  if (hint && hint < 3) {
     const target = noticeFor(b)[hint + 1]
     const focus = typeof target === 'string' ? layout.findLast((p) => p.kind === target) : null
     const [x, y] = focus ? [focus.x, focus.y] : target
     const r = 46 + (data.reduce ? 0 : 5 * Math.sin(clock * 5))
     g += '<g id="look-here">' + ring(x, y, r, '#ffec91') + shine(x + 34, y - 35, 0.86) + '</g>'
   } else if (hint) {
-    const example = CHALLENGE
-      ? plansFor(b)[exampleIndex].slice(3)
-      : hint === 2
-        ? secondHints[b.n]
-        : hints[b.n - 1]
+    const example = plansFor(b)[exampleIndex].slice(3)
     g += '<g id="example-pieces">'
     for (const [k, x, y, a = 0] of example) {
       if (k === 'cord') {
@@ -4396,7 +4193,7 @@ function markers() {
           const start = outlet(src),
             end = hookPoint(b, y)
           g += line([start, end], '#ffda79', 6, 'stroke-dasharray="9 11"')
-          if (CHALLENGE) g += ring(...start, 24) + ring(...end, 24)
+          g += ring(...start, 24) + ring(...end, 24)
         }
       } else if (!layout.some((p) => p.kind === k && p.x === x && p.y === y && p.a === a)) {
         g += `<g opacity=".44">${piece(makePiece(k, x, y, k, { a }), 0)}</g>` + ring(x, y)
@@ -4405,12 +4202,11 @@ function markers() {
     g += '</g>'
   }
   if (held && held.kind !== 'cord') {
-    if (held.kind === 'fan' && !challengeArt()) g += breeze(...pointer, angles(held)[held.a], 404, 0, true)
     if (ballKinds.includes(held.kind) && !(held.kind === 'orange' && b.orangeStops))
       g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
     const pos = dropAt(...pointer)
     const [x, y] = pos || pointer
-    if (b.roomy && held.kind === 'toaster' && !pos) {
+    if (held.kind === 'toaster' && !pos) {
       const label = toasterObstacle(snap(x), snap(y)) || 'Try a free peg'
       const tx = clamp(x, 225, 1215),
         ty = y < 200 ? y + 100 : y - 122
@@ -4418,7 +4214,7 @@ function markers() {
         <rect x="-195" y="-25" width="390" height="50" rx="22" fill="#271e2f" stroke="#ffac84" stroke-width="3"/>
         <text fill="#ffe1ba" font-size="23" text-anchor="middle" y="8">${label}</text></g>`
     }
-    if (b.roomy && held.kind === 'toaster' && pos) {
+    if (held.kind === 'toaster' && pos) {
       const top = toastTop(y)
       g +=
         '<g id="toast-guide">' +
@@ -4494,7 +4290,7 @@ const observations = [
     [990, 548],
   ],
 ]
-const challengeExamples = {
+const examples = {
   1: [['Basket', 'basket', 'tickle', ['rail', 320, 416]]],
   2: [['Snore', 'wheel', 'light', ['wheel', 448, 544]]],
   3: [['Heavy ball', 'heavy', 'breeze', ['heavy', 192, 160], ['rail', 320, 352]]],
@@ -4529,24 +4325,10 @@ const challengeExamples = {
     ['Cinnamon', 'bun', 'scent', ['rail', 320, 320], ['cord', 'basket', 'quilt'], ['fan', 416, 552]],
   ],
 }
-const oldExamples = {
-  7: [['Two gutters', 'rail', 'cold', ['rail', 320, 288], ['rail', 640, 416]]],
-  8: [
-    ['Cold drops', 'jug', 'cold', ['rail', 640, 416]],
-    ['Cinnamon', 'bun', 'scent', ['rail', 320, 288], ['cord', 'basket', 'lid'], ['fan', 128, 544]],
-  ],
-  9: [challengeExamples[9][0]],
-  10: [['One breeze', 'fan', 'light', ['fan', 192, 320]]],
-  11: [['Bird power', 'seesaw', 'breeze', ['seesaw', 992, 320], ['cord', 'seesaw', 'quilt']]],
-}
 function plansFor(board) {
-  return (board.comparison && oldExamples[board.n]) || challengeExamples[board.n]
+  return examples[board.n]
 }
 function noticeFor(board) {
-  if (board.comparison && board.n === 7)
-    return ['How could three drops reach Pip?', 'A drop can run along a slope.', [974, 548], board.spout]
-  if (board.comparison && board.n === 9)
-    return ['Can you aim the sunshine at Pip?', 'Which toy could open the shutter?', [1044, 522], [704, 182]]
   return observations[board.n - 1]
 }
 
@@ -4599,7 +4381,7 @@ function art(k, a = 0) {
   return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, k === 'rail' ? angle : 0, scale)}${fan}</svg>`
 }
 function picture(kind, n) {
-  if (!CHALLENGE || kind !== 'cold') return art(badge[kind])
+  if (kind !== 'cold') return art(badge[kind])
   const drops = n === 7 ? [-30, 0, 30] : [0]
   return (
     '<svg aria-hidden="true" viewBox="-54 -36 108 72">' +
@@ -4655,7 +4437,7 @@ function brand() {
   </svg>`
 }
 function dial() {
-  const hours = campaign
+  const hours = boards
     .map(({ n, title }) => {
       const a = (n * Math.PI) / 6,
         done = data.wins[n],
@@ -4669,34 +4451,12 @@ function ui() {
   let hud = '',
     tray = ''
   $('box').dataset.mode = state
-  $('box').classList.toggle('roomy', !!roomy())
+  $('box').classList.toggle('roomy', isBoard())
   if (state === 'title') {
     hud =
       brand() +
       `<div class="launch row">${btn('continue', intro ? 'Skip' : data.work[data.last] ? 'Resume' : 'Play', 'play', 'play accent') + btn('dial', 'Mornings', 'clock', 'gold')}</div>`
     tray = '<div class="tag">Build a machine to wake a sleepy mouse.</div>' + lineUI(common())
-    if (!TRIAL) {
-      const tag = comparison
-        ? (comparison === 'original' ? 'Original puzzles' : 'Revised puzzles') + ' · Practice'
-        : CHALLENGE
-          ? 'Challenge'
-          : 'Classic'
-      const links = comparison
-        ? btn('compare', 'Switch puzzles', 'turn') + btn('compare-exit', 'End practice')
-        : CHALLENGE
-          ? btn('edition-classic', 'Classic', 'back') + btn('compare', 'Compare', 'turn')
-          : btn('edition-challenge', 'Try Challenge', 'next', 'gold')
-      tray = '<span class="edition">' + tag + '</span>' + lineUI(links) + lineUI(common())
-    }
-    if (TRIAL) {
-      const trials = trialMornings.map((n) => btn('level-' + n, n + ' · ' + campaign[n - 1].title)).join('')
-      tray =
-        '<span class="tag">' +
-        (writesBlocked ? 'Temporary trial' : 'Stage trial') +
-        '</span>' +
-        lineUI(trials) +
-        lineUI(common())
-    }
   } else if (state === 'dial') {
     hud = dial()
     tray =
@@ -4705,19 +4465,14 @@ function ui() {
   } else if (state === 'ending') {
     hud = '<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
     const another =
-      CHALLENGE && Object.keys(data.wins[12] || {}).length === 1
-        ? btn('another', 'Try the other way', 'play', 'gold')
-        : ''
+      Object.keys(data.wins[12] || {}).length === 1 ? btn('another', 'Try the other way', 'play', 'gold') : ''
     tray = row(
       btn('dial', 'Mornings', 'clock', 'accent') + another + btn('ending', 'Again', 'turn') + muteBtn(),
     )
   } else {
-    hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
-    if (roomy()) {
-      const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
-      const full = clock < titleUntil && !held && !hint && editable()
-      hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
-    }
+    const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
+    const full = clock < titleUntil && !held && !hint && editable()
+    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -4745,12 +4500,7 @@ function ui() {
         btn('undo', '', 'undo', '', !undo.length || !editable(), 'Undo · Z') +
         btn('redo', '', 'redo', '', !redo.length || !editable(), 'Redo · Y')
       const run = editable()
-        ? btn(
-            'run',
-            'Run',
-            'play',
-            'accent play' + (CHALLENGE && hint === 2 && !triedClue ? ' suggested' : ''),
-          )
+        ? btn('run', 'Run', 'play', 'accent play' + (hint === 2 && !triedClue ? ' suggested' : ''))
         : btn('stop', 'Stop', 'stop', 'gold play')
       let inventory = slots + (pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : '')
       const p = held || layout.find((v) => v.id === selected)
@@ -4764,10 +4514,8 @@ function ui() {
           !p.fixed && layout.some((v) => v.id === p.id)
             ? btn('remove', p.kind === 'cord' ? 'Unhook' : 'Return', 'remove')
             : ''
-        const exit =
-          roomy() && !held ? btn('done', 'Done', 'done', 'accent') : btn('cancel', 'Cancel', 'cancel')
-        if (roomy()) inventory = turn + take + exit
-        else hud += '<div class="movebar">' + turn + take + exit + '</div>'
+        const exit = held ? btn('cancel', 'Cancel', 'cancel') : btn('done', 'Done', 'done', 'accent')
+        inventory = turn + take + exit
       }
       tray =
         `<div class="line" id="inventory">${inventory}</div>` +
@@ -4775,48 +4523,17 @@ function ui() {
         lineUI(
           btn(
             'hint',
-            CHALLENGE && triedClue ? 'Example' : '',
+            triedClue ? 'Example' : '',
             'hint',
-            (hint ? 'gold' : '') + (CHALLENGE && triedClue ? ' example-label' : ''),
+            (hint ? 'gold' : '') + (triedClue ? ' example-label' : ''),
             !editable(),
-            CHALLENGE && triedClue ? 'Show an example' : 'Show a clue',
+            triedClue ? 'Show an example' : 'Show a clue',
           ) + common(),
         )
-      const routes = {
-        6: [
-          'Press the paddle to pop the toast up to the latch.',
-          'Bounce the ball off the drum into the latch.',
-        ],
-        8: [
-          'Tip the jug. Catch the drops below the spout.',
-          'Catch the orange. Lift the lid and blow the cinnamon.',
-        ],
-        12: [
-          'Wind the wheel. Lift the mask and aim the light.',
-          'Catch the ball. Pull the quilt and turn the fan.',
-        ],
-      }
-      const clue = CHALLENGE
-        ? hint === 3
-          ? plansFor(b)[exampleIndex][0] + ' · Try the glowing pieces.'
-          : noticeFor(b)[Number(hint) - 1]
-        : routes[b.n]?.[hint - 1] || b.hint
+      const clue =
+        hint === 3 ? plansFor(b)[exampleIndex][0] + ' · Try the glowing pieces.' : noticeFor(b)[Number(hint) - 1]
       const guide =
-        held?.kind === 'cord'
-          ? held.from
-            ? 'Now pick a hook.'
-            : 'Choose the part that will pull.'
-          : hint
-            ? clue
-            : !CHALLENGE &&
-                b.n === 2 &&
-                !inv.length &&
-                editable() &&
-                !held &&
-                layout[0].x === b.set[0].x &&
-                layout[0].y === b.set[0].y
-              ? 'Move the wheel into Pip’s breath.'
-              : ''
+        held?.kind === 'cord' ? (held.from ? 'Now pick a hook.' : 'Choose the part that will pull.') : hint ? clue : ''
       if (guide) hud += `<div role="status" class="clue">${guide}</div>`
     }
   }
@@ -4839,17 +4556,7 @@ function showPanel() {
     $('overlay').innerHTML = ''
     return
   }
-  if (dialog === 'compare') {
-    panel(
-      'Compare puzzles',
-      '<p>Play on the same roomy stage with the same clues. Practice starts empty and never changes your pictures.</p>' +
-        row(
-          btn('compare-original', 'Original', 'clock') +
-            btn('compare-revised', 'Revised', 'play', 'gold') +
-            btn('close', 'Back'),
-        ),
-    )
-  } else if (dialog === 'examples') {
+  if (dialog === 'examples') {
     panel(
       'Pick an idea',
       row(
@@ -4870,19 +4577,12 @@ function showPanel() {
   } else if (dialog === 'picture') {
     const w = data.wins[chosen]
     panel(
-      campaign[chosen - 1].title,
+      boards[chosen - 1].title,
       '<p>Play a saved machine</p>' +
         Object.keys(w)
           .map((k) =>
             row(
-              btn(
-                'replay-' + k,
-                (CHALLENGE ? picture(k, chosen) : '') + nameFor[k],
-                CHALLENGE ? '' : 'play',
-                'accent',
-                false,
-                nameFor[k],
-              ) + btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
+              btn('replay-' + k, picture(k, chosen) + nameFor[k], '', 'accent', false, nameFor[k]) + btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
             ),
           )
           .join('') +
@@ -4896,9 +4596,9 @@ function showPanel() {
   } else if (dialog === 'help') {
     panel(
       'How to play',
-      `<p>${isBoard() ? (CHALLENGE ? noticeFor(b)[0] : b.hint) : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
+      `<p>${isBoard() ? noticeFor(b)[0] : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
     <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks. You can leave toys in the tray.</p>
-    ${CHALLENGE ? '<p>The bulb gives two clues. Try a run, then ask for an example.</p>' : ''}
+    <p>The bulb gives two clues. Try a run, then ask for an example.</p>
     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
     ${row(btn('close', 'Got it', 'play', 'accent'))}`,
     )
@@ -4906,33 +4606,16 @@ function showPanel() {
     panel(
       'Load this backup?',
       row(
-        btn(
-          'confirm',
-          CHALLENGE
-            ? 'Replace Challenge progress'
-            : TRIAL
-              ? 'Replace trial progress'
-              : 'Replace local progress',
-          '',
-          'gold',
-        ) + btn('close', 'Cancel'),
+        btn('confirm', 'Replace local progress', '', 'gold') + btn('close', 'Cancel'),
       ),
     )
   } else {
     panel(
-      comparison
-        ? 'Practice · No saves'
-        : CHALLENGE
-          ? 'Challenge'
-          : TRIAL
-            ? writesBlocked
-              ? 'Temporary trial'
-              : 'Stage trial'
-            : 'Take a break',
+      'Take a break',
       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
-    ${row((comparison ? btn('compare-exit', 'End practice') : btn('backup', TRIAL ? 'Save trial backup' : 'Save backup') + btn('load', 'Load backup')) + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
@@ -4941,54 +4624,16 @@ function showPanel() {
 }
 
 const audio = createPipAudio()
-const campaign = comparison === 'original' ? comparisonBoards : boardsFor(EDITION)
-const temporary = FIXED_SEED || !!comparison
-const roomy = () => isBoard() && b.roomy
+const temporary = FIXED_SEED
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
-const hints = [
-  [['rail', 320, 416]],
-  [['wheel', 448, 544]],
-  [
-    ['heavy', 192, 160],
-    ['rail', 320, 352],
-  ],
-  [['drum', 640, 416, 1]],
-  [
-    ['cord', 'basket', 'lid'],
-    ['fan', 448, 512],
-  ],
-  [
-    ['rail', 320, 320],
-    ['toaster', 704, 512],
-  ],
-  [
-    ['rail', 320, 288],
-    ['rail', 640, 416],
-  ],
-  [['rail', 640, 416]],
-  [
-    ['wheel', 448, 544],
-    ['mirror', 704, 512, 1],
-  ],
-  [['fan', 192, 320]],
-  [
-    ['seesaw', 992, 320],
-    ['cord', 'seesaw', 'quilt'],
-  ],
-  [
-    ['wheel', 576, 576],
-    ['cord', 'wheel', 'mask'],
-    ['mirror', 704, 512, 1],
-  ],
-]
 let state = 'title',
   age = 0,
   clock = 0,
   dialog = '',
-  data = blank(EDITION),
+  data = blank(),
   speed = 1,
   sim,
-  b = campaign[0],
+  b = boards[0],
   layout = []
 let undo = [],
   redo = [],
@@ -5034,11 +4679,7 @@ function notify(text) {
 }
 function persist() {
   if (!temporary && (writesBlocked || !saved.set('state', data)))
-    notify(
-      TRIAL
-        ? 'Temporary trial. Save a trial backup in Pause.'
-        : 'Storage is full or unavailable. Use Save backup in Pause.',
-    )
+    notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
 function mix() {
   audio.mix(data.music, data.effects, data.muted)
@@ -5073,7 +4714,7 @@ function home(next = 'dial') {
   cancel()
   modal('')
   audio.stop()
-  b = campaign[0]
+  b = boards[0]
   sim = null
   mode(next)
   roomArt()
@@ -5100,7 +4741,6 @@ function showClue() {
 }
 function canSwap(p) {
   return (
-    CHALLENGE &&
     b.n === 3 &&
     !tinker &&
     p &&
@@ -5108,21 +4748,11 @@ function canSwap(p) {
     layout.some((v) => v.id === p.id)
   )
 }
-function changeEdition(edition, compare = '') {
-  // Keep the host, palette and seed. Reloading this same file also works in a
-  // Game Vibes installation containing only index.html.
-  const hash = new URLSearchParams(location.hash.slice(1))
-  hash.set('edition', edition)
-  if (compare) hash.set('compare', compare)
-  else hash.delete('compare')
-  location.replace('#' + hash)
-  location.reload()
-}
 function enter(n, how = 'work', answer) {
   if (dialog) modal('')
   cancel()
   audio.stop()
-  b = campaign[n - 1]
+  b = boards[n - 1]
   tinker = how === 'sandbox'
   replaying = how === 'replay'
   const first = Object.values(data.wins[n] || {})[0]
@@ -5161,13 +4791,13 @@ function restoreEdit(next, cue, focus) {
   cancel()
   selected = focus
   layout = next
-  if (CHALLENGE) hint = false
-  if (b.roomy && selected && !canSwap(current()) && angles(current()).length === 1) selected = ''
+  hint = false
+  if (selected && !canSwap(current()) && angles(current()).length === 1) selected = ''
   trace = []
   sim = machine(b, layout)
   replaying = false
   mode('edit')
-  if (b.roomy && keyboard) focusTray()
+  if (keyboard) focusTray()
   audio.cue(cue)
   saveWork()
 }
@@ -5181,7 +4811,7 @@ function pick(k) {
   cancel()
   titleUntil = 0
   trayOrigin = k
-  if (CHALLENGE) hint = false
+  hint = false
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -5253,7 +4883,7 @@ function hit(x, y) {
     if (p.kind === 'cord') d = Math.min(d, Math.hypot(x - u, y - clamp(y, 96, v)))
     if (p.kind === 'drum' || p.kind === 'basket')
       d = Math.hypot(Math.max(0, Math.abs(u - x) - 70), v + 27 - y)
-    if (b.roomy && p.kind === 'toaster')
+    if (p.kind === 'toaster')
       d = Math.min(
         Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
         Math.hypot(x - u - paddle.seat, y - v - paddle.top - 10),
@@ -5277,7 +4907,7 @@ function dropAt(x, y) {
 }
 function boardAction(x, y, focused) {
   if (!editable() || dialog) return
-  if (CHALLENGE && hint) {
+  if (hint) {
     hint = false
     ui()
   }
@@ -5307,7 +4937,7 @@ function boardAction(x, y, focused) {
   if (held) {
     const pos = dropAt(x, y)
     if (!pos) {
-      if (!(b.roomy && held.kind === 'toaster')) notify('Try another peg.')
+      if (held.kind !== 'toaster') notify('Try another peg.')
       return
     }
     const p = { ...held, x: pos[0], y: pos[1] }
@@ -5321,7 +4951,7 @@ function boardAction(x, y, focused) {
   }
   const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
   titleUntil = 0
-  if (b.roomy && !p && selected) return action('done')
+  if (!p && selected) return action('done')
   cancel()
   if (p) {
     trayOrigin = p.kind
@@ -5340,7 +4970,7 @@ function turn() {
   const p = held || current() || hit(...pointer)
   if (!p || angles(p).length < 2) return
   const next = { ...p, a: (p.a + 1) % angles(p).length }
-  if (held && (b.roomy || !layout.some((v) => v.id === p.id))) {
+  if (held) {
     held = next
     audio.cue('turn')
     ui()
@@ -5368,7 +4998,7 @@ function removePart() {
   )
 }
 function runMachine() {
-  if (CHALLENGE && clueStage === 2) {
+  if (clueStage === 2) {
     triedClue = true
     notify('')
   }
@@ -5376,7 +5006,7 @@ function runMachine() {
   hint = false
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
-  sim = replaying ? replayMachine(b, layout, data.phase) : machine(b, layout, data.phase)
+  sim = machine(b, layout, data.phase)
   sim.tinker = tinker
   mode('run')
   audio.cue('run')
@@ -5413,31 +5043,10 @@ function update() {
     mode('won')
   }
 }
-const secondHints = {
-  6: [
-    ['rail', 320, 320],
-    ['drum', 608, 512],
-  ],
-  8: [
-    ['rail', 320, 288],
-    ['cord', 'basket', 'lid'],
-    ['fan', 128, 544],
-  ],
-  12: [
-    ['rail', 320, 320],
-    ['cord', 'basket', 'quilt'],
-    ['fan', 416, 552],
-  ],
-}
 function action(cmd) {
   audio.unlock()
   const [key, arg] = cmd.split('-')
   switch (key) {
-    case 'edition':
-      return changeEdition(arg)
-    case 'compare':
-      if (!arg) return modal('compare')
-      return changeEdition('challenge', arg === 'exit' ? '' : arg)
     case 'example':
       exampleIndex = Number(arg)
       hint = 3
@@ -5540,15 +5149,12 @@ function action(cmd) {
       return
     case 'original':
     case 'backup': {
-      const payload = TRIAL ? { trial: 'room', edition: EDITION, progress: data } : data
       const url = URL.createObjectURL(
-        new Blob([key === 'original' ? originalSave : JSON.stringify(payload)], { type: 'application/json' }),
+        new Blob([key === 'original' ? originalSave : JSON.stringify(data)], { type: 'application/json' }),
       )
       const a = document.createElement('a')
       a.href = url
-      a.download =
-        (CHALLENGE ? 'pip-challenge-' : TRIAL ? 'pip-trial-' : 'pip-') +
-        (key === 'original' ? 'original.json' : 'mornings.json')
+      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -5570,18 +5176,17 @@ function action(cmd) {
       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
       break
     case 'hint':
-      if (CHALLENGE) showClue()
-      else hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
+      showClue()
       audio.cue('click')
       break
     case 'done':
     case 'cancel': {
       const keyboard = !!zone
       const origin = current()
-      if (keyboard && held && origin && CHALLENGE) pointer = [origin.x, origin.y]
+      if (keyboard && held && origin) pointer = [origin.x, origin.y]
       cancel()
       ui()
-      if (b.roomy && keyboard) focusTray()
+      if (keyboard) focusTray()
       return
     }
     case 'pick':
@@ -5713,14 +5318,14 @@ function keypress(e) {
     return
   }
   if (k === 'Escape') {
-    if (CHALLENGE && hint) {
+    if (hint) {
       hint = false
       ui()
       return
     }
     if (intro) return action('continue')
-    if (held || (roomy() && selected)) {
-      if (roomy() && !zone) zone = 'board'
+    if (held || (isBoard() && selected)) {
+      if (isBoard() && !zone) zone = 'board'
       return action(held ? 'cancel' : 'done')
     }
     if (['won', 'title', 'ending'].includes(state)) return action('leave')
@@ -5799,8 +5404,7 @@ function build() {
   if (!temporary) {
     try {
       const key = 'omarchy-game:' + NAME + ':state'
-      if (TRIAL) seedTrial(localStorage, key)
-      const restored = readProgress(localStorage, key, EDITION)
+      const restored = readProgress(localStorage, key)
       if (restored.data) data = restored.data
       originalSave = restored.prior
       writesBlocked = !!restored.blocked
@@ -5808,12 +5412,7 @@ function build() {
     } catch {
       writesBlocked = true
     }
-    if (writesBlocked)
-      notify(
-        TRIAL
-          ? 'Could not open a trial copy. Play temporarily or load a backup.'
-          : 'Local saving is unavailable. Use Save backup in Pause.',
-      )
+    if (writesBlocked) notify('Local saving is unavailable. Use Save backup in Pause.')
   }
   if (motionPreference.matches) data.reduce = true
   motionPreference.addEventListener('change', (e) => {
@@ -5876,12 +5475,12 @@ function build() {
     e.target.value = ''
     if (!file) return
     try {
-      if (comparison || file.size > 256 * 1024) throw Error()
+      if (file.size > 256 * 1024) throw Error()
       const raw = JSON.parse(await file.text())
-      backup = readBackup(raw, EDITION)
+      backup = readBackup(raw)
       modal('restore')
     } catch {
-      notify('Use a backup from this edition of Pip.')
+      notify('This backup is from another version of Pip.')
     }
   }
   document.addEventListener('visibilitychange', () => {

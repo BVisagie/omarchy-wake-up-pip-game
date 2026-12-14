@@ -6,7 +6,7 @@ import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import {homedir, tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {run, solutions} from '../test/examples.js'
+import {run, routes} from '../test/examples.js'
 
 const cache = join(homedir(), '.cache/ms-playwright')
 const shells = existsSync(cache) ? readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).reverse() : []
@@ -151,9 +151,9 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
       const events = mode==='title' ? [[0,'opening']] : mode==='ending' ? [[0,'ending']] : []
       await save(mode+'-'+level,{level,mode,duration,events})
     }
-    for (const solution of solutions) {
-      const options = performanceFor(solution)
-      const name = solution.slice(0,2).join('-')
+    for (const [i, route] of routes.entries()) {
+      const options = performanceFor(route)
+      const name = String(i).padStart(2,'0')+'-'+route.slice(0,2).join('-')
       await save(name,{...options,mix:[.68,.82,false]})
       await save(name+'-effects',{...options,mix:[0,1,false]})
     }

@@ -47,7 +47,7 @@ function art(k, a = 0) {
   return `<svg viewBox="-57 -38 114 76">${use(k, 0, y, k === 'rail' ? angle : 0, scale)}${fan}</svg>`
 }
 function picture(kind, n) {
-  if (!CHALLENGE || kind !== 'cold') return art(badge[kind])
+  if (kind !== 'cold') return art(badge[kind])
   const drops = n === 7 ? [-30, 0, 30] : [0]
   return (
     '<svg aria-hidden="true" viewBox="-54 -36 108 72">' +
@@ -103,7 +103,7 @@ function brand() {
   </svg>`
 }
 function dial() {
-  const hours = campaign
+  const hours = boards
     .map(({ n, title }) => {
       const a = (n * Math.PI) / 6,
         done = data.wins[n],
@@ -117,34 +117,12 @@ function ui() {
   let hud = '',
     tray = ''
   $('box').dataset.mode = state
-  $('box').classList.toggle('roomy', !!roomy())
+  $('box').classList.toggle('roomy', isBoard())
   if (state === 'title') {
     hud =
       brand() +
       `<div class="launch row">${btn('continue', intro ? 'Skip' : data.work[data.last] ? 'Resume' : 'Play', 'play', 'play accent') + btn('dial', 'Mornings', 'clock', 'gold')}</div>`
     tray = '<div class="tag">Build a machine to wake a sleepy mouse.</div>' + lineUI(common())
-    if (!TRIAL) {
-      const tag = comparison
-        ? (comparison === 'original' ? 'Original puzzles' : 'Revised puzzles') + ' · Practice'
-        : CHALLENGE
-          ? 'Challenge'
-          : 'Classic'
-      const links = comparison
-        ? btn('compare', 'Switch puzzles', 'turn') + btn('compare-exit', 'End practice')
-        : CHALLENGE
-          ? btn('edition-classic', 'Classic', 'back') + btn('compare', 'Compare', 'turn')
-          : btn('edition-challenge', 'Try Challenge', 'next', 'gold')
-      tray = '<span class="edition">' + tag + '</span>' + lineUI(links) + lineUI(common())
-    }
-    if (TRIAL) {
-      const trials = trialMornings.map((n) => btn('level-' + n, n + ' · ' + campaign[n - 1].title)).join('')
-      tray =
-        '<span class="tag">' +
-        (writesBlocked ? 'Temporary trial' : 'Stage trial') +
-        '</span>' +
-        lineUI(trials) +
-        lineUI(common())
-    }
   } else if (state === 'dial') {
     hud = dial()
     tray =
@@ -153,19 +131,14 @@ function ui() {
   } else if (state === 'ending') {
     hud = '<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
     const another =
-      CHALLENGE && Object.keys(data.wins[12] || {}).length === 1
-        ? btn('another', 'Try the other way', 'play', 'gold')
-        : ''
+      Object.keys(data.wins[12] || {}).length === 1 ? btn('another', 'Try the other way', 'play', 'gold') : ''
     tray = row(
       btn('dial', 'Mornings', 'clock', 'accent') + another + btn('ending', 'Again', 'turn') + muteBtn(),
     )
   } else {
-    hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
-    if (roomy()) {
-      const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
-      const full = clock < titleUntil && !held && !hint && editable()
-      hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
-    }
+    const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
+    const full = clock < titleUntil && !held && !hint && editable()
+    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -193,12 +166,7 @@ function ui() {
         btn('undo', '', 'undo', '', !undo.length || !editable(), 'Undo · Z') +
         btn('redo', '', 'redo', '', !redo.length || !editable(), 'Redo · Y')
       const run = editable()
-        ? btn(
-            'run',
-            'Run',
-            'play',
-            'accent play' + (CHALLENGE && hint === 2 && !triedClue ? ' suggested' : ''),
-          )
+        ? btn('run', 'Run', 'play', 'accent play' + (hint === 2 && !triedClue ? ' suggested' : ''))
         : btn('stop', 'Stop', 'stop', 'gold play')
       let inventory = slots + (pages > 1 ? btn('page', '', 'next', '', !editable(), 'More pieces') : '')
       const p = held || layout.find((v) => v.id === selected)
@@ -212,10 +180,8 @@ function ui() {
           !p.fixed && layout.some((v) => v.id === p.id)
             ? btn('remove', p.kind === 'cord' ? 'Unhook' : 'Return', 'remove')
             : ''
-        const exit =
-          roomy() && !held ? btn('done', 'Done', 'done', 'accent') : btn('cancel', 'Cancel', 'cancel')
-        if (roomy()) inventory = turn + take + exit
-        else hud += '<div class="movebar">' + turn + take + exit + '</div>'
+        const exit = held ? btn('cancel', 'Cancel', 'cancel') : btn('done', 'Done', 'done', 'accent')
+        inventory = turn + take + exit
       }
       tray =
         `<div class="line" id="inventory">${inventory}</div>` +
@@ -223,48 +189,17 @@ function ui() {
         lineUI(
           btn(
             'hint',
-            CHALLENGE && triedClue ? 'Example' : '',
+            triedClue ? 'Example' : '',
             'hint',
-            (hint ? 'gold' : '') + (CHALLENGE && triedClue ? ' example-label' : ''),
+            (hint ? 'gold' : '') + (triedClue ? ' example-label' : ''),
             !editable(),
-            CHALLENGE && triedClue ? 'Show an example' : 'Show a clue',
+            triedClue ? 'Show an example' : 'Show a clue',
           ) + common(),
         )
-      const routes = {
-        6: [
-          'Press the paddle to pop the toast up to the latch.',
-          'Bounce the ball off the drum into the latch.',
-        ],
-        8: [
-          'Tip the jug. Catch the drops below the spout.',
-          'Catch the orange. Lift the lid and blow the cinnamon.',
-        ],
-        12: [
-          'Wind the wheel. Lift the mask and aim the light.',
-          'Catch the ball. Pull the quilt and turn the fan.',
-        ],
-      }
-      const clue = CHALLENGE
-        ? hint === 3
-          ? plansFor(b)[exampleIndex][0] + ' · Try the glowing pieces.'
-          : noticeFor(b)[Number(hint) - 1]
-        : routes[b.n]?.[hint - 1] || b.hint
+      const clue =
+        hint === 3 ? plansFor(b)[exampleIndex][0] + ' · Try the glowing pieces.' : noticeFor(b)[Number(hint) - 1]
       const guide =
-        held?.kind === 'cord'
-          ? held.from
-            ? 'Now pick a hook.'
-            : 'Choose the part that will pull.'
-          : hint
-            ? clue
-            : !CHALLENGE &&
-                b.n === 2 &&
-                !inv.length &&
-                editable() &&
-                !held &&
-                layout[0].x === b.set[0].x &&
-                layout[0].y === b.set[0].y
-              ? 'Move the wheel into Pip’s breath.'
-              : ''
+        held?.kind === 'cord' ? (held.from ? 'Now pick a hook.' : 'Choose the part that will pull.') : hint ? clue : ''
       if (guide) hud += `<div role="status" class="clue">${guide}</div>`
     }
   }
@@ -287,17 +222,7 @@ function showPanel() {
     $('overlay').innerHTML = ''
     return
   }
-  if (dialog === 'compare') {
-    panel(
-      'Compare puzzles',
-      '<p>Play on the same roomy stage with the same clues. Practice starts empty and never changes your pictures.</p>' +
-        row(
-          btn('compare-original', 'Original', 'clock') +
-            btn('compare-revised', 'Revised', 'play', 'gold') +
-            btn('close', 'Back'),
-        ),
-    )
-  } else if (dialog === 'examples') {
+  if (dialog === 'examples') {
     panel(
       'Pick an idea',
       row(
@@ -318,19 +243,12 @@ function showPanel() {
   } else if (dialog === 'picture') {
     const w = data.wins[chosen]
     panel(
-      campaign[chosen - 1].title,
+      boards[chosen - 1].title,
       '<p>Play a saved machine</p>' +
         Object.keys(w)
           .map((k) =>
             row(
-              btn(
-                'replay-' + k,
-                (CHALLENGE ? picture(k, chosen) : '') + nameFor[k],
-                CHALLENGE ? '' : 'play',
-                'accent',
-                false,
-                nameFor[k],
-              ) + btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
+              btn('replay-' + k, picture(k, chosen) + nameFor[k], '', 'accent', false, nameFor[k]) + btn('copy-' + k, 'Edit a copy', '', '', false, 'Edit a copy of ' + nameFor[k]),
             ),
           )
           .join('') +
@@ -344,9 +262,9 @@ function showPanel() {
   } else if (dialog === 'help') {
     panel(
       'How to play',
-      `<p>${isBoard() ? (CHALLENGE ? noticeFor(b)[0] : b.hint) : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
+      `<p>${isBoard() ? noticeFor(b)[0] : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
     <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks. You can leave toys in the tray.</p>
-    ${CHALLENGE ? '<p>The bulb gives two clues. Try a run, then ask for an example.</p>' : ''}
+    <p>The bulb gives two clues. Try a run, then ask for an example.</p>
     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
     ${row(btn('close', 'Got it', 'play', 'accent'))}`,
     )
@@ -354,33 +272,16 @@ function showPanel() {
     panel(
       'Load this backup?',
       row(
-        btn(
-          'confirm',
-          CHALLENGE
-            ? 'Replace Challenge progress'
-            : TRIAL
-              ? 'Replace trial progress'
-              : 'Replace local progress',
-          '',
-          'gold',
-        ) + btn('close', 'Cancel'),
+        btn('confirm', 'Replace local progress', '', 'gold') + btn('close', 'Cancel'),
       ),
     )
   } else {
     panel(
-      comparison
-        ? 'Practice · No saves'
-        : CHALLENGE
-          ? 'Challenge'
-          : TRIAL
-            ? writesBlocked
-              ? 'Temporary trial'
-              : 'Stage trial'
-            : 'Take a break',
+      'Take a break',
       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
-    ${row((comparison ? btn('compare-exit', 'End practice') : btn('backup', TRIAL ? 'Save trial backup' : 'Save backup') + btn('load', 'Load backup')) + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+    ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
     ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,

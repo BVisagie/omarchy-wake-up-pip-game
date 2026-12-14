@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { boards, trialBoards, comparisonBoards, challengeBoards, fresh, makePiece } from '../src/boards.js'
+import { boards, fresh, makePiece } from '../src/boards.js'
 import { machine, step, stepTime, sunbeam } from '../src/sim.js'
 
-const [vent, tea, recipe, reflection, sky] = challengeBoards.slice(5)
+const [vent, tea, recipe, reflection, sky] = boards.slice(5)
 const fan = (x, y, a = 0) => makePiece('fan', x, y, 'fan', { a })
 const cord = (from, to) => makePiece('cord', 0, 0, 'line', { from, to })
 const mirror = makePiece('mirror', 704, 512, 'mirror', { a: 1 })
@@ -18,23 +18,20 @@ function drop(s, x, y, vx = 0, vy = 0) {
   return q
 }
 
-test('only Challenge airborne drops receive the first overlapping stream in saved order', () => {
+test('airborne drops, never balls, receive the first overlapping stream in saved order', () => {
   const right = fan(96, 224)
   const left = { ...fan(480, 224, 4), id: 'other' }
-  for (const edition of [boards, trialBoards, comparisonBoards, challengeBoards]) {
-    const b = edition[6]
-    for (const [first, second, sign] of [
-      [right, left, 1],
-      [left, right, -1],
-    ]) {
-      const s = machine(b, [first, second, makePiece('ball', 256, 224)])
-      s.tinker = true
-      while (!s.drops) step(s)
-      const [ball, q] = s.balls
-      assert.equal(ball.vx, 0)
-      assert.equal(q.vx, b === tea ? sign * 2200 * stepTime : 0)
-      assert.equal(q.blown, b === tea ? s.t : undefined)
-    }
+  for (const [first, second, sign] of [
+    [right, left, 1],
+    [left, right, -1],
+  ]) {
+    const s = machine(tea, [first, second, makePiece('ball', 256, 224)])
+    s.tinker = true
+    while (!s.drops) step(s)
+    const [ball, q] = s.balls
+    assert.equal(ball.vx, 0)
+    assert.equal(q.vx, sign * 2200 * stepTime)
+    assert.equal(q.blown, s.t)
   }
   const s = machine(tea, [right, makePiece('rail', 320, 256)])
   const q = drop(s, 320, 256 - 14 * Math.hypot(1, s.segs[0].m))
@@ -143,9 +140,6 @@ test('only a working fan buys time for the first tooth on Morning 9', () => {
   const clicks = s.events.filter((e) => e.name === 'gear')
   assert.equal(clicks.length, 3)
   assert.equal(clicks[0].tick, Math.ceil(1.76 / stepTime))
-  for (const edition of [boards, trialBoards, comparisonBoards]) {
-    assert.equal(play(edition[8], layout).tick, 187)
-  }
 })
 
 test('a cloud slides either way on its runner and ignores vertical jets', () => {
@@ -162,9 +156,6 @@ test('a cloud slides either way on its runner and ignores vertical jets', () => 
     assert.equal(sunbeam(s).hit, Boolean(direction))
     assert.equal(s.events.filter((e) => e.name === 'cloud').length, Math.abs(direction))
     assert.equal(s.outcome, 'miss')
-  }
-  for (const edition of [boards, trialBoards, comparisonBoards]) {
-    assert.equal(play(edition[9], [fan(704, 608, 6)]).cloud, 1)
   }
 })
 

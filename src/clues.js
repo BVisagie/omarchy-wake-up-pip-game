@@ -54,7 +54,7 @@ export const observations = [
     [990, 548],
   ],
 ]
-export const challengeExamples = {
+export const examples = {
   1: [['Basket', 'basket', 'tickle', ['rail', 320, 416]]],
   2: [['Snore', 'wheel', 'light', ['wheel', 448, 544]]],
   3: [['Heavy ball', 'heavy', 'breeze', ['heavy', 192, 160], ['rail', 320, 352]]],
@@ -89,23 +89,9 @@ export const challengeExamples = {
     ['Cinnamon', 'bun', 'scent', ['rail', 320, 320], ['cord', 'basket', 'quilt'], ['fan', 416, 552]],
   ],
 }
-const oldExamples = {
-  7: [['Two gutters', 'rail', 'cold', ['rail', 320, 288], ['rail', 640, 416]]],
-  8: [
-    ['Cold drops', 'jug', 'cold', ['rail', 640, 416]],
-    ['Cinnamon', 'bun', 'scent', ['rail', 320, 288], ['cord', 'basket', 'lid'], ['fan', 128, 544]],
-  ],
-  9: [challengeExamples[9][0]],
-  10: [['One breeze', 'fan', 'light', ['fan', 192, 320]]],
-  11: [['Bird power', 'seesaw', 'breeze', ['seesaw', 992, 320], ['cord', 'seesaw', 'quilt']]],
-}
 export function plansFor(board) {
-  return (board.comparison && oldExamples[board.n]) || challengeExamples[board.n]
+  return examples[board.n]
 }
 export function noticeFor(board) {
-  if (board.comparison && board.n === 7)
-    return ['How could three drops reach Pip?', 'A drop can run along a slope.', [974, 548], board.spout]
-  if (board.comparison && board.n === 9)
-    return ['Can you aim the sunshine at Pip?', 'Which toy could open the shutter?', [1044, 522], [704, 182]]
   return observations[board.n - 1]
 }

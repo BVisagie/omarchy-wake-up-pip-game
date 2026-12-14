@@ -1,52 +1,14 @@
 const audio = createPipAudio()
-const campaign = comparison === 'original' ? comparisonBoards : boardsFor(EDITION)
-const temporary = FIXED_SEED || !!comparison
-const roomy = () => isBoard() && b.roomy
+const temporary = FIXED_SEED
 const canLeave = launchParam('host') !== 'kids' && history.length > 1
-const hints = [
-  [['rail', 320, 416]],
-  [['wheel', 448, 544]],
-  [
-    ['heavy', 192, 160],
-    ['rail', 320, 352],
-  ],
-  [['drum', 640, 416, 1]],
-  [
-    ['cord', 'basket', 'lid'],
-    ['fan', 448, 512],
-  ],
-  [
-    ['rail', 320, 320],
-    ['toaster', 704, 512],
-  ],
-  [
-    ['rail', 320, 288],
-    ['rail', 640, 416],
-  ],
-  [['rail', 640, 416]],
-  [
-    ['wheel', 448, 544],
-    ['mirror', 704, 512, 1],
-  ],
-  [['fan', 192, 320]],
-  [
-    ['seesaw', 992, 320],
-    ['cord', 'seesaw', 'quilt'],
-  ],
-  [
-    ['wheel', 576, 576],
-    ['cord', 'wheel', 'mask'],
-    ['mirror', 704, 512, 1],
-  ],
-]
 let state = 'title',
   age = 0,
   clock = 0,
   dialog = '',
-  data = blank(EDITION),
+  data = blank(),
   speed = 1,
   sim,
-  b = campaign[0],
+  b = boards[0],
   layout = []
 let undo = [],
   redo = [],
@@ -92,11 +54,7 @@ function notify(text) {
 }
 function persist() {
   if (!temporary && (writesBlocked || !saved.set('state', data)))
-    notify(
-      TRIAL
-        ? 'Temporary trial. Save a trial backup in Pause.'
-        : 'Storage is full or unavailable. Use Save backup in Pause.',
-    )
+    notify('Storage is full or unavailable. Use Save backup in Pause.')
 }
 function mix() {
   audio.mix(data.music, data.effects, data.muted)
@@ -131,7 +89,7 @@ function home(next = 'dial') {
   cancel()
   modal('')
   audio.stop()
-  b = campaign[0]
+  b = boards[0]
   sim = null
   mode(next)
   roomArt()
@@ -158,7 +116,6 @@ function showClue() {
 }
 function canSwap(p) {
   return (
-    CHALLENGE &&
     b.n === 3 &&
     !tinker &&
     p &&
@@ -166,21 +123,11 @@ function canSwap(p) {
     layout.some((v) => v.id === p.id)
   )
 }
-function changeEdition(edition, compare = '') {
-  // Keep the host, palette and seed. Reloading this same file also works in a
-  // Game Vibes installation containing only index.html.
-  const hash = new URLSearchParams(location.hash.slice(1))
-  hash.set('edition', edition)
-  if (compare) hash.set('compare', compare)
-  else hash.delete('compare')
-  location.replace('#' + hash)
-  location.reload()
-}
 function enter(n, how = 'work', answer) {
   if (dialog) modal('')
   cancel()
   audio.stop()
-  b = campaign[n - 1]
+  b = boards[n - 1]
   tinker = how === 'sandbox'
   replaying = how === 'replay'
   const first = Object.values(data.wins[n] || {})[0]
@@ -219,13 +166,13 @@ function restoreEdit(next, cue, focus) {
   cancel()
   selected = focus
   layout = next
-  if (CHALLENGE) hint = false
-  if (b.roomy && selected && !canSwap(current()) && angles(current()).length === 1) selected = ''
+  hint = false
+  if (selected && !canSwap(current()) && angles(current()).length === 1) selected = ''
   trace = []
   sim = machine(b, layout)
   replaying = false
   mode('edit')
-  if (b.roomy && keyboard) focusTray()
+  if (keyboard) focusTray()
   audio.cue(cue)
   saveWork()
 }
@@ -239,7 +186,7 @@ function pick(k) {
   cancel()
   titleUntil = 0
   trayOrigin = k
-  if (CHALLENGE) hint = false
+  hint = false
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -311,7 +258,7 @@ function hit(x, y) {
     if (p.kind === 'cord') d = Math.min(d, Math.hypot(x - u, y - clamp(y, 96, v)))
     if (p.kind === 'drum' || p.kind === 'basket')
       d = Math.hypot(Math.max(0, Math.abs(u - x) - 70), v + 27 - y)
-    if (b.roomy && p.kind === 'toaster')
+    if (p.kind === 'toaster')
       d = Math.min(
         Math.hypot(Math.max(0, Math.abs(x - u) - 55), Math.max(0, Math.abs(y - v) - 35)),
         Math.hypot(x - u - paddle.seat, y - v - paddle.top - 10),
@@ -335,7 +282,7 @@ function dropAt(x, y) {
 }
 function boardAction(x, y, focused) {
   if (!editable() || dialog) return
-  if (CHALLENGE && hint) {
+  if (hint) {
     hint = false
     ui()
   }
@@ -365,7 +312,7 @@ function boardAction(x, y, focused) {
   if (held) {
     const pos = dropAt(x, y)
     if (!pos) {
-      if (!(b.roomy && held.kind === 'toaster')) notify('Try another peg.')
+      if (held.kind !== 'toaster') notify('Try another peg.')
       return
     }
     const p = { ...held, x: pos[0], y: pos[1] }
@@ -379,7 +326,7 @@ function boardAction(x, y, focused) {
   }
   const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
   titleUntil = 0
-  if (b.roomy && !p && selected) return action('done')
+  if (!p && selected) return action('done')
   cancel()
   if (p) {
     trayOrigin = p.kind
@@ -398,7 +345,7 @@ function turn() {
   const p = held || current() || hit(...pointer)
   if (!p || angles(p).length < 2) return
   const next = { ...p, a: (p.a + 1) % angles(p).length }
-  if (held && (b.roomy || !layout.some((v) => v.id === p.id))) {
+  if (held) {
     held = next
     audio.cue('turn')
     ui()
@@ -426,7 +373,7 @@ function removePart() {
   )
 }
 function runMachine() {
-  if (CHALLENGE && clueStage === 2) {
+  if (clueStage === 2) {
     triedClue = true
     notify('')
   }
@@ -434,7 +381,7 @@ function runMachine() {
   hint = false
   trace = []
   idleSwing = 46 * Math.sin((clock / 1.76) * Math.PI * 2)
-  sim = replaying ? replayMachine(b, layout, data.phase) : machine(b, layout, data.phase)
+  sim = machine(b, layout, data.phase)
   sim.tinker = tinker
   mode('run')
   audio.cue('run')
@@ -471,31 +418,10 @@ function update() {
     mode('won')
   }
 }
-const secondHints = {
-  6: [
-    ['rail', 320, 320],
-    ['drum', 608, 512],
-  ],
-  8: [
-    ['rail', 320, 288],
-    ['cord', 'basket', 'lid'],
-    ['fan', 128, 544],
-  ],
-  12: [
-    ['rail', 320, 320],
-    ['cord', 'basket', 'quilt'],
-    ['fan', 416, 552],
-  ],
-}
 function action(cmd) {
   audio.unlock()
   const [key, arg] = cmd.split('-')
   switch (key) {
-    case 'edition':
-      return changeEdition(arg)
-    case 'compare':
-      if (!arg) return modal('compare')
-      return changeEdition('challenge', arg === 'exit' ? '' : arg)
     case 'example':
       exampleIndex = Number(arg)
       hint = 3
@@ -598,15 +524,12 @@ function action(cmd) {
       return
     case 'original':
     case 'backup': {
-      const payload = TRIAL ? { trial: 'room', edition: EDITION, progress: data } : data
       const url = URL.createObjectURL(
-        new Blob([key === 'original' ? originalSave : JSON.stringify(payload)], { type: 'application/json' }),
+        new Blob([key === 'original' ? originalSave : JSON.stringify(data)], { type: 'application/json' }),
       )
       const a = document.createElement('a')
       a.href = url
-      a.download =
-        (CHALLENGE ? 'pip-challenge-' : TRIAL ? 'pip-trial-' : 'pip-') +
-        (key === 'original' ? 'original.json' : 'mornings.json')
+      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
@@ -628,18 +551,17 @@ function action(cmd) {
       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
       break
     case 'hint':
-      if (CHALLENGE) showClue()
-      else hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
+      showClue()
       audio.cue('click')
       break
     case 'done':
     case 'cancel': {
       const keyboard = !!zone
       const origin = current()
-      if (keyboard && held && origin && CHALLENGE) pointer = [origin.x, origin.y]
+      if (keyboard && held && origin) pointer = [origin.x, origin.y]
       cancel()
       ui()
-      if (b.roomy && keyboard) focusTray()
+      if (keyboard) focusTray()
       return
     }
     case 'pick':
@@ -771,14 +693,14 @@ function keypress(e) {
     return
   }
   if (k === 'Escape') {
-    if (CHALLENGE && hint) {
+    if (hint) {
       hint = false
       ui()
       return
     }
     if (intro) return action('continue')
-    if (held || (roomy() && selected)) {
-      if (roomy() && !zone) zone = 'board'
+    if (held || (isBoard() && selected)) {
+      if (isBoard() && !zone) zone = 'board'
       return action(held ? 'cancel' : 'done')
     }
     if (['won', 'title', 'ending'].includes(state)) return action('leave')
@@ -857,8 +779,7 @@ function build() {
   if (!temporary) {
     try {
       const key = 'omarchy-game:' + NAME + ':state'
-      if (TRIAL) seedTrial(localStorage, key)
-      const restored = readProgress(localStorage, key, EDITION)
+      const restored = readProgress(localStorage, key)
       if (restored.data) data = restored.data
       originalSave = restored.prior
       writesBlocked = !!restored.blocked
@@ -866,12 +787,7 @@ function build() {
     } catch {
       writesBlocked = true
     }
-    if (writesBlocked)
-      notify(
-        TRIAL
-          ? 'Could not open a trial copy. Play temporarily or load a backup.'
-          : 'Local saving is unavailable. Use Save backup in Pause.',
-      )
+    if (writesBlocked) notify('Local saving is unavailable. Use Save backup in Pause.')
   }
   if (motionPreference.matches) data.reduce = true
   motionPreference.addEventListener('change', (e) => {
@@ -934,12 +850,12 @@ function build() {
     e.target.value = ''
     if (!file) return
     try {
-      if (comparison || file.size > 256 * 1024) throw Error()
+      if (file.size > 256 * 1024) throw Error()
       const raw = JSON.parse(await file.text())
-      backup = readBackup(raw, EDITION)
+      backup = readBackup(raw)
       modal('restore')
     } catch {
-      notify('Use a backup from this edition of Pip.')
+      notify('This backup is from another version of Pip.')
     }
   }
   document.addEventListener('visibilitychange', () => {

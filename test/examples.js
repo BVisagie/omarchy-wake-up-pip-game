@@ -1,38 +1,33 @@
-import { boards, makePiece, fresh } from '../src/boards.js'
+import { boards, fresh, makePiece } from '../src/boards.js'
+import { plansFor } from '../src/clues.js'
 import { machine, step } from '../src/sim.js'
-// A second mechanism for the same Breeze stamp.
-export const drumBreeze = [6, 'breeze', ['rail', 320, 320], ['drum', 608, 512]]
-export const solutions = [
-  [1, 'tickle', ['rail', 320, 416]],
-  [2, 'light', ['wheel', 448, 544]],
-  [3, 'breeze', ['heavy', 192, 160], ['rail', 320, 352]],
-  [4, 'tickle', ['drum', 640, 416, 1]],
-  [5, 'scent', ['cord', 'basket', 'lid'], ['fan', 448, 512]],
-  [6, 'breeze', ['rail', 320, 320], ['toaster', 704, 512]],
-  [7, 'cold', ['rail', 320, 288], ['rail', 640, 416]],
-  [8, 'cold', ['rail', 640, 416]],
-  [8, 'scent', ['rail', 320, 288], ['cord', 'basket', 'lid'], ['fan', 128, 544]],
-  [9, 'light', ['wheel', 448, 544], ['mirror', 704, 512, 1]],
-  [10, 'light', ['fan', 192, 320]],
-  [11, 'breeze', ['seesaw', 992, 320], ['cord', 'seesaw', 'quilt']],
-  [12, 'light', ['wheel', 576, 576], ['cord', 'wheel', 'mask'], ['mirror', 704, 512, 1]],
-  [12, 'scent', ['rail', 320, 320], ['cord', 'basket', 'quilt'], ['fan', 416, 552, 0]],
+
+// Every lightbulb example, plus mixed routes that combine parts of two
+// examples. Each entry is [morning, wake event, ...pieces].
+export const routes = [
+  ...boards.flatMap((b) => plansFor(b).map(([name, icon, outcome, ...items]) => [b.n, outcome, ...items])),
+  [8, 'scent', ['orange', 224, 160], ['cord', 'seesaw', 'lid'], ['fan', 128, 544]],
+  [8, 'scent', ['rail', 224, 288], ['cord', 'basket', 'lid'], ['fan', 128, 544]],
+  [12, 'scent', ['wheel', 576, 576], ['cord', 'wheel', 'quilt'], ['fan', 416, 552]],
+  [12, 'light', ['rail', 320, 320], ['cord', 'basket', 'mask'], ['mirror', 704, 512, 1]],
 ]
-export function arrange([n, event, ...parts]) {
+// A second mechanism for the same Breeze stamp on Morning 6.
+export const drumBreeze = routes.find(([n, , , drum]) => n === 6 && drum?.[0] === 'drum')
+export const toastBreeze = routes.find(([n, , , toaster]) => n === 6 && toaster?.[0] === 'toaster')
+export function design([n, event, ...items]) {
   const layout = fresh(boards[n - 1])
-  for (const [k, x, y, a = 0] of parts) {
-    if (k === 'cord') {
-      layout.push(makePiece(k, 0, 0, 'line', { from: x, to: y }))
-      continue
-    }
-    const p = layout.find((p) => p.kind === k && (p.move || p.rotate))
-    if (p) Object.assign(p, { x, y, a })
-    else layout.push(makePiece(k, x, y, layout.some((t) => t.id === k) ? k + '2' : k, { a }))
+  for (const [k, x, y, a = 0] of items) {
+    const existing = layout.find((p) => p.kind === k && (p.move || p.rotate))
+    if (existing) Object.assign(existing, { x, y, a })
+    else if (k === 'cord')
+      layout.push(makePiece(k, 0, 0, 'line', { from: layout.find((v) => v.kind === x)?.id ?? x, to: y }))
+    else layout.push(makePiece(k, x, y, k + layout.length, { a }))
   }
   return layout
 }
-export function run(test, phase = 0) {
-  const s = machine(boards[test[0] - 1], arrange(test), phase)
+export function simulate(b, layout, phase = 0) {
+  const s = machine(b, layout, phase)
   while (!s.outcome) step(s)
   return s
 }
+export const run = (route, phase = 0) => simulate(boards[route[0] - 1], design(route), phase)

@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { blank } from '../src/save.js'
-import { solutions, arrange } from './examples.js'
+import { routes, design } from './examples.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
@@ -14,7 +14,7 @@ try {
   p.setDefaultTimeout(7500)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
-  const key = 'omarchy-game:wake-up-pip:state'
+  const key = 'omarchy-game:wake-up-pip-challenge:state'
   const read = async () => JSON.parse(await p.evaluate((k) => localStorage.getItem(k), key))
   const click = (k) =>
     p
@@ -29,8 +29,8 @@ try {
     await mode('title')
   }
   const all = blank()
-  for (const s of solutions) (all.wins[s[0]] ??= {})[s[1]] = arrange(s)
-  all.work[1] = arrange([1, 'tickle', ['rail', 352, 384]])
+  for (const s of routes) (all.wins[s[0]] ??= {})[s[1]] = design(s)
+  all.work[1] = design([1, 'tickle', ['rail', 352, 384]])
   await p.goto(pathToFileURL(resolve('index.html')).href + '#host=kids')
   await load(all)
   await click('dial')

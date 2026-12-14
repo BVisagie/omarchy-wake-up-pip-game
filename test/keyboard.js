@@ -1,95 +1,128 @@
-import { controls } from './key-helpers.js'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { boards, angles, hooks, sources, snap } from '../src/boards.js'
+import { routes, design } from './examples.js'
+import { controls } from './key-helpers.js'
+
+// Builds and wins every example and mixed route with the keyboard alone.
+const dir = resolve('.artifacts/keyboard')
+mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({
   executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
   args: ['--enable-unsafe-swiftshader'],
 })
+const p = await browser.newPage({ offline: true, viewport: { width: 1024, height: 650 } })
+p.setDefaultTimeout(7500)
+const errors = []
+p.on('pageerror', (e) => errors.push(e.message))
+const { press, move, activate, check } = controls(p)
+const save = () =>
+  p.evaluate(() => JSON.parse(localStorage.getItem('omarchy-game:wake-up-pip-challenge:state')))
+const label = { tickle: 'Tickle', breeze: 'Breeze', light: 'Sunshine', scent: 'Cinnamon', cold: 'Cold drops' }
+// Dialog buttons take real focus; Tab walks them in order.
+async function choose(action) {
+  for (let i = 0; i < 12; i++) {
+    if ((await p.evaluate(() => document.activeElement?.dataset.action)) === action) return press('Enter')
+    await press('Tab')
+  }
+  throw Error('Could not reach ' + action)
+}
+// The board zone is the only one without a focused button while nothing is held.
+async function board() {
+  for (let i = 0; i < 4; i++) {
+    if (!(await p.locator('button.focus').count())) return
+    await press('Tab')
+  }
+  throw Error('Could not reach the board')
+}
+let pointer
+async function aim(x, y) {
+  await move((snap(x) - snap(pointer[0])) / 32, (snap(y) - snap(pointer[1])) / 32)
+  pointer = [x, y]
+}
 try {
-  const p = await browser.newPage({ viewport: { width: 1024, height: 650 } })
-  p.setDefaultTimeout(7500)
-  const errors = []
-  p.on('pageerror', (e) => errors.push(e.message))
-  const { press, move, activate, check } = controls(p)
-  const trial = process.argv.includes('--trial')
-  if (trial) await p.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [n, event] of [
-    ...(trial
-      ? [
-          [1, 'tickle'],
-          [6, 'breeze'],
-        ]
-      : []),
-    [8, 'cold'],
-    [8, 'scent'],
-    [12, 'light'],
-    [12, 'scent'],
-  ]) {
-    await p.goto(pathToFileURL(resolve(trial ? 'prototype.html' : 'index.html')).href + '#seed=' + n + event)
-    await p.reload()
-    await check('title')
+  await p.goto(pathToFileURL(resolve('index.html')).href + '#host=kids')
+  await check('title')
+  await press('m')
+  for (const [i, route] of routes.entries()) {
+    const [n, event, ...items] = route,
+      b = boards[n - 1]
     await activate('dial')
+    await check('dial')
     await activate('level-' + n)
-    await press('m')
-    await press('v')
-    await activate(event === 'light' ? 'pick-wheel' : 'pick-rail')
-    if (n === 6) await move(0, -3)
-    else if (event === 'cold') await move(10, 0)
-    else if (event === 'light') await move(8, 5)
-    else if (n !== 1) await move(0, n === 8 ? -4 : -3)
-    if (n >= 8 && event !== 'light') await press('f')
-    await press('Enter')
-    if (trial && n !== 12) {
-      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'turn')
-      await press('ArrowRight')
-      await press('ArrowRight')
-      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'done')
-      await press('Enter')
-    }
-    if (n === 6) {
-      await activate('pick-toaster')
-      await move(12, 5)
-      await press('Enter')
-      assert.equal(await p.locator('button.focus').getAttribute('data-action'), 'pick-drum')
-    }
-    if (n >= 8 && event !== 'cold') {
-      await activate('pick-cord')
-      if (event === 'light' || n === 8) await press('ArrowRight')
-      await press('Enter')
-      if (event === 'scent' && n === 12) await press('ArrowRight')
-      await press('Enter')
-      if (n === 8) {
-        await activate('pick-fan')
-        await move(-6, 8)
+    if (await p.locator('[role="dialog"]').count()) await choose('fresh')
+    await check('edit')
+    pointer = [320, 416]
+    for (const [j, [kind, x, y, a = 0]] of items.entries()) {
+      const fixture = b.set.find((v) => v.kind === kind && (v.move || v.rotate))
+      if (kind === 'cord') {
+        const before = design([n, event, ...items.slice(0, j)])
+        const from = before.filter((v) => sources.includes(v.kind) && !before.some((c) => c.from === v.id))
+        await activate('pick-cord')
+        await move(from.findIndex((v) => v.kind === x), 0)
         await press('Enter')
-      } else {
-        await press('Tab')
-        await press('Tab')
-        if (event === 'light') await move(4, -2)
-        else await move(3, 7)
+        await move(hooks(b).indexOf(y), 0)
         await press('Enter')
-        if (event === 'scent') await press('f')
+        continue
       }
+      if (fixture?.rotate) {
+        await board()
+        await aim(fixture.x, fixture.y)
+        const stops = angles(fixture).length
+        for (let t = 0; t < (a - fixture.a + stops) % stops; t++) await press('Enter')
+        if (await p.locator('[data-action="done"]').count()) await press('Escape')
+        continue
+      }
+      if (fixture) {
+        await board()
+        await aim(fixture.x, fixture.y)
+        await press('Enter')
+        if (b.orangeStops && kind === 'orange')
+          await move(b.orangeStops.indexOf(x) - b.orangeStops.indexOf(fixture.x), 0)
+        else await aim(x, y)
+        pointer = [x, y]
+      } else {
+        await activate('pick-' + kind)
+        await aim(x, y)
+      }
+      await press('Enter')
+      const placed = (await save()).work[n].find((v) => v.kind === kind && (v.move || !v.fixed))
+      assert.deepEqual([placed.x, placed.y], [x, y], 'place ' + kind + ' on ' + n)
+      const stops = angles(placed).length
+      for (let t = 0; t < (a - placed.a + stops) % stops; t++) await press('f')
+      // A placed toy stays selected; Escape is the Done button.
+      if (await p.locator('[data-action="done"]').count()) await press('Escape')
     }
+    const name = String(i).padStart(2, '0') + '-' + n + '-' + event
+    await p.screenshot({ path: dir + '/' + name + '.jpg', quality: 80 })
     await press('Space')
     await check('run')
     await press('Escape')
     await p.locator('[role="dialog"]').waitFor()
     await press('Escape')
     await check('won')
-    const label = await p.locator('.success').innerText()
-    assert.ok(
-      label.includes(
-        { tickle: 'Tickle', breeze: 'Breeze', light: 'Sunshine', scent: 'Cinnamon', cold: 'Cold drops' }[
-          event
-        ],
-      ),
-    )
-    console.log('Keyboard', n, event, 'ok')
+    await press('Space')
+    assert.ok((await p.locator('.success').innerText()).includes(label[event]), name)
+    assert.ok((await save()).wins[n][event], name)
+    console.log('Keyboard', name)
+    if (n === 12 && !(await save()).ended) {
+      await press('Space')
+      await check('ending')
+      await press('Space')
+      await check('dial')
+      await press('Escape')
+      await check('title')
+    }
   }
   assert.deepEqual(errors, [])
+  console.log('Every route was built and won with the keyboard')
+} catch (e) {
+  console.error(await p.locator('button.focus').allTextContents(), errors)
+  await p.screenshot({ path: dir + '/error.png' })
+  throw e
 } finally {
   await browser.close()
 }

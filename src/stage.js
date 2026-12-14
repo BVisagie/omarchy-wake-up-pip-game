@@ -14,7 +14,6 @@ const screw = (x, y) =>
   circle(x, y, 10, 'url(#pr-rivet)', '#703231') + path(`M${x - 5} ${y + 3}l10 -6`, '#9b4626', 3)
 const string = (d) => path(d, '#33243a', 7) + path(d, '#ffc471', 4)
 const ring = (x, y, r = 35, c = '#fff1aa') => circle(x, y, r, '#aadfff16', c, 4)
-const challengeArt = () => b.challenge && !b.comparison
 let renderer,
   scene,
   camera,
@@ -75,7 +74,7 @@ function buildStage() {
       <path d="M0 -5L600 -15V15L0 5Z" fill="url(#sun-shaft)" opacity=".66"/>
     </g>
     <pattern id="pegs" width="32" height="32" x="-4" y="-4" patternUnits="userSpaceOnUse">${circle(4, 5, 3, '#87d7cc', 'none')}${circle(4, 3.8, 3, '#051c2d')}</pattern>
-    ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k, b.challenge)}</g>`).join('')}
+    ${[...Object.keys(parts), 'orange', 'jug', 'lid', 'bun', 'drop', 'blades', 'toast', 'cloud', 'pulley', 'hook'].map((k) => `<g id="toy-${k}">${prop(k)}</g>`).join('')}
   </defs>`
   if (!window.THREE) return
   const canvas = $('works'),
@@ -128,7 +127,7 @@ function buildStage() {
 }
 function roomArt() {
   $('room').className = 'room' + b.room
-  const quiet = roomy()
+  const quiet = isBoard()
   let wall = ''
   if (b.room === 1) {
     wall += many(
@@ -159,7 +158,7 @@ function roomArt() {
   )
   wall += many(quiet ? 18 : 110, (i) => circle(random() * 1440, random() * 728, random() * 1.8, '#ffedab83'))
   for (const x of [6, 1434]) wall += rod(`M${x} -25V760`, 22)
-  $('wall').innerHTML = wall + (challengeArt() ? '<g id="drafts"></g>' : '')
+  $('wall').innerHTML = wall + '<g id="drafts"></g>'
   animateActors = createActors($('cast'), b.n)
   $('cast').setAttribute('transform', ['title', 'ending'].includes(state) ? 'translate(-100 -3)' : '')
 }
@@ -175,7 +174,7 @@ function cradle(p) {
     y = p.y + 42 * p.down
   const top = Math.max(52, y - 100)
   // Keep the five right-hand orange paths clear between the basket's stays.
-  if (challengeArt() && b.n === 8 && p.fixed)
+  if (b.n === 8 && p.fixed)
     return [-1, 1]
       .map((side) => {
         const u = x + side * 126
@@ -213,19 +212,17 @@ function piece(p, t) {
   const { kind: k, x, y, down = 0, flash = 0 } = p
   const a = angles(p)[p.a] || 0
   switch (k) {
-    case 'drum':
-      if (challengeArt()) {
-        const nudge = b.n === 4 && !p.fixed && a < 0 && state === 'miss'
-        const recoil = data.reduce ? 0 : flash
-        const spring = nudge ? (data.reduce ? 9 : 13 * Math.sin(age * 8) ** 2) : 0
-        const arrow = `M0 29V${-32 - spring}m-16 16l16 -16 16 16`
-        return `<g transform="translate(${x} ${y})">
-          <g transform="translate(0 ${19 * recoil}) scale(1 ${1 - 0.22 * recoil})">${use(k)}</g>
-          <g transform="rotate(${(p.kick || a) * 32}) translate(0 ${12 * recoil})">
-            ${path(arrow, '#562839', 14)}${path(arrow, '#fff3aa', 7)}
-          </g></g>`
-      }
-      return `<g transform="translate(${x} ${y}) scale(1 ${1 - 0.22 * flash})">${use(k)}${path('M0 33v-58m-15 14L0 -25l15 14', '#fff7bf', 7, `transform="rotate(${(p.kick || a) * 27})"`)}</g>`
+    case 'drum': {
+      const nudge = b.n === 4 && !p.fixed && a < 0 && state === 'miss'
+      const recoil = data.reduce ? 0 : flash
+      const spring = nudge ? (data.reduce ? 9 : 13 * Math.sin(age * 8) ** 2) : 0
+      const arrow = `M0 29V${-32 - spring}m-16 16l16 -16 16 16`
+      return `<g transform="translate(${x} ${y})">
+        <g transform="translate(0 ${19 * recoil}) scale(1 ${1 - 0.22 * recoil})">${use(k)}</g>
+        <g transform="rotate(${(p.kick || a) * 32}) translate(0 ${12 * recoil})">
+          ${path(arrow, '#562839', 14)}${path(arrow, '#fff3aa', 7)}
+        </g></g>`
+    }
     case 'basket':
       return use(k, x, y + 42 * down)
     case 'seesaw':
@@ -236,24 +233,18 @@ function piece(p, t) {
     case 'fan':
       return (
         use(k, x, y) +
-        use('blades', x, y, challengeArt() && data.reduce ? 0 : t * 233) +
-        (challengeArt()
-          ? `<g transform="translate(${x} ${y}) rotate(${a})">${streamer(52, -32, 0, Math.sin(t * 16), 0.7)}</g>`
-          : '') +
+        use('blades', x, y, data.reduce ? 0 : t * 233) +
+        `<g transform="translate(${x} ${y}) rotate(${a})">${streamer(52, -32, 0, Math.sin(t * 16), 0.7)}</g>` +
         path(`M${x + 68} ${y}h28l-12 -11m12 11l-12 11`, '#bcffce', 6, `transform="rotate(${a} ${x} ${y})"`)
       )
     case 'wheel':
-      if (challengeArt()) return use(k, x, y, data.reduce ? 30 * (p.clicks || 0) : p.turn || 0) + ratchet(p)
-      return (
-        use(k, x, y, p.turn || 0) +
-        many(3, (i) => circle(x - 22 + 22 * i, y + 88, 8, i < p.clicks ? '#ffe481' : '#1c3745', '#e8a962'))
-      )
+      return use(k, x, y, data.reduce ? 30 * (p.clicks || 0) : p.turn || 0) + ratchet(p)
     case 'toaster': {
       const top = y + paddle.top + paddle.travel * down
       return (
         (p.toast ? use('toast', ...p.toast) : use('toast', x, y - 38)) +
         rod(`M${x + paddle.left + 10} ${top + 10}H${x - 60}`, 14) +
-        (challengeArt() ? path(`M${x + paddle.left + 8} ${top + 10}h44`, '#ea5d40', 14) : '') +
+        path(`M${x + paddle.left + 8} ${top + 10}h44`, '#ea5d40', 14) +
         path(`M${x + paddle.left + 9} ${top + 5}H${x + paddle.right}`, '#fff3b3', 5) +
         use(k, x, y)
       )
@@ -280,7 +271,7 @@ function sunlight(s, t) {
   // The blind rises in thirds. Let the glow spread during the last lift.
   const opening = throughBlind ? clamp((s.blind - 0.72) / 0.26) : 1
   if (!opening) return { back: '', front: '' }
-  const lit = throughBlind || ((b.n === 12 || s.shutter > 0.9) && (challengeArt() ? s.t > 0 : !editable()))
+  const lit = throughBlind || ((b.n === 12 || s.shutter > 0.9) && s.t > 0)
   if (!lit) return { back: line(pts, '#ffec9aac', 4, 'stroke-dasharray="9 13"'), front: '' }
   const [x, y] = pts[0]
   let back = '',
@@ -434,7 +425,6 @@ function connections(s, pose) {
 }
 function scenery(s, t, light) {
   let g = ''
-  const revised = challengeArt()
   for (const p of s.toys) {
     const { x, y } = p
     if (ballKinds.includes(p.kind)) {
@@ -450,7 +440,7 @@ function scenery(s, t, light) {
     if (p.kind === 'basket') g += cradle(p)
   }
   if (b.n === 1) {
-    const r = state === 'won' && !(revised && data.reduce) ? clamp((age - 1.06) / 1.5) : 0
+    const r = state === 'won' && !data.reduce ? clamp((age - 1.06) / 1.5) : 0
     g += rod('M172 707V580') + use('wheel', 172, 580, 1050 * (1 - (1 - r) ** 2), 0.9)
   }
   if (b.n === 2) {
@@ -464,15 +454,11 @@ function scenery(s, t, light) {
     g +=
       many(3, (i) => path(`M456 ${100 + ((i + 1) * (247 - h)) / 3}h139`, '#77c1b6', 5)) +
       rod(`M421 ${360 - h}H633`, 18)
-    if (revised) {
-      const breath = data.reduce
-        ? 1
-        : Math.sin(((state === 'run' ? s.breath * 1.76 : t) * 2 * Math.PI) / 1.76)
-      g += streamer(322, 501, 145 - 36 * breath, Math.sin(t * 12), 1.1)
-      g += many(3, (i) =>
-        circle(598 - 23 * i, 343 - h, 6, i < Math.round(3 * s.blind) ? '#fff1af' : '#173849', '#f7be6e', 2),
-      )
-    }
+    const breath = data.reduce ? 1 : Math.sin(((state === 'run' ? s.breath * 1.76 : t) * 2 * Math.PI) / 1.76)
+    g += streamer(322, 501, 145 - 36 * breath, Math.sin(t * 12), 1.1)
+    g += many(3, (i) =>
+      circle(598 - 23 * i, 343 - h, 6, i < Math.round(3 * s.blind) ? '#fff1af' : '#173849', '#f7be6e', 2),
+    )
     g += light.back
   }
   if (b.n === 3)
@@ -483,32 +469,22 @@ function scenery(s, t, light) {
   if (b.water) {
     const [x, y] = b.spout
     const a = 45 + (b.n === 7 ? 30 : s.tilt * 30)
-    g += revised ? jugArt(s, x, y, a) : use('jug', x - 70, y - 38, a)
-    if (!revised && b.n === 8) g += rod(`M436 ${482 - s.tilt * 28}V374`)
+    g += jugArt(s, x, y, a)
     if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) g += use('drop', x, y, 0, 0.68 + 0.23 * Math.sin(t * 7))
-    if (!b.challenge && state !== 'run' && state !== 'won')
-      for (const [x, y] of [
-        [320, 288],
-        [640, 416],
-      ])
-        g += ring(x, y, 16, '#95ecff') + circle(x, y, 6, '#a4eaff')
-    if (revised)
-      g += many(b.n === 7 ? 3 : 1, (i) => {
-        const u = x - 154 - i * 30,
-          v = y - 47
-        return (
-          circle(u, v, 14, '#17364c', i < s.hits ? '#fff1ab' : '#739da9', 2) +
-          `<g opacity="${i < s.hits ? 1 : 0.52}">${use('drop', u, v, 0, 0.73)}</g>`
-        )
-      })
-    else if (s.hits)
-      g += many(3, (i) => circle(918 + i * 26, 636, 9, i < s.hits ? '#93ecff' : '#163849', '#b1eeff'))
+    g += many(b.n === 7 ? 3 : 1, (i) => {
+      const u = x - 154 - i * 30,
+        v = y - 47
+      return (
+        circle(u, v, 14, '#17364c', i < s.hits ? '#fff1ab' : '#739da9', 2) +
+        `<g opacity="${i < s.hits ? 1 : 0.52}">${use('drop', u, v, 0, 0.73)}</g>`
+      )
+    })
   }
   if (b.food) {
     const [x, y] = b.bun || targets.bun
     g += rod(`M${x - 86} ${y + 49}h172`, 16) + use('bun', x, y)
     if (b.n !== 12) g += use('lid', x, y - 22 - 149 * s.lid, -9 * s.lid)
-    if (revised && b.n !== 12) {
+    if (b.n !== 12) {
       const top = y - 56 - 149 * s.lid
       const wind = s.t && s.air.find((f) => airHit(f, x, top) || airHit(f, x, top - 24))
       const angle = wind ? (Math.atan2(wind.d, wind.c) * 180) / Math.PI : 63
@@ -526,15 +502,13 @@ function scenery(s, t, light) {
       rod(`M460 ${458 - 165 * s.open}v163`, 26) +
       many(4, (i) => path(`M449 ${478 + i * 40 - 165 * s.open}h22`, '#ffdfa0', 6))
   }
-  if (b.n === 11)
-    g += revised ? birdDoor(s) : rod(`M1140 266L870 ${260 + 78 * s.door}`, 22) + screw(1140, 266)
+  if (b.n === 11) g += birdDoor(s)
   if (b.ray) {
     g += circle(704, 124, 44, '#fff6c1', '#ffbc63', 10) + shine(704, 124, 2)
-    if (b.cloud)
-      g += revised ? rod('M409 320H999', 9) + screw(409, 320) + screw(999, 320) : rod('M621 319H962', 9)
+    if (b.cloud) g += rod('M409 320H999', 9) + screw(409, 320) + screw(999, 320)
     g += light.back
     if (b.n !== 12) g += rod(`M${642 - 124 * s.shutter} 178h124`, 25)
-    if (revised && b.n !== 12) {
+    if (b.n !== 12) {
       g += halo(704, 145, 33)
       g += many(3, (i) =>
         circle(
@@ -547,31 +521,7 @@ function scenery(s, t, light) {
         ),
       )
     }
-    if (b.cloud) g += revised ? skyRunner(s, t) : use('cloud', 704 + s.cloud * 195, 320)
-  }
-  if (revised) return g
-  for (const p of s.layout
-    .filter((p) => p.kind === 'cord')
-    .concat(b.auto ? [{ from: s.toys.find((p) => p.kind === 'wheel')?.id, to: 'shutter' }] : [])) {
-    const source = s.toys.find((v) => v.id === p.from)
-    if (!source) continue
-    let [x, y] = outlet(source),
-      [u, v] = hookPoint(b, p.to)
-    y += source.down * (source.kind === 'wheel' ? 0 : source.kind === 'seesaw' ? -source.side * 28 || 0 : 42)
-    v -= (s[p.to] || 0) * ({ lid: 149, blind: 123, quilt: 90, mask: 75 }[p.to] || 0)
-    if (p.to === 'shutter') u -= 124 * s.shutter
-    if (p.to === 'quilt' && b.n === 11) {
-      u = 1120 + 130 * s.quilt
-      v = 449 - 34 * s.quilt
-    }
-    if (p.to === 'blind') v = 360 - 244 * s.blind
-    const h = 96
-    g +=
-      string(`M${x} ${y}V${h}H${u}V${v}`) +
-      use('pulley', x, h) +
-      use('pulley', u, h) +
-      use('hook', x, y) +
-      use('hook', u, v)
+    if (b.cloud) g += skyRunner(s, t)
   }
   return g
 }
@@ -583,7 +533,7 @@ function paint(id, html) {
   }
 }
 function breeze(x, y, a, len, t, preview = false) {
-  const span = challengeArt() ? 37 : 24
+  const span = 37
   return (
     `<g transform="translate(${x} ${y}) rotate(${a})" opacity="${preview ? 0.42 : 0.76}">` +
     many(3, (i) =>
@@ -618,7 +568,7 @@ function waterBead(q, s) {
 // remember its loaded pose as well. Never advance or edit the old machine.
 let lastRun, doorPose, beadTrail
 function stagePose(s) {
-  if (!challengeArt() || !s) return s
+  if (!s) return s
   if (state === 'won' && b.n === 11) {
     const door = data.reduce ? s.door : 1 - clamp((age - 0.56) * 1.9)
     const toys = s.toys.map((p) => (p.kind === 'seesaw' && p.load ? { ...p, down: door } : p))
@@ -701,7 +651,7 @@ const isBoard = () => ['edit', 'miss', 'run', 'won'].includes(state)
 // plume for drawing, hit testing and the selection ring.
 function featherPose(
   basket,
-  swing = challengeArt() && data.reduce ? 0 : 46 * Math.sin((clock / 1.76) * Math.PI * 2),
+  swing = data.reduce ? 0 : 46 * Math.sin((clock / 1.76) * Math.PI * 2),
 ) {
   const x = basket.x - 12,
     y = basket.y + 104 + 42 * (basket.down || 0)
@@ -715,17 +665,12 @@ function draw() {
     renderer.render(scene, camera)
     prevClock = clock
   }
-  const t = data.reduce || (challengeArt() && state === 'miss') ? 0 : clock,
+  const t = data.reduce || state === 'miss' ? 0 : clock,
     idle = (clock / 1.76) % 1
   const editing = editable(),
-    revised = challengeArt(),
     s = stagePose(sim)
   const phase = state === 'run' || state === 'won' ? s.breath : idle
-  const nearNose = revised && s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
-  if (!revised && b.n === 11 && state === 'won') {
-    s.door = 1 - clamp((age - 0.56) * 1.9)
-    for (const lever of s.toys) if (lever.kind === 'seesaw' && lever.load) lever.down = s.door
-  }
+  const nearNose = s?.ribbon.some(([x, y]) => Math.hypot(x - 974, y - 548) < 120)
   const pose = animateActors({
     time: clock,
     breath: phase,
@@ -736,10 +681,9 @@ function draw() {
     mask: s?.mask,
     quilt: s?.quilt,
     door: s?.door,
-    challenge: revised,
-    contact: revised && state === 'miss' && missFocus(s),
+    contact: state === 'miss' && missFocus(s),
     sniffing: nearNose && (b.n !== 12 || s.quilt > 0.8),
-    blown: revised && b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),
+    blown: b.n === 11 && s?.t && s.air.some((f) => airHit(f, 967, 481)),
     reduce: data.reduce,
   })
   if (!isBoard()) {
@@ -754,26 +698,24 @@ function draw() {
     }
     return
   }
-  if (b.roomy) {
-    if (clock >= titleUntil) $('scene-title')?.remove()
-    $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
-  }
-  const links = revised && hooks(b).length ? connections(s, pose) : { back: '', front: '' }
+  if (clock >= titleUntil) $('scene-title')?.remove()
+  $('grid').classList.toggle('aiming', editing && (!!held || zone === 'board'))
+  const links = hooks(b).length ? connections(s, pose) : { back: '', front: '' }
   const light = b.sun ? sunlight(s, t) : { front: '' }
   paint('fixtures', scenery(s, t, light) + links.back)
   let toys = '',
     fx = light.front,
     above = '',
-    drafts = revised ? windArt(s, t, editing && !s.t) : ''
+    drafts = windArt(s, t, editing && !s.t)
   for (const q of s.balls)
     if (!q.done) {
-      let img = use(q.kind, q.x, q.y, revised && data.reduce ? 0 : (q.spin * 180) / Math.PI)
-      if (revised && held?.id === q.id) img = `<g opacity=".23">${img}</g>`
-      if (revised && q.kind === 'drop') above += waterBead(q, s)
-      else if (b.n === 6 || (revised && q.kind === 'orange' && !q.held)) above += img
+      let img = use(q.kind, q.x, q.y, data.reduce ? 0 : (q.spin * 180) / Math.PI)
+      if (held?.id === q.id) img = `<g opacity=".23">${img}</g>`
+      if (q.kind === 'drop') above += waterBead(q, s)
+      else if (b.n === 6 || (q.kind === 'orange' && !q.held)) above += img
       else toys += img
     }
-  for (const p of (revised && held ? sim : s).toys) {
+  for (const p of (held ? sim : s).toys) {
     if (ballKinds.includes(p.kind) || p.kind === 'feather') continue
     let img = piece(p, state === 'won' ? s.t : state === 'run' ? s.t : t * 0.23)
     if (p.bump && !data.reduce && s.t - p.bump < 0.32) {
@@ -783,27 +725,22 @@ function draw() {
       )
     }
     if (p.kind === 'basket' && ((b.plume && p.fixed) || s.toys.some((v) => v.parent === p.id))) {
-      const drift = revised && data.reduce ? 0 : 46 * Math.sin(phase * Math.PI * 2)
+      const drift = data.reduce ? 0 : 46 * Math.sin(phase * Math.PI * 2)
       const swing =
         p.swing === undefined
           ? drift
-          : state === 'run' && s.t < 0.15 && !(revised && data.reduce)
+          : state === 'run' && s.t < 0.15 && !data.reduce
             ? p.swing + (idleSwing - p.swing) * (1 - s.t / 0.15)
             : p.swing
       const { x, y } = featherPose(p, swing)
       img += string(`M${x} ${y - 46}v46`) + use('feather', x, y, -swing) + screw(x, y)
     }
-    if (p.kind === 'fan' && !revised) {
-      const f = s.air.find((f) => Math.hypot(f.x - p.x, f.y - p.y) < 52)
-      const len = f ? f.len + 49 : b.n === 6 ? 247 : Math.min(880, 970 - p.x)
-      fx += breeze(p.x, p.y, p.angle, len, t, editing)
-    }
-    if (b.roomy && held?.id === p.id) img = `<g opacity=".23">${img}</g>`
+    if (held?.id === p.id) img = `<g opacity=".23">${img}</g>`
     if (p.kind === 'basket') above += img
     else toys += img
   }
-  if ([1, 2, 4, 9, 12].includes(b.n) || (revised && b.n === 10) || s.toys.some((p) => p.kind === 'wheel')) {
-    const still = revised && (data.reduce || state === 'miss')
+  if ([1, 2, 4, 9, 10, 12].includes(b.n) || s.toys.some((p) => p.kind === 'wheel')) {
+    const still = data.reduce || state === 'miss'
     const ex = still || phase > 0.5,
       frac = still ? 0.48 : (phase * 2) % 1,
       len = [1, 4].includes(b.n) ? 199 : 648
@@ -822,33 +759,32 @@ function draw() {
           const u = (frac + i / 3) % 1
           return circle(945 - len * u, 544, 6 + u * 46, 'none', `rgba(174,245,219,${0.45 * (1 - u)})`, 4)
         })
-      if (revised) drafts += breath
-      else fx += breath
+      drafts += breath
     }
   }
-  if (revised) paint('drafts', drafts)
+  paint('drafts', drafts)
   if (b.n === 7 && s.hits && s.hits < 3 && s.t - s.lastDrop < 0.32) {
-    const u = revised && data.reduce ? 0.92 : Math.sin(((s.t - s.lastDrop) * Math.PI) / 0.32)
+    const u = data.reduce ? 0.92 : Math.sin(((s.t - s.lastDrop) * Math.PI) / 0.32)
     fx +=
       path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#602839', 17) +
       path(`M1018 575q-12 ${8 * u} ${-53 * u} -6`, '#ff8480', 10)
     fx += use('drop', 974, 556, 0, u * 0.68)
   }
   if (b.n === 3 && s.cap > 0.5) fx += breeze(865, 467, 0, 251, t)
-  if (revised && b.n === 3) {
+  if (b.n === 3) {
     const h = 399 - 86 * s.cap
     fx += string(`M1060 ${h}L1110 ${441 - s.cap * 132}`) + screw(1110, 441 - s.cap * 132)
     if (s.cap > 0 && s.cap < 0.4) fx += path('M1084 389l-8 -15m25 11v-18', '#fff1aa', 5)
   }
-  if (revised && b.n === 6) {
+  if (b.n === 6) {
     if (s.latchHit) fx += shine(s.latchHit, latchBar.y, 1.65)
     else if (s.t) fx += path('M446 512q-18 -9 -12 -24m12 78q-17 11 -12 24', '#b4ffe8', 5)
   }
-  if (revised && b.n === 12 && s.t && s.mask < 0.88 && sunbeam(s).hit)
+  if (b.n === 12 && s.t && s.mask < 0.88 && sunbeam(s).hit)
     fx += circle(1044, 522, 35, '#ffe86e66') + shine(1044, 522, 1.55)
   if (s.ribbon.length > 1) {
     const stop =
-      revised && b.n === 12 && s.quilt <= 0.8
+      b.n === 12 && s.quilt <= 0.8
         ? s.ribbon.findIndex(([x, y]) => Math.hypot(x - 974, y - 548) < 44)
         : -1
     const ribbon = stop < 0 ? s.ribbon : s.ribbon.slice(0, stop + 1)
@@ -858,14 +794,10 @@ function draw() {
     ])
     fx += line(pts, '#e2774e77', 21) + line(pts, '#ffe8a5', 6)
     fx += many(Math.floor(pts.length / 10), (i) => shine(...pts[i * 10], 0.58))
-    if (revised && pts.length > 4) fx += cinnamon(pts, stop >= 0)
+    if (pts.length > 4) fx += cinnamon(pts, stop >= 0)
   }
   if (trace.length && editing) {
-    if (revised) fx += missMarks()
-    else {
-      if (lastContact) fx += ring(...lastContact, 29, '#ffe38b99')
-      fx += many(trace.length, (i) => (i % 2 ? '' : circle(...trace[i], 4, '#ffe38b99')))
-    }
+    fx += missMarks()
     if (state === 'miss' && age > 1.3) {
       state = 'edit'
       ui()
@@ -909,7 +841,7 @@ function markers() {
           : [p.x, p.y]
       g += ring(...center, 51)
     }
-    if (challengeArt() && held?.id === p.id) continue
+    if (held?.id === p.id) continue
     if (p.rotate || p.move || p.kind === 'mirror') {
       const x = p.x + 49,
         y = p.y - 51
@@ -926,8 +858,6 @@ function markers() {
         )
     }
   }
-  for (const port of portsFor())
-    if (!challengeArt() && !held && zone !== 'hooks') g += use('hook', port.x, port.y)
   if (held?.kind === 'cord' || zone === 'hooks') {
     const ports = portsFor()
     if (held?.from) {
@@ -939,18 +869,14 @@ function markers() {
         (g += ring(x, y, i === focusIndex.hooks ? 45 : 33, '#89ffbc') + use('hook', x, y, 0, 1.5)),
     )
   }
-  if (CHALLENGE && hint && hint < 3) {
+  if (hint && hint < 3) {
     const target = noticeFor(b)[hint + 1]
     const focus = typeof target === 'string' ? layout.findLast((p) => p.kind === target) : null
     const [x, y] = focus ? [focus.x, focus.y] : target
     const r = 46 + (data.reduce ? 0 : 5 * Math.sin(clock * 5))
     g += '<g id="look-here">' + ring(x, y, r, '#ffec91') + shine(x + 34, y - 35, 0.86) + '</g>'
   } else if (hint) {
-    const example = CHALLENGE
-      ? plansFor(b)[exampleIndex].slice(3)
-      : hint === 2
-        ? secondHints[b.n]
-        : hints[b.n - 1]
+    const example = plansFor(b)[exampleIndex].slice(3)
     g += '<g id="example-pieces">'
     for (const [k, x, y, a = 0] of example) {
       if (k === 'cord') {
@@ -960,7 +886,7 @@ function markers() {
           const start = outlet(src),
             end = hookPoint(b, y)
           g += line([start, end], '#ffda79', 6, 'stroke-dasharray="9 11"')
-          if (CHALLENGE) g += ring(...start, 24) + ring(...end, 24)
+          g += ring(...start, 24) + ring(...end, 24)
         }
       } else if (!layout.some((p) => p.kind === k && p.x === x && p.y === y && p.a === a)) {
         g += `<g opacity=".44">${piece(makePiece(k, x, y, k, { a }), 0)}</g>` + ring(x, y)
@@ -969,12 +895,11 @@ function markers() {
     g += '</g>'
   }
   if (held && held.kind !== 'cord') {
-    if (held.kind === 'fan' && !challengeArt()) g += breeze(...pointer, angles(held)[held.a], 404, 0, true)
     if (ballKinds.includes(held.kind) && !(held.kind === 'orange' && b.orangeStops))
       g += many(b.n === 3 ? 10 : 25, (i) => ring(96 + i * 32, 160, 8, '#85ffc9'))
     const pos = dropAt(...pointer)
     const [x, y] = pos || pointer
-    if (b.roomy && held.kind === 'toaster' && !pos) {
+    if (held.kind === 'toaster' && !pos) {
       const label = toasterObstacle(snap(x), snap(y)) || 'Try a free peg'
       const tx = clamp(x, 225, 1215),
         ty = y < 200 ? y + 100 : y - 122
@@ -982,7 +907,7 @@ function markers() {
         <rect x="-195" y="-25" width="390" height="50" rx="22" fill="#271e2f" stroke="#ffac84" stroke-width="3"/>
         <text fill="#ffe1ba" font-size="23" text-anchor="middle" y="8">${label}</text></g>`
     }
-    if (b.roomy && held.kind === 'toaster' && pos) {
+    if (held.kind === 'toaster' && pos) {
       const top = toastTop(y)
       g +=
         '<g id="toast-guide">' +

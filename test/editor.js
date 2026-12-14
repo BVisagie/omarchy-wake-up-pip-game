@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { blank } from '../src/save.js'
-import { solutions, arrange } from './examples.js'
+import { routes, design } from './examples.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
@@ -14,11 +14,15 @@ try {
   const p = await browser.newPage({ offline: true, viewport: { width: 1440, height: 860 } })
   p.setDefaultTimeout(5000)
   p.on('pageerror', (e) => issues.push(e.message))
-  const key = 'omarchy-game:wake-up-pip:state'
+  const key = 'omarchy-game:wake-up-pip-challenge:state'
   const read = async () => JSON.parse(await p.evaluate((k) => localStorage.getItem(k), key))
   const cmd = (k) => p.locator('[data-action="' + k + '"]').first()
   const click = (k) => cmd(k).click()
-  const at = (x, y) => p.mouse.click(x, y)
+  // Board clicks use stage units, mapped onto the stage wherever the layout puts it.
+  const at = async (x, y) => {
+    const r = await p.locator('#stage').boundingBox()
+    await p.mouse.click(r.x + (r.width * x) / 1440, r.y + (r.height * y) / 728)
+  }
   const press = (k) => p.keyboard.press(k)
   const start = async (n, data = blank()) => {
     await p.evaluate(([k, value]) => localStorage.setItem(k, value), [key, JSON.stringify(data)])
@@ -58,6 +62,7 @@ try {
     await start(5)
     await click('pick-fan')
     await at(320, 416)
+    await click('done')
     await click('pick-cord')
     await at(110, 458)
     await at(674, 578)
@@ -75,14 +80,14 @@ try {
     assert.deepEqual((await read()).work[5], before)
   }
   const data = blank()
-  data.wins[1] = { tickle: arrange(solutions[0]) }
-  data.wins[5] = { scent: arrange(solutions[4]) }
+  data.wins[1] = { tickle: design(routes[0]) }
+  data.wins[5] = { scent: design(routes[4]) }
   await start(5, data)
   await click('sandbox')
   await click('page')
   await click('pick-feather')
   await at(190, 511)
-  await click('cancel')
+  if (await cmd('done').count()) await click('done')
   await at(178, 585)
   if (await cmd('remove').count()) {
     await click('remove')

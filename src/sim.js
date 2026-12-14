@@ -3,7 +3,6 @@
 import { angles, scaleOf, ballKinds, targets, clamp, paddle, latchBar } from './boards.js'
 export const stepTime = 1 / 120
 const gravity = 930
-const challengePhysics = (b) => b.challenge && !b.comparison
 const near = (x, y, X, Y, r) => Math.hypot(x - X, y - Y) <= r
 const rad = (a) => (a * Math.PI) / 180
 const approach = (value, dest, rate) => value + clamp(dest - value, -rate, rate)
@@ -71,19 +70,8 @@ export function machine(b, layout, phase = 0) {
       const a = rad(p.angle)
       return { ...p, m: Math.tan(a), half: 190 * Math.cos(a) * scaleOf(b, p) }
     })
-  if (challengePhysics(b)) fanStreams(s)
+  fanStreams(s)
   return s
-}
-// Pictures from earlier builds can depend on the old proximity trigger.
-// Only use it to play a stored win that would otherwise turn into a miss.
-export function replayMachine(b, layout, phase) {
-  const replay = machine(b, layout, phase)
-  if (replay.toaster) {
-    const check = machine(b, layout, phase)
-    while (!check.outcome) step(check)
-    replay.legacyReplay = check.outcome === 'miss'
-  }
-  return replay
 }
 function cue(s, name, x = 720, strength = 1) {
   s.events.push({ name, x, strength, tick: s.tick })
@@ -105,7 +93,7 @@ const toastSpeed = 730,
 export function toastTop(y) {
   return Math.max(roof, y - 25 - toastSpeed ** 2 / (2 * toastGravity))
 }
-function trialToast(s, p, elapsed) {
+function flyToast(s, p, elapsed) {
   const start = p.y - 25
   const top = toastTop(p.y)
   const riseTime =
@@ -127,7 +115,6 @@ function trialToast(s, p, elapsed) {
 function pressesPaddle(s, q, prevX, prevY) {
   const p = s.toaster
   if (!p || p.pluck || q.held) return false
-  if (s.legacyReplay) return near(q.x, q.y, p.x - 112, p.y - 12, q.r + 31)
   const face = p.y + paddle.top
   const start = prevY + q.r
   if (q.vy <= 0 || q.y <= prevY || start > face || q.y + q.r < face) return false
@@ -191,7 +178,7 @@ function limitDropSpeed(q) {
 }
 function roll(s, q, dt) {
   if (q.done || q.held) return
-  const windyDrop = q.kind === 'drop' && challengePhysics(s.b)
+  const windyDrop = q.kind === 'drop'
   const prev = q.y,
     prevX = q.x
   if (q.rail) {
@@ -303,7 +290,7 @@ function roll(s, q, dt) {
       q.rail = null
     }
   }
-  if (q.kind === 'drop' && (windyDrop ? crossesNose(q, prevX, prev) : near(q.x, q.y, 974, 548, 42))) {
+  if (windyDrop && crossesNose(q, prevX, prev)) {
     q.done = true
     s.hits++
     s.lastDrop = s.t
@@ -324,7 +311,7 @@ function airHit(stream, x, y) {
   const l = dx * stream.c + dy * stream.d
   return l >= 0 && l < stream.len && Math.abs(dx * stream.d - dy * stream.c) < stream.width
 }
-function challengeJetLength(s, p, c, d) {
+function jetLength(s, p, c, d) {
   // Measure from the fan centre, including the 49 units inside the housing.
   let end = 840 + 49
   if (c > 0.001) {
@@ -349,19 +336,15 @@ function fanStreams(s) {
     if (p.kind === 'fan') {
       const c = Math.cos(rad(p.angle)),
         d = Math.sin(rad(p.angle))
-      let len = 840
-      if (challengePhysics(b)) len = challengeJetLength(s, p, c, d)
-      else {
-        if (c > 0.99) len = Math.min(len, 987 - p.x - 49)
-        if (b.n === 6 && s.open < 0.8 && p.x < 460 && c > 0.99) len = Math.max(0, 460 - p.x - 49)
-      }
+      const len = jetLength(s, p, c, d)
       s.air.push({ x: p.x + c * 49, y: p.y + d * 49, c, d, len, width: 48 })
     }
 }
 function flow(s, dt) {
   const b = s.b
-  // Challenge also shows these jets before Run. Only the vent can change their reach.
-  if (!challengePhysics(b) || b.n === 6) fanStreams(s)
+  // The jets are measured when the machine is built, so they also show before
+  // Run. Only the vent can change their reach while it runs.
+  if (b.n === 6) fanStreams(s)
   const ex = s.breath > 0.5
   const snore = { x: 955, y: 544, c: -1, d: 0, len: 648, width: 66 }
   const feeds = (x, y) => s.air.some((f) => airHit(f, x, y))
@@ -380,11 +363,10 @@ function flow(s, dt) {
       p.down = approach(p.down, p.clicks / 3, dt * 1.65)
     }
   if (b.cloud) {
-    const jet = s.air.find((f) => airHit(f, 704, 320) && (!challengePhysics(b) || Math.abs(f.c) > 0.001))
+    const jet = s.air.find((f) => airHit(f, 704, 320) && Math.abs(f.c) > 0.001)
     if (jet) {
       if (!s.cloud) cue(s, 'cloud', 704)
-      const direction = challengePhysics(b) ? Math.sign(jet.c) : 1
-      s.cloud = clamp(s.cloud + direction * dt * 0.88, -1, 1)
+      s.cloud = clamp(s.cloud + Math.sign(jet.c) * dt * 0.88, -1, 1)
     }
   }
   if (b.wind) {
@@ -421,8 +403,7 @@ export function sunbeam(s) {
     dx = 0,
     dy = 1
   const points = [[x, y]]
-  const clearance = challengePhysics(s.b) ? Math.abs(s.cloud) : s.cloud
-  if (s.b.cloud && clearance < 0.7) return { points: [...points, [704, 320]], hit: false }
+  if (s.b.cloud && Math.abs(s.cloud) < 0.7) return { points: [...points, [704, 320]], hit: false }
   for (let turn = 0; turn <= mirrors.length; turn++) {
     let dist = turn ? 355 : 600,
       hit
@@ -506,8 +487,7 @@ function drive(s, dt) {
     if (p.kind === 'toaster' && p.pluck) {
       const u = s.t - p.pluck
       p.down = 1 - (1 - clamp(u / 0.12)) ** 3
-      if (!b.roomy) p.toast = [p.x, p.y - 25 - 730 * u + 510 * u * u]
-      if (b.roomy ? trialToast(s, p, u) : near(...p.toast, ...targets.latch, 53)) openLatch(s, p.x)
+      if (flyToast(s, p, u)) openLatch(s, p.x)
     }
   }
   for (const q of s.balls)
@@ -550,7 +530,7 @@ export function step(s) {
   flow(s, dt)
   light(s)
   const busy = s.balls.some((q) => !q.done && !q.held)
-  const firstTooth = s.b.n === 9 && challengePhysics(s.b) && s.t <= 2.3
+  const firstTooth = s.b.n === 9 && s.t <= 2.3
   const active = s.toys.some(
     (p) =>
       (p.kind === 'seesaw' && p.down < p.load) ||

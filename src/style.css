@@ -202,19 +202,6 @@ button.play {
   top: 1px;
   color: #ffe089;
 }
-.movebar {
-  display: flex;
-  gap: 12px;
-  position: absolute;
-  bottom: 15px;
-  left: 30px;
-}
-.movebar button {
-  height: 64px;
-}
-.movebar button:not(.gold) {
-  background: #132f43ee;
-}
 .clue {
   position: absolute;
   bottom: 103px;
@@ -437,7 +424,8 @@ input[type='range'] {
   animation: paintHour 0.58s ease-out;
 }
 
-/* The trial keeps the board and its hit coordinates at their original scale. */
+/* On a morning, the quiet stage keeps the board and its hit coordinates at
+   their original scale and moves the controls out of the way. */
 .roomy #works {
   opacity: 0.12;
 }
@@ -476,12 +464,6 @@ input[type='range'] {
 .roomy #tray button.play {
   min-width: 194px;
   padding-inline: 24px;
-}
-.edition {
-  color: #ffdf8c;
-  font-size: 30px;
-  font-weight: 900;
-  padding-left: 18px;
 }
 .idea {
   height: 128px;

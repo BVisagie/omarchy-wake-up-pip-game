@@ -282,7 +282,6 @@ function createActors(group, level) {
     mask = 0,
     door = 0,
     reduce = false,
-    challenge = false,
     contact,
     sniffing = false,
     blown = false,
@@ -326,8 +325,8 @@ function createActors(group, level) {
     const shade = sun && n === 2 ? ease(0.95, 0.35) : 0
     // Two endings. Follow the smell with the mask still on, then push it
     // up by hand. In sunlight, squint and stretch out of the quilt.
-    const uncover = challenge && n === 12 && sniff ? ease(0.71, 0.49) : 0
-    const sunStretch = challenge && n === 12 && sun ? ease(0.78, 0.47) : 0
+    const uncover = n === 12 && sniff ? ease(0.71, 0.49) : 0
+    const sunStretch = n === 12 && sun ? ease(0.78, 0.47) : 0
     const blink = reduce ? 0 : bell(((time + 1.41) % 4.18) / 0.16)
     const peek = sun ? 0.55 * beat(0.13, 0.5, 0.15) + ease(0.73, 0.38) - 0.85 * pulse(1.22, 0.16) : 0
     const awake = end
@@ -385,7 +384,7 @@ function createActors(group, level) {
         pivot(1155, 618, 0.84 + 0.004 * tuck, 1 + 0.03 * inhale * rest),
     )
     opacity('blanket', n === 1 || toe || end ? 0 : 1)
-    const tug = challenge && n === 3 && cap > 0 && cap < 0.3 ? cap * motion * pulse(0, 0.29) : 0
+    const tug = n === 3 && cap > 0 && cap < 0.3 ? cap * motion * pulse(0, 0.29) : 0
     const flap = play && n === 3 ? Math.max(clamp(cap + tug), sit) : 0
     const woolLift = motion * (ah * 9 + achoo * 19 + pulse(start + 0.2, 0.43) * sit * 10)
     const lag = motion * (sneeze ? 13 * pulse(1.13, 0.37) - 6 * pulse(1.5, 0.29) : 9 * bounce)
@@ -490,7 +489,7 @@ function createActors(group, level) {
       // The quilt is hinged at the foot of the bed. The corner moves with
       // the cord while the hem and hand stitching follow its changing curve.
       const pull = clamp(quilt)
-      const x = toe ? 1040 : n === 11 ? (challenge ? 1120 + 130 * pull : 1098 + 134 * pull) : 970 + 227 * pull
+      const x = toe ? 1040 : n === 11 ? 1120 + 130 * pull : 970 + 227 * pull
       const y = toe ? 498 : n === 11 ? 449 - 34 * pull : 565 - 65 * pull - 3 * inhale
       const mid = (x + 1340) / 2,
         sag = n === 11 ? 34 : 24
@@ -588,7 +587,7 @@ function createActors(group, level) {
     const underToast = n === 6 && miss ? beat(0.25, 1.24, 0.26) : 0
     const squish = motion * ((toe || n === 6) && miss ? pulse(0, 0.39) : toe && won ? pulse(1.32, 0.37) : 0)
     const flit = motion * (call * (toe ? 0.17 : 0.72) + 0.86 * achoo + 0.45 * surprise)
-    const bow = n === 11 && won ? (challenge ? beat(0.86, 1.77, 0.28) : pulse(1.15, 0.39)) : 0
+    const bow = n === 11 && won ? beat(0.86, 1.77, 0.28) : 0
     const fluff = blown ? 1 + 0.12 * motion * Math.sin(clock * 3) : 0
     const lean = motion * (oops * (n === 10 ? 1.6 : 1) + 0.67 * crane + 0.51 * bow)
     const birdX = end ? 1293 : 1227 - 246 * step
@@ -613,7 +612,7 @@ function createActors(group, level) {
     move(
       'birdBody',
       tr(-13 * lean, 9 * lean + 12 * squish + 2 * doze) +
-        rot(contact ? Math.max(-42, Math.min(20, bearing * 55)) : turnHead - (challenge ? 28 * bow : 0)) +
+        rot(contact ? Math.max(-42, Math.min(20, bearing * 55)) : turnHead - 28 * bow) +
         scale(1 + 0.07 * squish, 1 - 0.22 * squish + 0.05 * doze + 0.04 * call),
     )
     const toeTap = (n === 11 && run ? pulse(0.64, 0.36) : 0) * motion
@@ -640,7 +639,7 @@ function createActors(group, level) {
       tr(-2 + 2 * oops, 2 + 1.5 * lean - 6 * underToast - 4 * follow))
     move('birdBrow', rot(-19 * oops, -29, -38) + tr(0, -4 * oops + 4 * shut))
     if (n === 9) {
-      const shades = challenge && sun ? ease(0.1, 0.24) : oops
+      const shades = sun ? ease(0.1, 0.24) : oops
       opacity('shades', shades)
       move('shades', tr(0, -27 * (1 - shades) - 9 * (miss ? pulse(0.88, 0.4) : 0)))
     }
@@ -659,7 +658,7 @@ function createActors(group, level) {
       )
       opacity('umbrella', play ? 1 : 0)
     }
-    if (challenge) return { faceX, faceY, sit }
+    return { faceX, faceY, sit }
   }
   update({})
   return update
