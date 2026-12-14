@@ -4069,10 +4069,7 @@ function scenery(s, t, light) {
     g += light.back
   }
   if (b.n === 3)
-    g +=
-      string(`M863 ${552 - s.cap * 26}V228H1060`) +
-      use('pulley', 863, 228) +
-      use('pulley', 1060, 228)
+    g += string(`M863 ${552 - s.cap * 26}V228H1060`) + use('pulley', 863, 228)
   if (b.water) {
     const [x, y] = b.spout
     const a = 45 + (b.n === 7 ? 30 : s.tilt * 30)
@@ -4442,7 +4439,7 @@ function draw() {
     // The cord runs from its pulley to a pin on the hem of the ear flap,
     // and folds the flap upward.
     const [x, y] = pose.pin
-    fx += string(`M1060 228L${x} ${y}`) + screw(x, y)
+    fx += string(`M1060 228L${x} ${y}`) + use('pulley', 1060, 228) + screw(x, y)
     if (s.cap > 0 && s.cap < 0.4) fx += path(`M${x - 24} ${y - 14}l-13 -9m19 -3l-4 -16`, '#fff1aa', 5)
   }
   if (b.n === 6) {
