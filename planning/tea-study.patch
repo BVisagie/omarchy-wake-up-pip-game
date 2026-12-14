@@ -1,0 +1,257 @@
+diff --git a/src/boards.js b/src/boards.js
+index 4fc3997..7727bea 100644
+--- a/src/boards.js
++++ b/src/boards.js
+@@ -240,7 +240,7 @@ export function placement(b, layout, k, x, y, restoreTinker = false, restoring =
+     y = 160
+     if (b.n === 3 && x > 384) return null
+   }
+-  if (k === 'rail' && b.water) {
++  if (k === 'rail' && b.water && !b.experiment) {
+     for (const [gx, gy] of [
+       [320, 288],
+       [640, 416],
+diff --git a/src/game.js b/src/game.js
+index a776191..188c4b1 100644
+--- a/src/game.js
++++ b/src/game.js
+@@ -1,5 +1,12 @@
+ const audio = createPipAudio()
+-const trialMornings = [1, 6, 8]
++const standardTea = boards[6]
++const breezyTea = {...standardTea, title:'A Breezy Tea Party', experiment:true, roomy:true, spout:[260,216], tray:['rail','fan'], facing:{fan:7,rail:1}, hint:'How can three drops reach Pip’s nose?'}
++const studyHints = [
++  [['rail',352,288], ['fan',224,384]],
++  [['rail',640,416], ['fan',96,256]]
++]
++const drafts = new Map()
++const trialMornings = []
+ if (TRIAL) for (const n of trialMornings) boards[n - 1].roomy = true
+ const roomy = () => isBoard() && b.roomy
+ const canLeave = launchParam('host') !== 'kids' && history.length > 1
+@@ -465,8 +472,15 @@ function action(cmd) {
+       modal(dialog === 'help' ? '' : 'help')
+       return
+     case 'leave':
+-      if (canLeave) history.back()
+-      else home()
++      modal('')
++      if (state==='won') enter(7,'work',layout)
++      return
++    case 'swap':
++      drafts.set(b,structuredClone(layout))
++      boards[6] = b.experiment ? standardTea : breezyTea
++      data.work[7] = drafts.get(boards[6])
++      data.wins = {}
++      enter(7)
+       return
+     case 'title':
+     case 'dial':
+@@ -518,9 +532,7 @@ function action(cmd) {
+       commit(fresh(b))
+       return
+     case 'next':
+-      if (finaleDue && !tinker) home('ending')
+-      else if (b.n === 12 || tinker) home()
+-      else enter(b.n + 1)
++      enter(7,'fresh')
+       return
+     case 'speed':
+       speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1
+@@ -563,7 +575,7 @@ function action(cmd) {
+       page = (page + 1) % Math.ceil(stock(b, layout, tinker, data.wins).length / 4)
+       break
+     case 'hint':
+-      hint = (Number(hint) + 1) % (secondHints[b.n] ? 3 : 2)
++      hint = (Number(hint) + 1) % (b.experiment ? 4 : 2)
+       audio.cue('click')
+       break
+     case 'done':
+@@ -679,7 +691,7 @@ function keypress(e) {
+   if (dialog) {
+     if (k === 'Escape' || k === 'KeyP') return action('close')
+     if (k === 'KeyQ' && dialog === 'pause') return action('leave')
+-    if (k === 'Home' && dialog === 'pause') return home()
++    if (k === 'Home' && dialog === 'pause') return action('close')
+     const els = buttons()
+     if (k === 'Enter' || k === 'Space') {
+       document.activeElement?.click()
+@@ -790,8 +802,8 @@ function build() {
+   finaleDue = countWins() === 12 && !data.ended
+   mix()
+   buildStage()
+-  roomArt()
+-  ui()
++  boards[6] = breezyTea
++  enter(7)
+   addEventListener('keydown', keypress)
+   addEventListener('click', (e) => {
+     const button = e.target.closest('button')
+diff --git a/src/interface.js b/src/interface.js
+index e970626..2a5665b 100644
+--- a/src/interface.js
++++ b/src/interface.js
+@@ -132,25 +132,13 @@ function ui() {
+     hud = '<div class="finale"><h1>Good morning!</h1><h2>Now it’s the cuckoo’s turn to sleep.</h2></div>'
+     tray = row(btn('dial', 'Mornings', 'clock', 'accent') + btn('ending', 'Again', 'turn') + muteBtn())
+   } else {
+-    hud = `<button class="tool" data-action="dial" title="All mornings"><b>${b.n}</b>${tinker ? 'Tinker' : b.title}${icon('clock')}</button>`
+-    if (roomy()) {
+-      const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
+-      const full = clock < titleUntil && !held && !hint && editable()
+-      hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
+-    }
++    hud = `<button class="tool" data-action="swap" title="Switch puzzle"><b>7</b>${b.experiment?'Try original':'Try breeze'}${icon('turn')}</button>`
++    if (b.experiment && !hint && !held && editable() && !layout.length)
++      hud += '<div class="clue">Can you get three cold drops to Pip’s nose?</div>'
+     if (revealed && state === 'won') {
+       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
+-      tray =
+-        lineUI(btn('again', 'Replay', 'turn') + btn('edit', 'Edit') + btn('tinker', 'Tinker')) +
+-        lineUI(
+-          btn(
+-            'next',
+-            finaleDue && !tinker ? 'Finale' : b.n === 12 || tinker ? 'Clock' : 'Next',
+-            'next',
+-            'accent play',
+-          ),
+-        ) +
+-        lineUI(btn('dial', 'Mornings', 'clock') + muteBtn())
++      tray = lineUI(btn('again','Replay','turn') + btn('edit','Edit')) +
++        lineUI(btn('next','New machine','play','accent play')) + lineUI(common())
+     } else {
+       const inv = stock(b, layout, tinker, data.wins)
+       const pages = Math.ceil(inv.length / 4)
+@@ -198,7 +186,11 @@ function ui() {
+           'Catch the ball. Pull the quilt and turn the fan.',
+         ],
+       }
+-      const clue = routes[b.n]?.[hint - 1] || b.hint
++      const clue = b.experiment ? [
++        'The breeze can push a drop while it’s in the air.',
++        'Let the drop roll first. Catch it with the breeze.',
++        'Blow the drop onto the rail. Let it roll to Pip.'
++      ][hint-1] : b.hint
+       const guide =
+         held?.kind === 'cord'
+           ? held.from
+@@ -260,7 +252,7 @@ function showPanel() {
+     panel(
+       'How to play',
+       `<p>${isBoard() ? b.hint : 'Choose a morning. Wake Pip with a tickle, sunshine, a breeze, cinnamon or cold drops.'}</p>
+-    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. For a cord, tap both glowing hooks. You can leave toys in the tray.</p>
++    <p>Pick a toy, then tap a peg. Tap a placed toy to move it. Use Turn to aim. The lightbulb gives a clue. Tap again for a plan.</p>
+     <p>Tab changes area · Arrows or WASD move · Enter selects<br>F turns · Delete returns · Z undoes · Y redoes<br>Space runs or stops · V changes speed · M mutes<br>Esc cancels or pauses · ? shows help</p>
+     ${row(btn('close', 'Got it', 'play', 'accent'))}`,
+     )
+@@ -274,14 +266,12 @@ function showPanel() {
+     )
+   } else {
+     panel(
+-      TRIAL ? (writesBlocked ? 'Temporary trial' : 'Stage trial') : 'Take a break',
++      b.title,
+       `<label>Music <input id="music" type="range" min="0" max="100" value="${Math.round(data.music * 100)}"></label>
+     <label>Effects <input id="effects" type="range" min="0" max="100" value="${Math.round(data.effects * 100)}"></label>
+     ${row(btn('mute', data.muted ? 'Sound off' : 'Sound on', data.muted ? 'mute' : 'sound') + btn('reduce', data.reduce ? 'Reduced motion' : 'Full motion') + btn('help', 'Help', 'help'))}
+-    ${row(btn('backup', TRIAL ? 'Save trial backup' : 'Save backup') + btn('load', 'Load backup') + (isBoard() ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
+-    ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
+-    <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
+-    ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
++    <p>Compare the two puzzles with the button at the top left. This study forgets both machines when you close or reload it.</p>
++    ${row(btn('reset','Start over') + btn('close','Resume','play','accent'))}`,
+     )
+   }
+ }
+diff --git a/src/sim.js b/src/sim.js
+index 1fd7f84..5038621 100644
+--- a/src/sim.js
++++ b/src/sim.js
+@@ -169,6 +169,15 @@ function roll(s, q, dt) {
+       q.last = p.id
+     }
+   } else {
++    if (s.b.experiment && q.kind === 'drop') {
++      const wind = s.air.find((f) => airHit(f, q.x, q.y))
++      if (wind) {
++        const impulse = 2200 * dt
++        q.vx += wind.c * impulse
++        q.vy += wind.d * impulse
++        q.blown = s.t
++      }
++    }
+     q.vy += gravity * dt
+     q.x += q.vx * dt
+     q.y += q.vy * dt
+@@ -258,7 +267,7 @@ function roll(s, q, dt) {
+     cue(s, 'drip', q.x)
+     if (s.hits >= (s.b.n === 7 ? 3 : 1)) wake(s, 'cold')
+   }
+-  if (q.x > 1440 || q.x < 0 || q.y + q.r > 721) {
++  if ((s.b.experiment && q.y < -q.r) || q.x > 1440 || q.x < 0 || q.y + q.r > 721) {
+     q.done = true
+     s.spots.push([q.x, 715])
+     cue(s, q.kind === 'drop' ? 'drip' : 'drop', q.x, 0.45)
+diff --git a/src/stage.js b/src/stage.js
+index 7d76c76..3a50050 100644
+--- a/src/stage.js
++++ b/src/stage.js
+@@ -232,7 +232,7 @@ function scenery(s, t) {
+     g += use('jug', x - 70, y - 38, a)
+     if (b.n === 8) g += rod(`M436 ${482 - s.tilt * 28}V374`)
+     if (s.drops < 3 && (b.n === 7 || s.tilt > 0.75)) g += use('drop', x, y, 0, 0.68 + 0.23 * Math.sin(t * 7))
+-    if (state !== 'run' && state !== 'won')
++    if (!b.experiment && state !== 'run' && state !== 'won')
+       for (const [x, y] of [
+         [320, 288],
+         [640, 416],
+@@ -373,7 +373,13 @@ function draw() {
+   for (const q of s.balls)
+     if (!q.done) {
+       const img = use(q.kind, q.x, q.y, (q.spin * 180) / Math.PI)
+-      if (b.n === 6) above += img
++      if (b.experiment && q.kind === 'drop') {
++        if (q.blown && s.t - q.blown < 0.19 && !data.reduce) {
++          const length = Math.max(1, Math.hypot(q.vx,q.vy))
++          for (let i=1;i<=3;i++) fx += circle(q.x - q.vx/length*(9+i*10),q.y - q.vy/length*(9+i*10),6-i,'#99f5ff', '#265577',1.8)
++        }
++        above += img
++      } else if (b.n === 6) above += img
+       else toys += img
+     }
+   for (const p of s.toys) {
+@@ -512,8 +518,8 @@ function markers() {
+         (g += ring(x, y, i === focusIndex.hooks ? 45 : 33, '#89ffbc') + use('hook', x, y, 0, 1.5)),
+     )
+   }
+-  if (hint) {
+-    for (const [k, x, y, a = 0] of hint === 2 ? secondHints[b.n] : hints[b.n - 1]) {
++  if (hint && (!b.experiment || hint > 1)) {
++    for (const [k, x, y, a = 0] of b.experiment ? studyHints[hint-2] : hints[b.n - 1]) {
+       if (k === 'cord') {
+         const src = layout.find((p) => p.kind === x)
+         if (src) g += line([outlet(src), hookPoint(b, y)], '#ffda79', 6, 'stroke-dasharray="9 11"')
+diff --git a/src/style.css b/src/style.css
+index 2cf81e7..06c2016 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -477,3 +477,7 @@ input[type='range'] {
+   min-width: 194px;
+   padding-inline: 24px;
+ }
++
++.roomy .clue { left: 358px; max-width: 700px; top: 20px; }
++.tool, .roomy .tool { font-size: 26px; }
++.success { left: 400px; top: 20px; font-size: 29px; }
+diff --git a/src/template.html b/src/template.html
+index 96e006b..d94c506 100644
+--- a/src/template.html
++++ b/src/template.html
+@@ -111,7 +111,7 @@ const saved = {
+ };
+
+ // Seeded randomness, so #seed=1 plays the same round on every run.
+-const FIXED_SEED = launchParam('seed') !== null;
++const FIXED_SEED = true;
+ let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+ function random() {
+   _seed = (_seed + 0x6d2b79f5) >>> 0;
