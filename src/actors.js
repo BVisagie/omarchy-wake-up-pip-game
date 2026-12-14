@@ -433,7 +433,8 @@ function createActors(group, level) {
         ]
       }
       const hung = turned([1112, 443 + 105 * k], 11 * sit, 1065, 447)
-      const worn = turned([hung[0], hung[1] - 5 * flap], tilt, 1090, 537)
+      const rocked = turned([hung[0], hung[1] - 5 * flap], rock, 974, 548)
+      const worn = turned(rocked, tilt, 1090, 537)
       pin = [worn[0] + faceX, worn[1] + faceY]
     }
     const hideEar = n === 12 && play ? 1 : n === 3 && play ? 1 - smooth((flap - 0.4) / 0.45) : tucked

@@ -747,7 +747,8 @@ function draw() {
     reduce: data.reduce,
   })
   if (!isBoard()) {
-    if (intro && age > 2.8) {
+    // Turning motion off part-way through ends the introduction too.
+    if (intro && (age > 2.8 || data.reduce)) {
       intro = false
       enter(data.last)
       return

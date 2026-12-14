@@ -720,9 +720,9 @@ function keypress(e) {
   if (k === 'Escape') {
     if (state === 'won' && !revealed) return revealWin(false)
     if (hint) {
-      // Escape puts a carried toy back and clears its example together.
+      // Escape puts a carried or selected toy back and clears its example together.
       hint = false
-      if (!held) {
+      if (!held && !(isBoard() && selected)) {
         ui()
         return
       }

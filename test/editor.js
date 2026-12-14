@@ -156,8 +156,10 @@ try {
             r.top < 0 ||
             r.right > innerWidth + 1 ||
             r.bottom > innerHeight + 1 ||
+            // The corner button may not grow over the first row of pegs, so
+            // in the narrowest windows it stops a little short of 48 px.
             r.width < 48 ||
-            r.height < 48
+            r.height < (el.closest('#hud') ? 40 : 48)
           )
         })
         .map((el) => el.dataset.action),
@@ -176,6 +178,20 @@ try {
   assert.deepEqual(await offscreen(), [])
   await tap('run')
   await t.locator('#box[data-mode="won"]').waitFor()
+  // In a narrow window the enlarged corner button leaves the first row of
+  // pegs clear, so a click there places the toy.
+  await tap('dial')
+  await tap('level-4')
+  await resize(673, 740)
+  await tap('pick-drum')
+  const room = await t.locator('#stage').boundingBox()
+  await t.mouse.click(room.x + (room.width * 128) / 1440, room.y + (room.height * 96) / 728)
+  assert.equal(await t.locator('#box').getAttribute('data-mode'), 'edit')
+  const placed = await t.evaluate(
+    () => JSON.parse(localStorage.getItem('omarchy-game:wake-up-pip-challenge:state')).work[4],
+  )
+  assert.ok(placed.some((p) => p.kind === 'drum' && !p.fixed && p.x === 128 && p.y === 96))
+  await resize(840, 600)
   await tap('dial')
   await tap('level-8')
   await tap('hint')

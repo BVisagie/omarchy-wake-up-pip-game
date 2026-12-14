@@ -425,6 +425,11 @@ function createPipAudio(doorReturnAt) {
   function cue(name, pan = 0, strength = 1) {
     // A win ends a run of misses, heard or not.
     if (wakes.has(name)) misses = 0;
+    // Remember what was launched and where the latch is even while muted, so
+    // the Morning 6 landing still matches the picture.
+    if (name === 'toast') launcher = 'toast';
+    if (name === 'drum') launcher = 'ball';
+    if (name === 'click' && level === 6 && mode === 'run' && strength >= 1) latchPan = .76 * clamp(pan, -1, 1);
     if (!ac || paused) return;
     const now = ac.currentTime;
     // End the hinge at contact even if speed or mute changed during travel.
@@ -594,7 +599,6 @@ function createPipAudio(doorReturnAt) {
         break;
       }
       case 'drum': {
-        launcher = 'ball';
         const ratio = level === 4 && ++drums % 2 === 0 ? 1.5 : 1;
         bend(0, .545, 263 * ratio, 91 * ratio, .31);
         bend(.004, .269, 371 * ratio, 198 * ratio, .096);
@@ -615,7 +619,6 @@ function createPipAudio(doorReturnAt) {
         if (level === 6 && mode === 'run' && force >= 1) {
           // The vent latch. Toast and ball trip it with the one voicing, at a
           // fixed pitch, and the landing that follows comes from the same spot.
-          latchPan = p;
           strike(fxBus, t, 'peg', 812, .126, p, .107);
           air(fxBus, t, .043, 2800, 1300, .0164, p, .065, 1.18);
           strike(fxBus, t + .023, 'oak', 413, .062, p, .103);
@@ -665,7 +668,6 @@ function createPipAudio(doorReturnAt) {
         for (let i = 0; i < 6; i++) wind(i * .119, .151, 1100, 675, .009);
         break;
       case 'toast':
-        launcher = 'toast';
         tap(0, 523, .095);
         tap(.062, 662, .076);
         tap(.095, 782, .054);
@@ -907,6 +909,7 @@ function createPipAudio(doorReturnAt) {
   function stop() {
     teeth = drums = drops = breaths = answeringUntil = 0;
     launcher = '';
+    latchPan = 0;
     last.clear();
     if (!ac) return;
     for (const voice of playing) if (!voice.musicNote) release(voice, ac.currentTime);

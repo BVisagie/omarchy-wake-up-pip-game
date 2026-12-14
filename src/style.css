@@ -88,8 +88,7 @@ body {
   justify-content: center;
   min-height: 98px;
 }
-/* The corner button, clues and messages grow in a small window too. */
-.tool,
+/* Clues and messages grow in a small window too. */
 .clue,
 .success,
 #message {
@@ -180,10 +179,14 @@ button.play {
   width: 100%;
   justify-content: center;
 }
+/* The corner button grows in a small window, up and to the left, so its
+   lower edge never reaches the first row of pegs. */
 .tool {
+  --grow: min(var(--hud, 1), 1.22);
+  zoom: var(--grow);
   position: absolute;
-  left: 26px;
-  top: 16px;
+  left: calc(26px / var(--grow));
+  top: calc(88px / var(--grow) - 72px);
   border-radius: 46px;
   padding: 5px 16px 5px 7px;
   height: 72px;
@@ -266,7 +269,7 @@ button.play {
   top: 586px;
   gap: 28px;
   /* Grow from the tray edge so the buttons stay clear of the cast. */
-  transform: scale(min(var(--hud, 1), 1.2));
+  transform: scale(min(var(--hud, 1), 1.15));
   transform-origin: 50% 100%;
 }
 .launch button {
