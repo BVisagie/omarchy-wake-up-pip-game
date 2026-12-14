@@ -30,7 +30,8 @@ try {
     await click('dial')
     await click('level-' + n)
   }
-  await p.goto(pathToFileURL(resolve('index.html')).href + '#host=kids')
+  const url = pathToFileURL(resolve('index.html')).href + '#host=kids'
+  await p.goto(url)
   await start(1)
   await click('pick-rail')
   const style = await cmd('turn').evaluate((el) => [
@@ -93,6 +94,12 @@ try {
     await click('remove')
     assert.ok(!(await read()).inventions[5].some((v) => v.kind === 'feather'))
   } else issues.push('Missed feather')
+  // In Tinker, the word on the clock button steps aside while a clue is showing.
+  assert.match(await cmd('dial').innerText(), /Tinker/)
+  await click('hint')
+  await p.locator('.clue').waitFor()
+  assert.doesNotMatch(await cmd('dial').innerText(), /Tinker/)
+  assert.match(await cmd('dial').getAttribute('aria-label'), /Tinker/)
   // Moving a toy dismisses an open clue.
   await start(2)
   await click('hint')
@@ -100,8 +107,72 @@ try {
   await at(448, 352)
   await at(448, 544)
   if (await p.locator('.clue').count()) issues.push('Wheel clue still visible')
+  // Turning a toy and then undoing or cancelling keeps its angle.
+  await start(6)
+  await click('pick-rail')
+  await at(320, 320)
+  const rail = async () => (await read()).work[6].find((v) => v.kind === 'rail')
+  const angle = (await rail()).a
+  await click('turn')
+  assert.notEqual((await rail()).a, angle)
+  await click('undo')
+  assert.equal((await rail()).a, angle)
+  await at(320, 320)
+  await click('turn')
+  await click('cancel')
+  assert.equal((await rail()).a, angle)
+  // The toaster only lands where it can stand, and its landing guide shows on a good peg.
+  const hover = async (x, y) => {
+    const r = await p.locator('#stage').boundingBox()
+    await p.mouse.move(r.x + (r.width * x) / 1440, r.y + (r.height * y) / 728)
+  }
+  const count = (await read()).work[6].length
+  await click('pick-toaster')
+  await hover(704, 256)
+  await at(704, 256)
+  assert.equal((await read()).work[6].length, count)
+  await hover(704, 480)
+  await p.locator('#toast-guide').waitFor()
+  await at(704, 480)
+  const toaster = (await read()).work[6].find((v) => v.kind === 'toaster')
+  assert.deepEqual([toaster.x, toaster.y], [704, 480])
+  // Taps alone build and run a machine, and a small tiled window keeps every button on screen.
+  const t = await browser.newPage({ offline: true, viewport: { width: 840, height: 600 }, hasTouch: true })
+  t.setDefaultTimeout(5000)
+  t.on('pageerror', (e) => issues.push(e.message))
+  const tap = (k) => t.locator('[data-action="' + k + '"]').first().tap()
+  const tapAt = async (x, y) => {
+    const r = await t.locator('#stage').boundingBox()
+    await t.touchscreen.tap(r.x + (r.width * x) / 1440, r.y + (r.height * y) / 728)
+  }
+  const offscreen = () =>
+    t.evaluate(() =>
+      Array.from(document.querySelectorAll('#tray button,#hud button'))
+        .filter((el) => {
+          const r = el.getBoundingClientRect()
+          return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1
+        })
+        .map((el) => el.dataset.action),
+    )
+  await t.goto(url)
+  await tap('dial')
+  await tap('level-1')
+  await tap('pick-rail')
+  await tapAt(320, 416)
+  assert.deepEqual(await offscreen(), [])
+  await tap('run')
+  await t.locator('#box[data-mode="won"]').waitFor()
+  await tap('dial')
+  await tap('level-8')
+  await tap('hint')
+  await t.locator('.clue').waitFor()
+  await tap('pick-rail')
+  await tapAt(672, 416)
+  assert.deepEqual(await offscreen(), [])
   assert.deepEqual(issues, [])
-  console.log('Turn contrast, close ports, focused unhook, feather and wheel clue all passed')
+  console.log(
+    'Turn contrast, close ports, focused unhook, feather, Tinker label, clue dismissal, turn and cancel, toaster guide, touch and tiled window all passed',
+  )
 } finally {
   await browser.close()
 }

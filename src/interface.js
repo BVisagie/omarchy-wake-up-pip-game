@@ -138,7 +138,9 @@ function ui() {
   } else {
     const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
     const full = clock < titleUntil && !held && !hint && editable()
-    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
+    // A clue or cord prompt sits beside the button, so the Tinker word steps aside for it.
+    const prompt = hint || held?.kind === 'cord'
+    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker && !prompt ? 'Tinker' : ''}${icon('clock')}</button>`
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -159,7 +161,7 @@ function ui() {
         .slice(page * 4, page * 4 + 4)
         .map(
           ({ kind, count }) =>
-            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, layout, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
+            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
         )
         .join('')
       const tools =

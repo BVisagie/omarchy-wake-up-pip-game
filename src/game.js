@@ -187,7 +187,7 @@ function pick(k) {
   titleUntil = 0
   trayOrigin = k
   hint = false
-  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
+  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
   if (k === 'cord' && !portsFor().length) {
@@ -529,7 +529,7 @@ function action(cmd) {
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
+      a.download = key === 'original' ? 'pip-challenge-original.json' : 'pip-challenge-mornings.json'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return

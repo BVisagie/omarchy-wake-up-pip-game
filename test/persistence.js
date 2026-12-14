@@ -79,7 +79,7 @@ try {
     await cmd('backup')
     await (await download).saveAs(backup)
     await cmd('reset')
-    assert.equal((await save()).work[11]?.length ?? 0, 0)
+    assert.deepEqual((await save()).work[11], [])
     await cmd('pause')
     await p.locator('#file').setInputFiles(backup)
     await cmd('confirm')

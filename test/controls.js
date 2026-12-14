@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { controls } from './key-helpers.js'
+import { blank } from '../src/save.js'
+import { routes, design } from './examples.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
@@ -18,10 +20,11 @@ const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
 const { press, move, activate, check } = controls(p)
 const state = () => p.evaluate(() => ({ ...localStorage }))
-// A save left by the retired Classic campaign must never be read or changed.
+// A save left by the retired Classic campaign must never be read or changed. It is
+// complete and valid apart from its campaign name, so only that name refuses it.
 const classic = 'omarchy-game:wake-up-pip:state',
   key = 'omarchy-game:wake-up-pip-challenge:state'
-const retired = JSON.stringify({ edition: 'classic', wins: { 1: { tickle: [] } } })
+const retired = JSON.stringify({ ...blank(), edition: 'classic', wins: { 1: { tickle: design(routes[0]) } } })
 const save = async () => JSON.parse((await state())[key])
 const btn = (k) => p.locator('[data-action="' + k + '"]').first()
 const dial = async (n) => {
@@ -149,6 +152,7 @@ try {
   await press('p')
   const download = p.waitForEvent('download')
   await btn('backup').click()
+  assert.equal((await download).suggestedFilename(), 'pip-challenge-mornings.json')
   const file = await (await download).path()
   const copy = JSON.parse(readFileSync(file, 'utf8'))
   assert.deepEqual(copy, await save())

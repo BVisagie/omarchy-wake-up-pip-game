@@ -26,6 +26,8 @@ The bulb gives two clues. After the second, run the machine once. Even a stopped
 
 The pause menu has separate music and effects controls, reduced motion and JSON backup and restore. Progress belongs to the current browser profile and launch location. Make a backup before moving between hosts, changing profiles or uninstalling. If an older save cannot be read in full, the game keeps the original available under **Pause → Download original save** and recovers compatible machines. If it cannot keep a copy, it suspends automatic saving for the session. A seeded launch such as `index.html#seed=1` leaves real saves untouched.
 
+Progress from the retired Classic campaign and the stage trial does not carry over. It stays untouched in the browser profile, and backups from either are refused. Progress and backups from the Challenge edition carry over as they are.
+
 ## Omarchy launchers
 
 The playtest lives on `feat/twelve-mornings` in [one draft PR](https://github.com/BVisagie/omarchy-wake-up-pip-game/pull/1). Use a checkout of this branch while the default branch is still empty. Keep the checkout named `omarchy-wake-up-pip-game` for the Game Vibes installer.

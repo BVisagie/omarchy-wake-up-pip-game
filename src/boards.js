@@ -121,10 +121,8 @@ export function angles(p) {
 }
 // Only new campaign pieces start facing a puzzle-specific direction.
 // Picking up a placed toy, replaying a win or loading a draft keeps its angle.
-export function trayAngle(b, layout, kind, tinker) {
-  const start = tinker ? 0 : (b.facing?.[kind] ?? 0)
-  if (!Array.isArray(start)) return start
-  return start[layout.filter((p) => p.kind === kind && !p.fixed).length] ?? 0
+export function trayAngle(b, kind, tinker) {
+  return tinker ? 0 : (b.facing?.[kind] ?? 0)
 }
 export function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []

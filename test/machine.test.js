@@ -39,21 +39,19 @@ test('tray pieces start at their planned angles', () => {
   }
   for (const b of boards)
     for (const kind of b.tray.filter((k) => k !== 'cord'))
-      assert.equal(trayAngle(b, fresh(b), kind, false), facing[b.n]?.[kind] ?? 0, b.n + ' ' + kind)
+      assert.equal(trayAngle(b, kind, false), facing[b.n]?.[kind] ?? 0, b.n + ' ' + kind)
 })
 test('an example turns a tray piece only when its starting angle would not work', () => {
   for (const [n, event, ...items] of routes) {
     const b = boards[n - 1]
-    const layout = fresh(b)
     const uses = (kind) => items.some(([k]) => k === kind)
     const needsTurn = [3, 4, 5, 7, 9, 10, 11].includes(n) || (n === 8 && uses('fan')) || (n === 12 && uses('rail'))
     let turned = false
     const unturned = items.map(([kind, x, y, a = 0]) => {
       if (!b.tray.includes(kind) || kind === 'cord') return [kind, x, y, a]
-      const start = trayAngle(b, layout, kind, false)
-      assert.equal(trayAngle(b, layout, kind, true), 0)
+      const start = trayAngle(b, kind, false)
+      assert.equal(trayAngle(b, kind, true), 0)
       assert.ok(angles({ kind })[start] !== undefined)
-      layout.push(makePiece(kind, x, y))
       if (start !== a) turned = true
       return [kind, x, y, start]
     })

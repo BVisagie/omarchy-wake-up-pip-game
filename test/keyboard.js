@@ -93,8 +93,17 @@ try {
       assert.deepEqual([placed.x, placed.y], [x, y], 'place ' + kind + ' on ' + n)
       const stops = angles(placed).length
       for (let t = 0; t < (a - placed.a + stops) % stops; t++) await press('f')
-      // A placed toy stays selected; Escape is the Done button.
-      if (await p.locator('[data-action="done"]').count()) await press('Escape')
+      // A placed toy stays selected with its actions in the tray. Focus starts on the first
+      // action, Right walks to Done, and Done hands focus back to the toy's tray slot.
+      if (await p.locator('[data-action="done"]').count()) {
+        const focused = () => p.locator('button.focus').getAttribute('data-action')
+        assert.ok(['turn', 'swap'].includes(await focused()), n + ' ' + kind)
+        for (let k = 0; k < 4 && (await focused()) !== 'done'; k++) await press('ArrowRight')
+        assert.equal(await focused(), 'done', n + ' ' + kind)
+        await press('Enter')
+        if (await p.locator('[data-action="pick-' + kind + '"]:not([disabled])').count())
+          assert.equal(await focused(), 'pick-' + kind, n + ' ' + kind)
+      }
     }
     const name = String(i).padStart(2, '0') + '-' + n + '-' + event
     await p.screenshot({ path: dir + '/' + name + '.jpg', quality: 80 })

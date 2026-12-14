@@ -167,10 +167,10 @@ button.play {
 }
 .tool {
   position: absolute;
-  left: 34px;
-  top: 22px;
+  left: 26px;
+  top: 16px;
   border-radius: 46px;
-  padding: 5px 25px 5px 7px;
+  padding: 5px 16px 5px 7px;
   height: 72px;
   background: #10293af2;
   border: 3px solid #517887;
@@ -440,11 +440,6 @@ input[type='range'] {
 .roomy #grid.aiming {
   opacity: 0.49;
 }
-.roomy .tool {
-  top: 16px;
-  left: 26px;
-  padding-right: 16px;
-}
 .roomy #tray {
   padding-inline: 22px;
   gap: 12px;
@@ -671,10 +666,8 @@ function angles(p) {
 }
 // Only new campaign pieces start facing a puzzle-specific direction.
 // Picking up a placed toy, replaying a win or loading a draft keeps its angle.
-function trayAngle(b, layout, kind, tinker) {
-  const start = tinker ? 0 : (b.facing?.[kind] ?? 0)
-  if (!Array.isArray(start)) return start
-  return start[layout.filter((p) => p.kind === kind && !p.fixed).length] ?? 0
+function trayAngle(b, kind, tinker) {
+  return tinker ? 0 : (b.facing?.[kind] ?? 0)
 }
 function hooks(b) {
   return b.n === 12 ? ['mask', 'quilt'] : b.hook ? [b.hook] : []
@@ -4461,7 +4454,9 @@ function ui() {
   } else {
     const label = `Morning ${b.n} · ${b.title}${tinker ? ' · Tinker' : ''}`
     const full = clock < titleUntil && !held && !hint && editable()
-    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker ? 'Tinker' : ''}${icon('clock')}</button>`
+    // A clue or cord prompt sits beside the button, so the Tinker word steps aside for it.
+    const prompt = hint || held?.kind === 'cord'
+    hud = `<button class="tool" data-action="dial" title="${label}" aria-label="${label} · All mornings"><b>${b.n}</b>${full ? '<span id="scene-title">' + b.title + '</span>' : ''}${tinker && !prompt ? 'Tinker' : ''}${icon('clock')}</button>`
     if (revealed && state === 'won') {
       hud += `<div class="success">${nameFor[sim.outcome]}! &nbsp; Pip’s awake!</div>`
       tray =
@@ -4482,7 +4477,7 @@ function ui() {
         .slice(page * 4, page * 4 + 4)
         .map(
           ({ kind, count }) =>
-            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, layout, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
+            `<button class="slot ${held?.kind === kind ? 'active' : ''}" data-action="pick-${kind}" title="${parts[kind][0]}" ${!count || !editable() ? 'disabled' : ''}>${art(kind, held?.kind === kind ? held.a : trayAngle(b, kind, tinker))}${parts[kind][0]}${count > 1 ? '<small>×' + count + '</small>' : ''}</button>`,
         )
         .join('')
       const tools =
@@ -4801,7 +4796,7 @@ function pick(k) {
   titleUntil = 0
   trayOrigin = k
   hint = false
-  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, layout, k, tinker) })
+  held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
   if (k === 'cord' && !portsFor().length) {
@@ -5143,7 +5138,7 @@ function action(cmd) {
       )
       const a = document.createElement('a')
       a.href = url
-      a.download = key === 'original' ? 'pip-original.json' : 'pip-mornings.json'
+      a.download = key === 'original' ? 'pip-challenge-original.json' : 'pip-challenge-mornings.json'
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
       return
