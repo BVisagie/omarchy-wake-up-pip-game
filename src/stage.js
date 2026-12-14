@@ -440,8 +440,16 @@ function scenery(s, t, light) {
     if (p.kind === 'basket') g += cradle(p)
   }
   if (b.n === 1) {
-    const r = state === 'won' && !data.reduce ? clamp((age - 1.06) / 1.5) : 0
-    g += rod('M172 707V580') + use('wheel', 172, 580, 1050 * (1 - (1 - r) ** 2), 0.9)
+    // The pinwheel waits in shadow so the rail reads first. The sneeze
+    // reaches it, one blade twitches, and then it spins.
+    const sneezed = state === 'won' ? age : 0
+    const r = data.reduce ? 0 : clamp((sneezed - 1.06) / 1.5)
+    const flinch = data.reduce ? 0 : 13 * Math.sin(Math.PI * clamp((sneezed - 0.96) / 0.12))
+    g +=
+      `<g opacity="${0.45 + 0.55 * clamp((sneezed - 0.98) / 0.2)}">` +
+      rod('M172 707V580') +
+      use('wheel', 172, 580, 1050 * (1 - (1 - r) ** 2) - flinch, 0.9) +
+      '</g>'
   }
   if (b.n === 2) {
     const h = 244 * s.blind
@@ -798,11 +806,18 @@ function draw() {
         ? s.ribbon.findIndex(([x, y]) => Math.hypot(x - 974, y - 548) < 44)
         : -1
     const ribbon = stop < 0 ? s.ribbon : s.ribbon.slice(0, stop + 1)
-    const pts = ribbon.map(([x, y], i) => [
-      x + Math.sin(i * 0.22 - t * 4) * 6,
-      y + Math.sin(i * 0.24 - t * 4) * 8,
-    ])
-    fx += line(pts, '#e2774e77', 21) + line(pts, '#ffe8a5', 6)
+    // Smell drifts in lazy waves that settle toward Pip. It starts broad
+    // and warm at the bun, so it never reads as a taut cord.
+    const pts = ribbon.map(([x, y], i) => {
+      const sway = 1.9 - 0.9 * clamp(i / 60)
+      return [x + Math.sin(i * 0.22 - t * 4) * 6 * sway, y + Math.sin(i * 0.24 - t * 4) * 8 * sway]
+    })
+    const [x, y] = pts[0]
+    fx +=
+      line(pts.slice(0, 26), '#f09a5238', 38) +
+      line(pts, '#e2774e77', 21) +
+      line(pts, '#ffe8a5', 6) +
+      `<g transform="translate(${x} ${y})">${path('M-19 3c-3 -30 41 -27 37 0c-3 20 -30 15 -24 0q4 -9 12 -3', '#ffe8a5', 5)}</g>`
     fx += many(Math.floor(pts.length / 10), (i) => shine(...pts[i * 10], 0.58))
     if (pts.length > 4) fx += cinnamon(pts, stop >= 0)
   }
@@ -828,11 +843,30 @@ function draw() {
       const x = 946 - 1300 * (age - 1)
       fx += many(4, (i) => path(`M${x + i * 19} ${520 + 24 * i}q60 22 150 0`, '#defaff92', 5))
     }
-    if (!data.reduce && age < 2.1)
-      fx += many(21, (i) => {
-        const a = i * 2.39,
-          r = (104 + i * 7) * clamp(age)
-        return shine(1090 + r * Math.cos(a), 477 + 0.5 * r * Math.sin(a) - 70 * age, Math.sin(age * 1.49))
+    // A few marks where the wake-up landed, then a small cheer once Pip
+    // is up. His eyes, paws and the thing that woke him stay in the clear.
+    if (age < 0.5) {
+      const [x, y] = { light: [1044, 522], breeze: [1164, 458] }[s.outcome] || [974, 548]
+      const u = data.reduce ? 1 : clamp(age / 0.2)
+      const ticks = [-2.5, -1.57, -0.64]
+        .map((a) => {
+          const c = Math.cos(a),
+            d = Math.sin(a)
+          return `M${x + (32 + 9 * u) * c} ${y + (32 + 9 * u) * d}l${(9 + 9 * u) * c} ${(9 + 9 * u) * d}`
+        })
+        .join('')
+      fx += `<g opacity="${clamp((0.5 - age) / 0.18)}">${path(ticks, '#fff1aa', 6)}</g>`
+    }
+    const cheer = (age - pose.up) / 0.85
+    if (!data.reduce && cheer > 0 && cheer < 1)
+      fx += many(5, (i) => {
+        const a = rad(-168 + 23 * i),
+          r = 158 + 42 * cheer
+        return shine(
+          1104 + pose.faceX + r * Math.cos(a),
+          512 + pose.faceY + 0.9 * r * Math.sin(a),
+          (0.8 + 0.14 * (i % 2)) * Math.sin(Math.PI * cheer),
+        )
       })
     if (!revealed && age > 2.42) revealWin()
   }

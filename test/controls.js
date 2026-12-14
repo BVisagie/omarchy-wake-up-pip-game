@@ -73,7 +73,13 @@ try {
   await press('Enter')
   await p.locator('#example-pieces').waitFor()
   assert.match(await p.locator('.clue').innerText(), /Blow first/)
+  // The example stays up while a toy is carried. Escape clears both together.
+  await activate('pick-rail')
+  await btn('cancel').waitFor()
+  assert.equal(await p.locator('#example-pieces').count(), 1)
   await press('Escape')
+  await p.locator('#example-pieces').waitFor({ state: 'detached' })
+  assert.equal(await btn('cancel').count(), 0)
   await activate('hint')
   assert.match(await p.locator('.idea.gold').innerText(), /Blow first/)
   await press('Escape')

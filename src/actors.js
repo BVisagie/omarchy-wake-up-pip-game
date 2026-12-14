@@ -710,7 +710,7 @@ function createActors(group, level) {
       )
       opacity('umbrella', play ? 1 : 0)
     }
-    return { faceX, faceY, sit, pin }
+    return { faceX, faceY, sit, pin, up: start + duration }
   }
   update({})
   return update

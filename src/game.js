@@ -189,7 +189,8 @@ function pick(k) {
   cancel()
   titleUntil = 0
   trayOrigin = k
-  hint = false
+  // A requested example stays up while its toy is carried.
+  if (hint !== 3) hint = false
   held = makePiece(k, ...pointer, idFor(k), { a: trayAngle(b, k, tinker) })
   zone = k === 'cord' ? 'hooks' : 'board'
   focusIndex.hooks = 0
@@ -285,7 +286,8 @@ function dropAt(x, y) {
 }
 function boardAction(x, y, focused) {
   if (!editable() || dialog) return
-  if (hint) {
+  const example = hint === 3
+  if (hint && !example) {
     hint = false
     ui()
   }
@@ -329,6 +331,7 @@ function boardAction(x, y, focused) {
   }
   const p = focused ? layout.find((v) => v.id === focused.id) : hit(x, y)
   titleUntil = 0
+  if (!p) hint = false
   if (!p && selected) return action('done')
   cancel()
   if (p) {
@@ -576,6 +579,7 @@ function action(cmd) {
       const origin = current()
       if (keyboard && held && origin) pointer = [origin.x, origin.y]
       cancel()
+      hint = false
       ui()
       if (keyboard) focusTray()
       return
@@ -713,9 +717,12 @@ function keypress(e) {
   if (k === 'Escape') {
     if (state === 'won' && !revealed) return revealWin(false)
     if (hint) {
+      // Escape puts a carried toy back and clears its example together.
       hint = false
-      ui()
-      return
+      if (!held) {
+        ui()
+        return
+      }
     }
     if (intro) return action('continue')
     if (held || (isBoard() && selected)) {

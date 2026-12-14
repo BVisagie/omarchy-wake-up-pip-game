@@ -47,7 +47,10 @@ function prop(kind) {
     </g>`;
   switch (kind) {
     case 'rail':
+      // A narrow shadow under the lower edge keeps the rail clear of
+      // whatever crosses behind it.
       return group(`
+        <rect x="-187" y="8" width="374" height="33" rx="14" fill="#0c1b2b" opacity=".42"/>
         <rect x="-188" y="2" width="376" height="34" rx="14" fill="url(#pr-maple)" stroke="${wood}" stroke-width="4"/>
         <path d="M-176 7H176" stroke="#ffe59a" stroke-width="6"/>
         <path d="M-159 12H91M109 12H174" stroke="#ffe09b" stroke-width="2" opacity=".8"/>
