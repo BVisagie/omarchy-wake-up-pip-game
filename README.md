@@ -24,7 +24,7 @@ Open Game Vibes from the app launcher and pick **Wake Up, Pip!** Run `omarchy ga
 omarchy plugin add https://github.com/BVisagie/omarchy-wake-up-pip-game.git --enable
 ```
 
-Run `omarchy plugin update io.github.bvisagie.wake-up-pip` to update it, and `omarchy plugin remove io.github.bvisagie.wake-up-pip` to remove it. The plugin changes no other settings and does not set up parental controls.
+Run `omarchy plugin update io.github.bvisagie.wake-up-pip` and then `omarchy restart shell` to update it. Until the shell restarts, the bar can keep using the old button. Run `omarchy plugin remove io.github.bvisagie.wake-up-pip` to remove it. The plugin changes no other settings and does not set up parental controls.
 
 Each way keeps its own saves. Use **Save backup** and **Load backup** in the pause menu to move progress between them, and make a backup before you uninstall.
 
