@@ -47,12 +47,10 @@ function createPipAudio(doorReturnAt) {
     param.cancelAndHoldAtTime(ac.currentTime);
     param.setTargetAtTime(value, ac.currentTime, seconds);
   }
-  // Returns whether sound was already running before this call.
   function unlock() {
-    const running = ac?.state === 'running';
     if (!ac) {
-      if (!globalThis.AudioContext) return running;
-      try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch { return running; }
+      if (!globalThis.AudioContext) return;
+      try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch { return; }
       // Short, dark early reflections inside the wooden case. No feedback loop.
       const ceiling = ac.createWaveShaper();
       ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) =>
@@ -81,7 +79,6 @@ function createPipAudio(doorReturnAt) {
     }
     if (!paused && ac.state !== 'running') ac.resume().catch(() => {});
     if (!paused && timer == null) timer = setInterval(schedule, 55);
-    return running;
   }
 
   // A voice owns its envelope, so an interrupted flourish can fade without

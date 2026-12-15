@@ -173,41 +173,73 @@ try {
   await check('dial')
   assert.deepEqual(copy, await save())
   assert.equal((await state())[classic], retired)
-  // The first press starts the sound, even on the sound button. Later ones mute it.
-  const sound = async (first, presses, state = 'running') => {
-    const context = await browser.newContext({ offline: true })
+  // The first press starts the sound, even on the sound button. Later ones mute it,
+  // without waiting for sound that is slow to begin. Each step ends muted or not.
+  const sound = async (name, steps, { saved, audio = true } = {}) => {
+    const context = await browser.newContext({ offline: true, hasTouch: true })
     try {
       const q = await context.newPage()
       q.on('pageerror', (e) => errors.push(e.message))
-      await q.addInitScript(() => {
-        const Real = AudioContext
-        globalThis.AudioContext = class extends Real {
-          constructor(options) {
-            super(options)
-            globalThis.player = this
+      await q.addInitScript(
+        ([key, saved, audio]) => {
+          if (saved) localStorage.setItem(key, saved)
+          if (!audio) return delete globalThis.AudioContext
+          globalThis.AudioContext = class extends AudioContext {
+            constructor(options) {
+              super(options)
+              globalThis.player = this
+            }
+            async resume() {
+              await new Promise((done) => setTimeout(done, 150))
+              return super.resume()
+            }
           }
-        }
-      })
+        },
+        [key, saved, audio],
+      )
       await q.goto(pathToFileURL('index.html').href + '#host=kids')
       await q.locator('#box[data-mode="title"]').waitFor()
-      await first(q)
-      await q.waitForFunction((state) => globalThis.player?.state === state, state)
-      for (const [i, label] of presses.entries()) {
-        if (i) await q.keyboard.press('m')
-        await q.locator(`[data-action="mute"][aria-label="${label}"]`).waitFor({ timeout: 2000 })
+      for (const [i, [step, muted]] of steps.entries()) {
+        await step(q)
+        const label = muted ? 'Sound on · M' : 'Mute · M'
+        assert.equal(await q.locator('#tray [data-action="mute"]').getAttribute('aria-label'), label, name + ' ' + i)
       }
+      if (audio) await q.waitForFunction(() => player.state === 'running')
     } finally {
       await context.close()
     }
   }
-  const on = 'Mute · M',
-    off = 'Sound on · M'
-  await sound((q) => q.locator('[data-action="mute"]').click(), [on, off, on])
-  await sound((q) => q.keyboard.press('m'), [on, off, on])
-  await sound((q) => q.mouse.click(700, 500), [on, off, on])
-  await sound((q) => q.keyboard.press('Tab'), [on, off, on])
-  // Sound waits while a dialog is open, so there the button only changes the setting.
-  await sound((q) => q.locator('[data-action="pause"]').click(), [on, off, on], 'suspended')
+  const on = (selector, how = 'click') => (q) => q.locator(selector)[how]()
+  const tap = (k) => (q) => q.keyboard.press(k)
+  const mute = on('#tray [data-action="mute"]'),
+    pause = on('#tray [data-action="pause"]'),
+    setting = on('#overlay [data-action="mute"]'),
+    scenery = (q) => q.mouse.click(700, 500)
+  // Assistive tools can click without a press.
+  const assist = (action) => (q) => q.locator(`#tray [data-action="${action}"]`).evaluate((b) => b.click())
+  const both = [[mute, false], [mute, true], [mute, false]]
+  await sound('button', both)
+  await sound('key', [[tap('m'), false], [tap('m'), true], [tap('m'), false]])
+  await sound('scenery', [[scenery, false], [mute, true], [tap('m'), false]])
+  await sound('tab', [[tap('Tab'), false], [tap('m'), true], [mute, false]])
+  await sound('tab, assisted', [[tap('Tab'), false], [assist('mute'), true], [assist('mute'), false]])
+  await sound('assisted', [[assist('mute'), false], [assist('mute'), true], [assist('mute'), false]])
+  await sound('help, assisted', [[assist('help'), false], [tap('Escape'), false], [assist('mute'), true]])
+  await sound('touch', [
+    [on('#tray [data-action="mute"]', 'tap'), false],
+    [on('#tray [data-action="mute"]', 'tap'), true],
+  ])
+  await sound('touch scenery', [
+    [(q) => q.touchscreen.tap(700, 500), false],
+    [on('#tray [data-action="mute"]', 'tap'), true],
+  ])
+  await sound('pause key', [[tap('p'), false], [tap('Escape'), false], [tap('m'), true]])
+  await sound('pause button', [[pause, false], [setting, true], [setting, false], [tap('Escape'), false], [mute, true]])
+  // A saved mute holds until the player lifts it.
+  const saved = JSON.stringify({ ...copy, muted: true })
+  await sound('saved, scenery', [[scenery, true], [mute, false], [mute, true]], { saved })
+  await sound('saved, button', both, { saved })
+  await sound('no audio', [[scenery, false], [mute, true], [mute, false]], { audio: false })
   assert.deepEqual(errors, [])
   console.log('Keyboard building, clues, undo, Tinker and backups passed; the retired save was left alone')
 } catch (e) {

@@ -29,7 +29,7 @@ BarWidget {
     const url = page + "#host=kids&palette=" + encodeURIComponent(JSON.stringify(palette))
     // Two windows would overwrite each other's progress, so return to an open
     // game. The browser names its window after this folder and page.
-    Quickshell.execDetached(["omarchy-launch-or-focus-webapp", "wake-up-pip_index.html", url])
+    Quickshell.execDetached(["omarchy-launch-or-focus-webapp", "github\\.bvisagie\\.wake-up-pip_index\\.html", url])
   }
 
   Process {
