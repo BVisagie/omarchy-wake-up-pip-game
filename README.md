@@ -18,7 +18,7 @@ omarchy games vibes install https://github.com/BVisagie/omarchy-wake-up-pip-game
 
 Open Game Vibes from the app launcher and pick **Wake Up, Pip!** Run `omarchy games vibes update` to update it, and `omarchy games vibes remove wake-up-pip` to remove it.
 
-**As a button in the Omarchy bar**, which opens the game in its own window:
+**As a button in the Omarchy bar**, which opens the game in its own window, or returns to it if it is already open:
 
 ```sh
 omarchy plugin add https://github.com/BVisagie/omarchy-wake-up-pip-game.git --enable
