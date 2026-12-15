@@ -1,0 +1,515 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #091b2b;
+  color: #fff0c1;
+  font:
+    700 25px/1.2 system-ui,
+    sans-serif;
+  user-select: none;
+  touch-action: none;
+}
+#box {
+  width: 1440px;
+  height: calc(728px + var(--tray, 132px));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  overflow: hidden;
+}
+#room {
+  height: 728px;
+  position: relative;
+  background:
+    radial-gradient(ellipse at 86% 27%, #ffc56455, transparent 31%),
+    linear-gradient(173deg, color-mix(in srgb, #1c3251 85%, var(--accent)), #104159 50%, #1e6569);
+}
+#room.room1 {
+  background:
+    radial-gradient(ellipse at 81% 26%, #ffb26170, transparent 35%),
+    linear-gradient(155deg, #663946, #264453 48%, color-mix(in srgb, #166266 86%, var(--orange)));
+}
+#room.room2 {
+  background:
+    radial-gradient(ellipse at 81% 18%, #ffb26145, transparent 38%),
+    linear-gradient(160deg, #292644, #3d3a66 58%, color-mix(in srgb, #28475c 90%, var(--magenta)));
+}
+#stage,
+#works,
+#hud,
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#works {
+  opacity: 0.42;
+}
+#hud,
+#overlay {
+  pointer-events: none;
+}
+#hud button,
+#overlay > * {
+  pointer-events: auto;
+}
+#tray,
+.line,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#tray {
+  height: 132px;
+  padding: 12px 30px;
+  background: linear-gradient(#173346, #0f2433);
+  border-top: 5px solid #375262;
+  justify-content: space-between;
+}
+/* A small, tall window stacks the tray: toys above, controls below, both enlarged. */
+.stack #tray {
+  zoom: var(--ui);
+  width: calc(1440px / var(--ui));
+  height: 222px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 10px 22px;
+  padding-block: 8px;
+}
+.stack #inventory {
+  flex-basis: 100%;
+  justify-content: center;
+  min-height: 98px;
+}
+/* Clues and messages grow in a small window too. */
+.clue,
+.success,
+#message {
+  zoom: var(--hud, 1);
+}
+button,
+input {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  display: inline-flex;
+  gap: 11px;
+  justify-content: center;
+  align-items: center;
+  min-width: 76px;
+  height: 76px;
+  padding: 0 18px;
+  font-size: 26px;
+  font-weight: 850;
+  border-radius: 24px;
+  background: #28495a;
+  box-shadow:
+    inset 0 3px #ffffff18,
+    0 6px #0a1d2b;
+  transition:
+    filter 0.12s,
+    transform 0.12s;
+}
+button:hover:enabled {
+  filter: brightness(1.17);
+  transform: translateY(-3px);
+}
+button:active:enabled {
+  transform: translateY(4px);
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+button.active,
+button:focus-visible,
+input:focus-visible,
+button.focus {
+  outline: 5px solid #ffe27a;
+  outline-offset: 3px;
+}
+button svg {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+button.accent,
+.hour.done {
+  color: #103044;
+  background: linear-gradient(#acffbd, #68dca7 44%, #34a599);
+  box-shadow:
+    inset 0 4px #dbffc6,
+    0 8px #176367,
+    0 13px #102838;
+}
+button.gold {
+  color: #592d2c;
+  background: linear-gradient(#ffe69e, #ffb757);
+  box-shadow:
+    inset 0 3px #fff6bf,
+    0 7px #aa572d,
+    0 12px #112636;
+}
+button.play {
+  font-size: 41px;
+  border-radius: 52px;
+  min-width: 234px;
+  height: 90px;
+  padding: 0 38px;
+}
+.row {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.line {
+  gap: 12px;
+}
+#tray > .line:only-child {
+  width: 100%;
+  justify-content: center;
+}
+/* The corner button grows upward in a small window, so its lower edge
+   never reaches the first row of pegs. Its focus ring is drawn inside and
+   it does not lift on hover, so neither is cut off by the frame above. */
+.tool {
+  --grow: min(var(--hud, 1), 1.22);
+  zoom: var(--grow);
+  position: absolute;
+  left: calc(26px / var(--grow));
+  top: calc(88px / var(--grow) - 72px);
+  border-radius: 46px;
+  padding: 5px 16px 5px 7px;
+  height: 72px;
+  background: #10293af2;
+  border: 3px solid #517887;
+  font-size: 31px;
+  box-shadow: 0 5px #11223242;
+}
+.tool:hover:enabled {
+  transform: none;
+}
+.tool.focus,
+.tool:focus-visible {
+  outline-offset: -5px;
+}
+.tool b {
+  border-radius: 50%;
+  background: #ffcb6e;
+  width: 53px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  color: #53292a;
+}
+.tool svg {
+  width: 31px;
+}
+.slot {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  min-width: 98px;
+  height: 98px;
+  padding: 3px 8px;
+  /* Toy names stay near 12.5 px on screen when the window shrinks. */
+  font-size: clamp(19px, 12.5px / (var(--scale, 1) * var(--ui, 1)), 23px);
+  border-radius: 20px;
+}
+.slot svg {
+  width: 86px;
+  height: 60px;
+  overflow: visible;
+}
+.slot small {
+  position: absolute;
+  right: 4px;
+  top: 1px;
+  color: #ffe089;
+}
+.clue {
+  position: absolute;
+  inset: 14px auto auto 176px;
+  max-width: min(844px, 1420px / var(--hud, 1) - 176px);
+  font-size: 23px;
+  background: #0e263bed;
+  padding: 14px 22px;
+  border-radius: 26px;
+}
+#message {
+  position: absolute;
+  /* Sit just above the tray, however tall it is and however much this zooms. */
+  bottom: calc((var(--tray, 132px) + 25px) / var(--hud, 1));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102539f5;
+  border: 3px solid #689795;
+  color: #fff4bb;
+  border-radius: 26px;
+  padding: 14px 26px;
+  pointer-events: none;
+}
+#message:empty {
+  display: none;
+}
+.brand {
+  position: absolute;
+  left: 54px;
+  top: 10px;
+  width: 810px;
+  height: 565px;
+  filter: drop-shadow(0 13px 0 #0718275c);
+}
+.launch {
+  position: absolute;
+  left: 80px;
+  width: 760px;
+  top: 586px;
+  gap: 28px;
+  /* Grow from the tray edge so the buttons stay clear of the cast. */
+  transform: scale(min(var(--hud, 1), 1.15));
+  transform-origin: 50% 100%;
+}
+.launch button {
+  min-width: 273px;
+}
+.launch button.gold {
+  height: 85px;
+  font-size: 33px;
+  border-radius: 50px;
+}
+.tag {
+  font-size: 27px;
+  color: #fce5b1;
+  padding-left: 28px;
+}
+.tag span {
+  color: #8ad6be;
+  font-size: 23px;
+  margin-left: 28px;
+}
+.shade {
+  width: 100%;
+  height: 100%;
+  background: #04192ac9;
+  display: grid;
+  place-items: center;
+}
+.panel {
+  max-width: 960px;
+  min-width: 575px;
+  border: 6px solid #fabb6c;
+  background: linear-gradient(#254558, #132e41);
+  text-align: center;
+  box-shadow:
+    0 15px #592d32,
+    0 23px 42px #04182799;
+  border-radius: 50px;
+  padding: 32px 48px 45px;
+}
+h1,
+h2,
+p {
+  margin: 0 0 20px;
+}
+h1 {
+  font-size: 57px;
+  letter-spacing: -2px;
+  color: #ffdc84;
+  font-weight: 950;
+}
+h2 {
+  font-size: 30px;
+}
+p {
+  font-size: 25px;
+  line-height: 1.45;
+  font-weight: 570;
+}
+.panel .row + .row {
+  margin-top: 24px;
+}
+.panel label {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin: 17px 0 22px;
+  justify-content: space-between;
+}
+input[type='range'] {
+  width: 70%;
+  accent-color: #7ee9bc;
+  height: 36px;
+}
+.dial {
+  position: absolute;
+  left: 103px;
+  top: 17px;
+  width: 697px;
+  height: 697px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#f5c46e 0deg 0.7deg, transparent 0.7deg 6deg), #214453;
+  border: 12px solid #ffca78;
+  box-shadow:
+    inset 0 0 0 5px #77352d,
+    0 0 0 7px #8b432a,
+    0 13px #582929,
+    0 23px #12263999;
+}
+.dial:before {
+  content: '';
+  position: absolute;
+  inset: 22px;
+  background: radial-gradient(#28495a, #0e283b);
+  border-radius: 50%;
+}
+.face {
+  position: absolute;
+  inset: 137px;
+  border: 4px solid #416e73;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.face h1 {
+  font-size: 44px;
+}
+.face .row {
+  margin-top: 14px;
+  zoom: min(var(--hud, 1), 1.3);
+}
+.hour {
+  position: absolute;
+  width: 97px;
+  height: 97px;
+  border-radius: 50%;
+  font-size: 40px;
+  background: #31586a;
+  color: #fff1b1;
+  border: 3px solid #79a4a1;
+}
+.hour svg {
+  position: absolute;
+  right: -5px;
+  bottom: -6px;
+  background: #204355;
+  border-radius: 24px;
+  padding: 4px;
+}
+.hour small {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  color: #502429;
+  background: #ffd477;
+  border-radius: 20px;
+  font-size: 20px;
+  padding: 4px;
+}
+.finale {
+  position: absolute;
+  left: 80px;
+  top: 195px;
+  width: 640px;
+  text-align: center;
+}
+.finale h1 {
+  font-size: 83px;
+  text-shadow: 0 7px #703237;
+}
+.success {
+  position: absolute;
+  left: 30px;
+  top: 110px;
+  padding: 16px 27px;
+  background: #ffdc82;
+  color: #542a2f;
+  border-radius: 37px;
+  font-size: 34px;
+  box-shadow: 0 6px #b05f37;
+}
+@media (prefers-reduced-motion) {
+  button {
+    transition: none;
+  }
+}
+
+@keyframes paintHour {
+  0% {
+    transform: scale(0.6) rotate(-30deg);
+    opacity: 0.2;
+  }
+  65% {
+    transform: scale(1.13) rotate(6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.stamp {
+  animation: paintHour 0.58s ease-out;
+}
+
+/* On a morning, the quiet stage keeps the board and its hit coordinates at
+   their original scale and moves the controls out of the way. */
+.roomy #works {
+  opacity: 0.12;
+}
+.roomy #grid {
+  opacity: 0.17;
+}
+.roomy #grid.aiming {
+  opacity: 0.49;
+}
+.roomy #tray {
+  padding-inline: 22px;
+  gap: 12px;
+}
+.roomy #inventory {
+  gap: 10px;
+}
+.roomy #inventory button:not(.slot) {
+  padding-inline: 14px;
+  font-size: 25px;
+  height: 84px;
+}
+.roomy #inventory button:not(.slot) svg {
+  width: 34px;
+}
+.roomy #tray button.play {
+  min-width: 194px;
+  padding-inline: 24px;
+}
+.idea {
+  height: 128px;
+  min-width: 185px;
+  flex-direction: column;
+  gap: 2px;
+}
+.idea svg {
+  width: 92px;
+  height: 70px;
+}
+button.suggested {
+  outline: 5px dashed #ffdc82;
+  outline-offset: 3px;
+}
+
+button.example-label {
+  min-width: 99px;
+  padding: 4px 6px;
+  flex-direction: column;
+  gap: 0;
+  font-size: clamp(18px, 12px / (var(--scale, 1) * var(--ui, 1)), 21px);
+}
