@@ -18,6 +18,8 @@ async function session(check, revision = '180') {
   })
   try {
     const p = c.pages()[0]
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
     const cmd = (k) =>
       p
         .locator('[data-action="' + k + '"]')
@@ -29,6 +31,7 @@ async function session(check, revision = '180') {
     await p.locator('#box[data-mode="title"]').waitFor()
     assert.equal(await p.evaluate(() => window.THREE?.REVISION ?? null), revision)
     await check(p, cmd, save, key)
+    assert.deepEqual(errors, [])
   } finally {
     await c.close()
   }

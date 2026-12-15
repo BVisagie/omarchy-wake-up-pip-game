@@ -54,7 +54,7 @@ else requestAnimationFrame(frame)
 // plays with a plain background.
 const engine=document.createElement('script')
 const local = location.protocol==='file:' && !location.pathname.includes('/Games/vibes/')
-engine.src=local || new URLSearchParams(location.hash.slice(1)).get('host')==='kids' ? 'file:///usr/share/omarchy/default/games/vibes/three.min.js' : '../three.min.js'
+engine.src=local ? 'file:///usr/share/omarchy/default/games/vibes/three.min.js' : '../three.min.js'
 engine.onload=engine.onerror=()=>startPip()
 document.head.append(engine)`
 new Script(js)
