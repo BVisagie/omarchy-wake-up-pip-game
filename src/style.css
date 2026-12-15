@@ -339,6 +339,11 @@ p {
 .panel .row + .row {
   margin-top: 24px;
 }
+.panel .version {
+  margin: 22px 0 -16px;
+  font-size: 20px;
+  opacity: 0.75;
+}
 .panel label {
   display: flex;
   align-items: center;

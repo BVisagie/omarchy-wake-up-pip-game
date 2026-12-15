@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Script } from 'node:vm'
+const { version } = JSON.parse(readFileSync('manifest.json', 'utf8'))
+if (version !== JSON.parse(readFileSync('package.json', 'utf8')).version) throw Error('manifest.json and package.json versions differ')
 const read = (name) => readFileSync('src/' + name, 'utf8')
 const frame = read('template.html')
 const part = (start, end) => frame.slice(frame.indexOf(start), frame.indexOf(end, frame.indexOf(start)))
@@ -30,6 +32,7 @@ const loop = part('const STEP =', "  if (wasPressed('mute')").replace(
   'window.THREE ? new THREE.Clock() : fallbackClock()',
 )
 const js = `async function startPip(){
+const VERSION = ${JSON.stringify(version)}
 ${settings}
 ${bundle}
 ${loop}
