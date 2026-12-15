@@ -9,8 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'pip-playtest-'))
 const page = join(dir, 'index.html')
 const backup = join(dir, 'pip.json')
 cpSync('index.html', page)
-cpSync('vendor', join(dir, 'vendor'), { recursive: true })
-async function session(check) {
+async function session(check, revision = '180') {
   const c = await chromium.launchPersistentContext(join(dir, 'profile'), {
     executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
     viewport: { width: 1440, height: 860 },
@@ -19,6 +18,8 @@ async function session(check) {
   })
   try {
     const p = c.pages()[0]
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
     const cmd = (k) =>
       p
         .locator('[data-action="' + k + '"]')
@@ -28,8 +29,9 @@ async function session(check) {
     const key = (k) => p.keyboard.press(k)
     await p.goto(pathToFileURL(page).href + '#host=kids')
     await p.locator('#box[data-mode="title"]').waitFor()
-    assert.equal(await p.evaluate(() => THREE.REVISION), '180')
+    assert.equal(await p.evaluate(() => window.THREE?.REVISION ?? null), revision)
     await check(p, cmd, save, key)
+    assert.deepEqual(errors, [])
   } finally {
     await c.close()
   }
@@ -93,8 +95,18 @@ try {
     await cmd('run')
     await p.locator('#box[data-mode="won"]').waitFor({ timeout: 6500 })
   })
+  // The game still plays when Omarchy's copy of Three.js is missing.
+  const engine = '/usr/share/omarchy/default/games/vibes/three.min.js'
+  const html = readFileSync('index.html', 'utf8')
+  assert(html.includes(engine))
+  writeFileSync(page, html.replace(engine, '/missing/three.min.js'))
+  await session(async (p, cmd) => {
+    await cmd('continue')
+    await cmd('run')
+    await p.locator('#box[data-mode="won"]').waitFor({ timeout: 6500 })
+  }, null)
   console.log(
-    'Offline drag, invalid drop, cord move, removal, undo, backup, relaunch and page replacement passed',
+    'Offline drag, invalid drop, cord move, removal, undo, backup, relaunch, page replacement and play without Three.js passed',
   )
 } finally {
   rmSync(dir, { recursive: true, force: true })

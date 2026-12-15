@@ -2,7 +2,31 @@
 
 Build a little machine to wake a very sleepy mouse. A cuckoo, a clock face and a tray of wooden toys lead through twelve puzzles in the workshop, kitchen and clock tower. A tickle, sunshine, cinnamon, cool water or a breeze can do the trick.
 
-**Playtest build for Omarchy 4.6+.** Tested on 4.6.1. Open `index.html` in Chromium with the adjacent `vendor` folder. The game runs offline. No build, account or local server is required.
+![The title screen, with Pip holding a drawing on his cushion](preview.png)
+
+For Omarchy 4.6 or later, tested on 4.6.1. The game runs offline, with no account and no data collection. It needs a Chromium-based browser, such as Chrome, Chromium or Brave.
+
+## Install
+
+There are two ways to play. Both open the same game, and you can have both.
+
+**In Game Vibes**, alongside Omarchy's other games:
+
+```sh
+omarchy games vibes install https://github.com/BVisagie/omarchy-wake-up-pip-game.git
+```
+
+Open Game Vibes from the app launcher and pick **Wake Up, Pip!** Run `omarchy games vibes update` to update it, and `omarchy games vibes remove wake-up-pip` to remove it.
+
+**As a button in the Omarchy bar**, which opens the game in its own window:
+
+```sh
+omarchy plugin add https://github.com/BVisagie/omarchy-wake-up-pip-game.git --enable
+```
+
+Run `omarchy plugin update io.github.bvisagie.wake-up-pip` to update it, and `omarchy plugin remove io.github.bvisagie.wake-up-pip` to remove it. The plugin changes no other settings and does not set up parental controls.
+
+Each way keeps its own saves. Use **Save backup** and **Load backup** in the pause menu to move progress between them, and make a backup before you uninstall.
 
 ## How to play
 
@@ -30,26 +54,6 @@ The pause menu has separate music and effects controls, reduced motion and JSON 
 
 Progress from the retired Classic campaign and the stage trial does not carry over. It stays untouched in the browser profile, and backups from either are refused. Progress and backups from the Challenge edition carry over as they are.
 
-## Omarchy launchers
-
-The playtest lives on `feat/twelve-mornings` in [one draft PR](https://github.com/BVisagie/omarchy-wake-up-pip-game/pull/1). Use a checkout of this branch while the default branch is still empty. Keep the checkout named `omarchy-wake-up-pip-game` for the Game Vibes installer.
-
-```sh
-git clone --branch feat/twelve-mornings https://github.com/BVisagie/omarchy-wake-up-pip-game.git
-cd omarchy-wake-up-pip-game
-omarchy games vibes install "$PWD"
-```
-
-For the standalone Kids launcher, inspect the QML widget and install from the same checkout.
-
-```sh
-omarchy plugin validate "$PWD"
-omarchy plugin add "$PWD"
-omarchy plugin enable local.wake-up-pip
-```
-
-The optional widget opens the local game in a webapp window. It does not configure parental controls. To remove the widget, use `omarchy plugin remove local.wake-up-pip`. The ID is provisional. Remove the Game Vibes copy from Game Vibes. The two hosts use separate copies of the game and may have separate saves.
-
 ## Build and verification
 
 Node 22 or later builds the page and runs the simulation tests without dependencies.
@@ -74,6 +78,6 @@ node test/editor.js
 node test/audio.js
 ```
 
-The browser test writes scene captures to `.artifacts`. Run `node tools/audio-render.js` for 48 kHz stereo WAV listening copies of the scores and wake sequences in a temporary directory, or pass a folder to choose where they go. The instruments, music, character sounds and mechanical effects run from the same original Web Audio score in the game. There are no sampled recordings.
+The suites load Three.js from Omarchy's own files, so run them on Omarchy 4.6 or later. The browser test writes scene captures to `.artifacts`. Run `node tools/audio-render.js` for 48 kHz stereo WAV listening copies of the scores and wake sequences in a temporary directory, or pass a folder to choose where they go. The instruments, music, character sounds and mechanical effects run from the same original Web Audio score in the game. There are no sampled recordings.
 
-The game uses Omarchy's palette, seeded randomness, storage and fixed-step clock. The editor uses a custom input map. Three.js renders the clockwork behind an SVG puppet stage. The Kids launcher loads the pinned r180 runtime and Game Vibes supplies its own. See [third-party notices](THIRD_PARTY_NOTICES.md). The game, including its art and music, is released under the [MIT licence](LICENSE).
+The game uses Omarchy's palette, seeded randomness, storage and fixed-step clock. The editor uses a custom input map. Three.js renders the clockwork behind an SVG puppet stage. Nothing is bundled: the game loads the Three.js r180 copy that Omarchy installs, and plays with a plain background if that file is missing. See [third-party notices](THIRD_PARTY_NOTICES.md). The game, including its art and music, is released under the [MIT licence](LICENSE).

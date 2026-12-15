@@ -6,7 +6,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "local.wake-up-pip"
+  moduleName: "io.github.bvisagie.wake-up-pip"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 

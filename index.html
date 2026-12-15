@@ -5979,9 +5979,11 @@ build()
 if(renderer)renderer.setAnimationLoop(frame)
 else requestAnimationFrame(frame)
 }
+// Outside Game Vibes, load the copy Omarchy 4.6+ ships. Without it, the game
+// plays with a plain background.
 const engine=document.createElement('script')
 const local = location.protocol==='file:' && !location.pathname.includes('/Games/vibes/')
-engine.src=local || new URLSearchParams(location.hash.slice(1)).get('host')==='kids' ? './vendor/three.min.js' : '../three.min.js'
+engine.src=local ? 'file:///usr/share/omarchy/default/games/vibes/three.min.js' : '../three.min.js'
 engine.onload=engine.onerror=()=>startPip()
 document.head.append(engine)
 </script>
