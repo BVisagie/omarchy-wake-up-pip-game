@@ -173,6 +173,41 @@ try {
   await check('dial')
   assert.deepEqual(copy, await save())
   assert.equal((await state())[classic], retired)
+  // The first press starts the sound, even on the sound button. Later ones mute it.
+  const sound = async (first, presses, state = 'running') => {
+    const context = await browser.newContext({ offline: true })
+    try {
+      const q = await context.newPage()
+      q.on('pageerror', (e) => errors.push(e.message))
+      await q.addInitScript(() => {
+        const Real = AudioContext
+        globalThis.AudioContext = class extends Real {
+          constructor(options) {
+            super(options)
+            globalThis.player = this
+          }
+        }
+      })
+      await q.goto(pathToFileURL('index.html').href + '#host=kids')
+      await q.locator('#box[data-mode="title"]').waitFor()
+      await first(q)
+      await q.waitForFunction((state) => globalThis.player?.state === state, state)
+      for (const [i, label] of presses.entries()) {
+        if (i) await q.keyboard.press('m')
+        await q.locator(`[data-action="mute"][aria-label="${label}"]`).waitFor({ timeout: 2000 })
+      }
+    } finally {
+      await context.close()
+    }
+  }
+  const on = 'Mute · M',
+    off = 'Sound on · M'
+  await sound((q) => q.locator('[data-action="mute"]').click(), [on, off, on])
+  await sound((q) => q.keyboard.press('m'), [on, off, on])
+  await sound((q) => q.mouse.click(700, 500), [on, off, on])
+  await sound((q) => q.keyboard.press('Tab'), [on, off, on])
+  // Sound waits while a dialog is open, so there the button only changes the setting.
+  await sound((q) => q.locator('[data-action="pause"]').click(), [on, off, on], 'suspended')
   assert.deepEqual(errors, [])
   console.log('Keyboard building, clues, undo, Tinker and backups passed; the retired save was left alone')
 } catch (e) {

@@ -38,6 +38,7 @@ let stamped = 0,
   originalSave,
   writesBlocked = false,
   trayOrigin = '',
+  heard = false,
   titleUntil = 0,
   lastContact
 const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
@@ -450,7 +451,10 @@ function action(cmd) {
       enter(12, 'fresh')
       return
     case 'mute':
-      data.muted = !data.muted
+      // Browsers hold sound until the first press. If that press is on this
+      // button, let it start the sound rather than mute it.
+      if (heard || dialog || data.muted) data.muted = !data.muted
+      heard = true
       mix()
       persist()
       ui()
@@ -699,7 +703,7 @@ function keypress(e) {
   if (dialog && e.target.type === 'range' && dir) return
   e.preventDefault()
   if (e.repeat && !dir) return
-  audio.unlock()
+  heard = audio.unlock() || heard
   if (k === 'KeyM') return action('mute')
   if (k === 'Slash') return action('help')
   if (dialog) {
@@ -856,7 +860,7 @@ function build() {
   // peg just below the corner button, instead of the browser handing it over.
   $('stage').addEventListener('click', () => {})
   addEventListener('pointerdown', (e) => {
-    audio.unlock()
+    heard = audio.unlock() || heard
     nextPress = performance.now() >= nextTapAt ? e.target.closest('[data-action="next"]') : null
     if (dialog || !editable() || e.button !== 0) return
     zone = ''
