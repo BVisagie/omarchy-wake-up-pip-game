@@ -77,6 +77,8 @@ try {
     await key('z')
     assert.deepEqual((await save()).work[11], linked)
     await cmd('pause')
+    const { version } = JSON.parse(readFileSync('manifest.json', 'utf8'))
+    assert.equal(await p.locator('#overlay .version').innerText(), 'Version ' + version)
     const download = p.waitForEvent('download')
     await cmd('backup')
     await (await download).saveAs(backup)

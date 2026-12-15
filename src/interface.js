@@ -296,7 +296,8 @@ function showPanel() {
     ${row(btn('backup', 'Save backup') + btn('load', 'Load backup') + (isBoard() && !replaying ? btn('reset', 'Start over') : '') + btn('dial', 'Clock', 'clock'))}
     ${originalSave != null ? row(btn('original', 'Download original save')) : ''}
     <p style="margin-top:24px">${canLeave ? 'Q goes back to Game Vibes.' : 'Home returns to the clock. Close the window to quit.'}</p>
-    ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}`,
+    ${row(btn('close', 'Resume', 'play', 'accent') + btn('leave', canLeave ? 'Leave' : 'Home', 'back'))}
+    <p class="version">Version ${VERSION}</p>`,
     )
   }
 }
