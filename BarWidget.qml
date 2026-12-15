@@ -27,7 +27,9 @@ BarWidget {
     }
     const page = Qt.resolvedUrl("index.html").toString().replace(/ /g, "%20")
     const url = page + "#host=kids&palette=" + encodeURIComponent(JSON.stringify(palette))
-    Quickshell.execDetached(["omarchy-launch-webapp", url])
+    // Two windows would overwrite each other's progress, so return to an open
+    // game. The browser names its window after this folder and page.
+    Quickshell.execDetached(["omarchy-launch-or-focus-webapp", "github\\.bvisagie\\.wake-up-pip_index\\.html", url])
   }
 
   Process {

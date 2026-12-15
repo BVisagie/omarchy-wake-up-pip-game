@@ -38,6 +38,8 @@ let stamped = 0,
   originalSave,
   writesBlocked = false,
   trayOrigin = '',
+  firstPress = false,
+  soundStarted = false,
   titleUntil = 0,
   lastContact
 const focusIndex = { tray: 0, hooks: 0, toolbar: 0 }
@@ -60,6 +62,13 @@ function persist() {
 }
 function mix() {
   audio.mix(data.music, data.effects, data.muted)
+}
+// Browsers hold sound until the first press. Note whether this press is the one
+// that starts it. Do not ask the audio, which can take a moment to begin.
+function startSound(press) {
+  if (press) firstPress = !soundStarted
+  audio.unlock()
+  soundStarted ||= navigator.userActivation?.hasBeenActive ?? true
 }
 function modal(next) {
   dialog = next
@@ -437,7 +446,10 @@ function update() {
   }
 }
 function action(cmd) {
-  audio.unlock()
+  // Assistive tools can click without a press.
+  startSound(!soundStarted)
+  const first = firstPress
+  firstPress = false
   const [key, arg] = cmd.split('-')
   switch (key) {
     case 'example':
@@ -450,7 +462,8 @@ function action(cmd) {
       enter(12, 'fresh')
       return
     case 'mute':
-      data.muted = !data.muted
+      // If this press starts the sound, do not mute it as well.
+      if (!first || data.muted) data.muted = !data.muted
       mix()
       persist()
       ui()
@@ -699,7 +712,7 @@ function keypress(e) {
   if (dialog && e.target.type === 'range' && dir) return
   e.preventDefault()
   if (e.repeat && !dir) return
-  audio.unlock()
+  startSound(true)
   if (k === 'KeyM') return action('mute')
   if (k === 'Slash') return action('help')
   if (dialog) {
@@ -844,7 +857,10 @@ function build() {
   buildStage()
   roomArt()
   ui()
-  addEventListener('keydown', keypress)
+  addEventListener('keydown', (e) => {
+    keypress(e)
+    firstPress = false
+  })
   // Skip and Next can occupy the same spot. Accept only a fresh press on Next.
   let nextPress
   addEventListener('click', (e) => {
@@ -856,7 +872,7 @@ function build() {
   // peg just below the corner button, instead of the browser handing it over.
   $('stage').addEventListener('click', () => {})
   addEventListener('pointerdown', (e) => {
-    audio.unlock()
+    startSound(true)
     nextPress = performance.now() >= nextTapAt ? e.target.closest('[data-action="next"]') : null
     if (dialog || !editable() || e.button !== 0) return
     zone = ''
@@ -881,6 +897,10 @@ function build() {
     }
   })
   addEventListener('pointerup', (e) => {
+    // A touch may only start sound once it lifts.
+    startSound(false)
+    // A swipe or a right click ends here. Only a press on the sound button goes on to click it.
+    if (e.button || !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-action="mute"]')) firstPress = false
     if (!drag) return
     const start = drag
     drag = null
@@ -889,6 +909,7 @@ function build() {
     if ((start.board || start.moved) && y >= 0 && y < 728) boardAction(x, y)
   })
   addEventListener('pointercancel', () => {
+    firstPress = false
     drag = null
   })
   addEventListener('input', (e) => {
