@@ -8,7 +8,7 @@ import { routes, design } from './examples.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.PIP_CHROMIUM || chromium.executablePath(),
-  args: ['--enable-unsafe-swiftshader'],
+  args: ['--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'],
 })
 const p = await browser.newPage({
   offline: true,
@@ -175,6 +175,8 @@ try {
   assert.equal((await state())[classic], retired)
   // The first press starts the sound, even on the sound button. Later ones mute it,
   // without waiting for sound that is slow to begin. Each step ends muted or not.
+  // Locators and evaluate count as a press to the browser, so the page reports
+  // when it is ready and where its buttons are, and the first step uses neither.
   const sound = async (name, steps, { saved, audio = true } = {}) => {
     const context = await browser.newContext({ offline: true, hasTouch: true })
     try {
@@ -183,11 +185,25 @@ try {
       await q.addInitScript(
         ([key, saved, audio]) => {
           if (saved) localStorage.setItem(key, saved)
+          const ready = setInterval(() => {
+            if (!document.querySelector('#box[data-mode="title"] #tray [data-action="mute"]')) return
+            clearInterval(ready)
+            const spots = {}
+            for (const b of document.querySelectorAll('#tray button')) {
+              const { x, y, width, height } = b.getBoundingClientRect()
+              spots[b.dataset.action] = [x + width / 2, y + height / 2]
+            }
+            console.log('READY ' + JSON.stringify({ spots, active: navigator.userActivation.hasBeenActive }))
+          }, 50)
           if (!audio) return delete globalThis.AudioContext
           globalThis.AudioContext = class extends AudioContext {
             constructor(options) {
               super(options)
               globalThis.player = this
+              setTimeout(() => (this.begun = true), 150)
+            }
+            get state() {
+              return this.begun ? super.state : 'suspended'
             }
             async resume() {
               await new Promise((done) => setTimeout(done, 150))
@@ -197,10 +213,12 @@ try {
         },
         [key, saved, audio],
       )
+      const ready = q.waitForEvent('console', (m) => m.text().startsWith('READY '))
       await q.goto(pathToFileURL('index.html').href + '#host=kids')
-      await q.locator('#box[data-mode="title"]').waitFor()
+      const { spots, active } = JSON.parse((await ready).text().slice(6))
+      assert.equal(active, false, name)
       for (const [i, [step, muted]] of steps.entries()) {
-        await step(q)
+        await step(q, spots)
         const label = muted ? 'Sound on · M' : 'Mute · M'
         assert.equal(await q.locator('#tray [data-action="mute"]').getAttribute('aria-label'), label, name + ' ' + i)
       }
@@ -209,12 +227,19 @@ try {
       await context.close()
     }
   }
-  const on = (selector, how = 'click') => (q) => q.locator(selector)[how]()
   const tap = (k) => (q) => q.keyboard.press(k)
-  const mute = on('#tray [data-action="mute"]'),
-    pause = on('#tray [data-action="pause"]'),
-    setting = on('#overlay [data-action="mute"]'),
+  const mute = (q, spots) => q.mouse.click(...spots.mute),
+    touch = (q, spots) => q.touchscreen.tap(...spots.mute),
+    pause = (q, spots) => q.mouse.click(...spots.pause),
+    setting = (q) => q.locator('#overlay [data-action="mute"]').click(),
     scenery = (q) => q.mouse.click(700, 500)
+  const swipe = async (q, from) => {
+    const c = await q.context().newCDPSession(q)
+    const send = (type, ...touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', { x: from[0], y: from[1] })
+    for (let i = 1; i < 6; i++) await send('touchMove', { x: from[0] - i * 20, y: from[1] - i * 20 })
+    await send('touchEnd')
+  }
   // Assistive tools can click without a press.
   const assist = (action) => (q) => q.locator(`#tray [data-action="${action}"]`).evaluate((b) => b.click())
   const both = [[mute, false], [mute, true], [mute, false]]
@@ -225,14 +250,23 @@ try {
   await sound('tab, assisted', [[tap('Tab'), false], [assist('mute'), true], [assist('mute'), false]])
   await sound('assisted', [[assist('mute'), false], [assist('mute'), true], [assist('mute'), false]])
   await sound('help, assisted', [[assist('help'), false], [tap('Escape'), false], [assist('mute'), true]])
-  await sound('touch', [
-    [on('#tray [data-action="mute"]', 'tap'), false],
-    [on('#tray [data-action="mute"]', 'tap'), true],
-  ])
-  await sound('touch scenery', [
-    [(q) => q.touchscreen.tap(700, 500), false],
-    [on('#tray [data-action="mute"]', 'tap'), true],
-  ])
+  await sound('touch', [[touch, false], [touch, true], [touch, false]])
+  await sound('touch scenery', [[(q) => q.touchscreen.tap(700, 500), false], [touch, true]])
+  // These start the sound without a click, so the next press is not the first.
+  await sound('swipe, assisted', [[(q) => swipe(q, [700, 500]), false], [assist('mute'), true]])
+  await sound('swipe off button, assisted', [[(q, spots) => swipe(q, spots.mute), false], [assist('mute'), true]])
+  for (const button of ['right', 'middle'])
+    await sound(button + ', assisted', [
+      [(q, spots) => q.mouse.click(...spots.mute, { button }), false],
+      [assist('mute'), true],
+    ])
+  await sound('held tab, assisted', [[(q) => q.keyboard.down('Tab'), false], [assist('mute'), true]])
+  // Escape does not let the browser play sound, so the press after it is the first.
+  const escapes = async (q) => {
+    await q.keyboard.press('Escape')
+    await q.keyboard.press('Escape')
+  }
+  await sound('escape, button', [[escapes, false], [mute, false], [mute, true]])
   await sound('pause key', [[tap('p'), false], [tap('Escape'), false], [tap('m'), true]])
   await sound('pause button', [[pause, false], [setting, true], [setting, false], [tap('Escape'), false], [mute, true]])
   // A saved mute holds until the player lifts it.

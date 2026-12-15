@@ -5501,7 +5501,7 @@ function action(cmd) {
       return
     case 'mute':
       // If this press starts the sound, do not mute it as well.
-      if (!first || dialog || data.muted) data.muted = !data.muted
+      if (!first || data.muted) data.muted = !data.muted
       mix()
       persist()
       ui()
@@ -5895,7 +5895,10 @@ function build() {
   buildStage()
   roomArt()
   ui()
-  addEventListener('keydown', keypress)
+  addEventListener('keydown', (e) => {
+    keypress(e)
+    firstPress = false
+  })
   // Skip and Next can occupy the same spot. Accept only a fresh press on Next.
   let nextPress
   addEventListener('click', (e) => {
@@ -5903,7 +5906,6 @@ function build() {
     if (button?.dataset.action === 'next' && e.detail && nextPress !== button) return
     if (button && !button.disabled) action(button.dataset.action)
   })
-  for (const end of ['keyup', 'click']) addEventListener(end, () => (firstPress = false))
   // With a click target of its own, the stage keeps a touch that lands on a
   // peg just below the corner button, instead of the browser handing it over.
   $('stage').addEventListener('click', () => {})
@@ -5935,6 +5937,8 @@ function build() {
   addEventListener('pointerup', (e) => {
     // A touch may only start sound once it lifts.
     startSound(false)
+    // A swipe or a right click ends here. Only a press on the sound button goes on to click it.
+    if (e.button || !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-action="mute"]')) firstPress = false
     if (!drag) return
     const start = drag
     drag = null
@@ -5943,6 +5947,7 @@ function build() {
     if ((start.board || start.moved) && y >= 0 && y < 728) boardAction(x, y)
   })
   addEventListener('pointercancel', () => {
+    firstPress = false
     drag = null
   })
   addEventListener('input', (e) => {
