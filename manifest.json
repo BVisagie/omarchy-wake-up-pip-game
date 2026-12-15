@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "id": "local.wake-up-pip",
+  "id": "io.github.bvisagie.wake-up-pip",
   "name": "Wake Up, Pip!",
-  "version": "0.1.0",
-  "author": "Wake Up, Pip! contributors",
+  "version": "1.0.0",
+  "author": "Bernard Visagie",
   "license": "MIT",
-  "description": "Build a chain reaction to wake a sleepy dormouse.",
+  "description": "Build a chain reaction to wake a very sleepy mouse.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {
     "displayName": "Wake Up, Pip!",
-    "description": "Build a chain reaction to wake a sleepy dormouse.",
+    "description": "Build a chain reaction to wake a very sleepy mouse.",
     "category": "Games",
     "allowMultiple": false,
     "defaultSection": "right"
